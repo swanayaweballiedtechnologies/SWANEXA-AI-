@@ -1,0 +1,42 @@
+{
+  "feeStructures": [
+    {
+      "id": "fh-ten-demo-sandbox-tuition",
+      "tenantId": "ten-demo-sandbox",
+      "title": "Academic Semester Tuition Fee",
+      "category": "TUITION",
+      "amount": 45000,
+      "frequency": "SEMESTER",
+      "dueDate": "2027-01-15",
+      "active": true,
+      "createdAt": "2026-12-04T08:01:22.368Z"
+    },
+    {
+      "id": "fh-ten-demo-sandbox-exam",
+      "tenantId": "ten-demo-sandbox",
+      "title": "University / Academy Examination Fee",
+      "category": "EXAMINATION",
+      "amount": 3500,
+      "frequency": "SEMESTER",
+      "dueDate": "2027-01-15",
+      "active": true,
+      "createdAt": "2026-12-04T08:01:22.368Z"
+    },
+    {
+      "id": "fh-ten-demo-sandbox-lab",
+      "tenantId": "ten-demo-sandbox",
+      "title": "Practical Studio & Laboratory Access",
+      "category": "LAB_STUDIO",
+      "amount": 8500,
+      "frequency": "SEMESTER",
+      "dueDate": "2027-01-15",
+      "active": true,
+      "createdAt": "2026-12-04T08:01:22.368Z"
+    }
+  ],
+  "invoices": [],
+  "condonationPolicies": [],
+  "fines": [],
+  "condonationRequests": [],
+  "documents": []
+}

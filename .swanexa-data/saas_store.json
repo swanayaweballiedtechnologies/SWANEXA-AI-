@@ -1,0 +1,106 @@
+{
+  "tenants": [
+    {
+      "id": "ten-swanaya-academy",
+      "slug": "swanaya-media-academy",
+      "institutionName": "Swanaya Media Academy",
+      "institutionCode": "SMA-ENT-01",
+      "institutionType": "MEDIA_ACADEMY",
+      "packageType": "COMPLETE",
+      "status": "ACTIVE_PAID",
+      "officialEmail": "academy@swanayamedia.com",
+      "contactPerson": "Aadithyan M Menon",
+      "phone": "+91 8289900297",
+      "websiteDomain": "academy.swanexa.ai",
+      "tagline": "Media Engineering, Cinema & AI Enterprise Institute",
+      "city": "Thiruvananthapuram, Kerala",
+      "adminUsername": "aadithyan",
+      "accessCode": "SWANAYA2026",
+      "subscriptionPlan": "ENTERPRISE_CUSTOM",
+      "maxStudentsLimit": 5000,
+      "restrictedPermissions": false,
+      "sampleDataSeeded": true,
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-11-14T17:21:32.655Z"
+    },
+    {
+      "id": "ten-st-thomas-tech",
+      "slug": "st-thomas-institute",
+      "institutionName": "St. Thomas Institute of Media & Tech",
+      "institutionCode": "STIMT-TRIAL-02",
+      "institutionType": "COLLEGE",
+      "packageType": "COMPLETE",
+      "status": "TRIAL_ACTIVE",
+      "officialEmail": "principal@stthomasmedia.edu.in",
+      "contactPerson": "Dr. Meera Krishnan",
+      "phone": "+91 98470 55112",
+      "websiteDomain": "stthomas.swanexa.ai",
+      "tagline": "Autonomous Undergraduate & Media Science Campus",
+      "city": "Kochi, Kerala",
+      "adminUsername": "stthomas_admin",
+      "accessCode": "TRIAL-STIMT",
+      "trialStartsAt": "2026-11-14T17:21:32.655Z",
+      "trialExpiresAt": "2026-11-28T17:21:32.656Z",
+      "subscriptionPlan": "TRIAL",
+      "maxStudentsLimit": 50,
+      "restrictedPermissions": true,
+      "sampleDataSeeded": true,
+      "createdAt": "2026-11-14T17:21:32.655Z",
+      "updatedAt": "2026-11-14T17:21:32.655Z"
+    }
+  ],
+  "trialRequests": [
+    {
+      "id": "tr-1001",
+      "institutionName": "Crescent Arts & Science College",
+      "officialEmail": "registrar@crescentcollege.edu.in",
+      "contactPerson": "Prof. Rajeshwar Nair",
+      "phone": "+91 94471 88230",
+      "institutionType": "COLLEGE",
+      "packageType": "COMPLETE",
+      "city": "Calicut, Kerala",
+      "notes": "Looking to evaluate unified ERP attendance, online semester exams, and a modern admissions portal for 1,800 UG/PG students.",
+      "status": "PENDING",
+      "captchaVerifiedAt": "2026-11-14T17:21:32.655Z",
+      "createdAt": "2026-11-14T17:21:32.655Z"
+    }
+  ],
+  "quoteEnquiries": [
+    {
+      "id": "qe-2001",
+      "institutionName": "Bharathiar Polytechnic & Design Campus",
+      "contactPerson": "Suresh Menon",
+      "officialEmail": "director@bharathiarpoly.ac.in",
+      "phone": "+91 98950 44120",
+      "existingWebsiteUrl": "https://bharathiarpoly.example.edu",
+      "studentCount": "1,000 - 3,000 Students",
+      "requiredServices": [
+        "Institution ERP",
+        "Digital LMS",
+        "Custom College Website",
+        "AI Campus Assistant"
+      ],
+      "customRequirements": "Need multi-department HOD dashboards, automated fee receipt generation, and migration from legacy spreadsheets before the new semester.",
+      "preferredTimeline": "Within 30 Days",
+      "status": "NEW",
+      "captchaVerifiedAt": "2026-11-14T17:21:32.655Z",
+      "createdAt": "2026-11-14T17:21:32.655Z",
+      "updatedAt": "2026-11-14T17:21:32.655Z"
+    }
+  ],
+  "emailLogs": [
+    {
+      "id": "em-boot-1",
+      "to": "principal@stthomasmedia.edu.in",
+      "subject": "Your SWANEXA AI 14-Day Isolated Trial Workspace is Live (STIMT-TRIAL-02)",
+      "category": "TRIAL_APPROVED",
+      "tenantId": "ten-st-thomas-tech",
+      "institutionName": "St. Thomas Institute of Media & Tech",
+      "previewText": "Isolated tenant workspace provisioned with 50-student trial sandbox, custom college website preview, and role-based logins.",
+      "htmlBody": "<p>Welcome to <strong>SWANEXA AI</strong>. Your isolated institution trial workspace is active for 14 days.</p>",
+      "messageId": "swanexa-seed-001",
+      "status": "SENT",
+      "sentAt": "2026-11-14T17:21:32.655Z"
+    }
+  ]
+}

@@ -1,0 +1,388 @@
+{
+  "users": [
+    {
+      "id": "demo-principal",
+      "username": "demo.principal",
+      "email": "principal@demo.swanexa.edu",
+      "name": "Dr. Kavitha Nair (Demo Principal)",
+      "role": "PRINCIPAL",
+      "tenantId": "ten-demo-sandbox",
+      "passwordSalt": "39d2c3edc32cb3ca5b6b91352c96aaac",
+      "passwordHash": "10ffb6de8dc7d13190f42da1fbe67f671fc95066428d9d5df2c0739cc99436772974990318dc0a9475824dde9a035e3d289cef65c2b93eb7107713f16fc95c2e",
+      "isDemo": true,
+      "department": "Institutional Governance",
+      "status": "ACTIVE",
+      "createdAt": "2026-12-02T08:03:19.540Z"
+    },
+    {
+      "id": "demo-hod",
+      "username": "demo.hod",
+      "email": "hod.cs@demo.swanexa.edu",
+      "name": "Prof. Arvind Krishnan (Demo HOD)",
+      "role": "HOD",
+      "tenantId": "ten-demo-sandbox",
+      "passwordSalt": "fa210d7765cbc7db5ae0876bed8abdd5",
+      "passwordHash": "f3cf5108058d91071b9163f70c75f159f518f08b802c16c153970e5880afb6aac82b24820c2083c8a72810090c123101be9e24b1da4ddf4940d5ea925a6cba5f",
+      "isDemo": true,
+      "department": "Computer Science & Media Engineering",
+      "status": "ACTIVE",
+      "createdAt": "2026-12-02T08:03:19.540Z"
+    },
+    {
+      "id": "demo-admin",
+      "username": "demo.admin",
+      "email": "admin@demo.swanexa.edu",
+      "name": "Naveen Menon (Demo Institution Admin)",
+      "role": "ADMIN",
+      "tenantId": "ten-demo-sandbox",
+      "passwordSalt": "786713a57d7620f285009dff9e3e6eb5",
+      "passwordHash": "83daff833aa912c4b9410fcdd4f29323e9e0023280d5f5ff9c60c9e3c41875f3be5c56dacc9d09f61904fbd51e4c901abe38c1814e151e90645944e53d2cc6c0",
+      "isDemo": true,
+      "department": "Campus Administration",
+      "status": "ACTIVE",
+      "createdAt": "2026-12-02T08:03:19.540Z"
+    },
+    {
+      "id": "demo-faculty",
+      "username": "demo.faculty",
+      "email": "faculty@demo.swanexa.edu",
+      "name": "Prof. Ananya Deshmukh (Demo Faculty)",
+      "role": "INSTRUCTOR",
+      "tenantId": "ten-demo-sandbox",
+      "passwordSalt": "3019cb0a68ae80251d214bacc9d53032",
+      "passwordHash": "64ada28128b87c070b4cfa81065f9fc9ec4ea161b157d036db67b6365c6ba5b160a17ca4e6f6d7790d0d92c543fb108892d6f82fd7932a48a296e525c7b9c5e4",
+      "isDemo": true,
+      "department": "AI & Full-Stack Engineering",
+      "status": "ACTIVE",
+      "createdAt": "2026-12-02T08:03:19.540Z"
+    },
+    {
+      "id": "demo-trainer",
+      "username": "demo.trainer",
+      "email": "trainer@demo.swanexa.edu",
+      "name": "Rohan Varma (Demo Academy Trainer)",
+      "role": "TRAINER",
+      "tenantId": "ten-demo-sandbox",
+      "passwordSalt": "18cee6b1cc16e11020242d8333c78ee2",
+      "passwordHash": "a01a424e6100131c109138fb8251e81706a8374e5f082833e06d65c08e1acd85ea4545d6508a6b738819d07944bd5dc8ffa478cd0c2786a123e799a2c479cb9d",
+      "isDemo": true,
+      "department": "Production Studio & Labs",
+      "status": "ACTIVE",
+      "createdAt": "2026-12-02T08:03:19.540Z"
+    },
+    {
+      "id": "demo-student",
+      "username": "demo.student",
+      "email": "student@demo.swanexa.edu",
+      "name": "Aisha Thomas (Demo Student)",
+      "role": "STUDENT",
+      "tenantId": "ten-demo-sandbox",
+      "passwordSalt": "730ae64b9623627f1d3b5a625dcd1f85",
+      "passwordHash": "d90199accce6ca64a92884a39362b9e49c8d07b65aa0b81fe5282696478733bc15016aff6577ca8b8432980f433075c104f05a3fa2ff36f17bc7c1e126181bdc",
+      "isDemo": true,
+      "department": "B.Sc AI & Media Engineering",
+      "status": "ACTIVE",
+      "createdAt": "2026-12-02T08:03:19.540Z"
+    },
+    {
+      "id": "demo-parent",
+      "username": "demo.parent",
+      "email": "parent@demo.swanexa.edu",
+      "name": "Rajesh Thomas (Demo Parent)",
+      "role": "PARENT",
+      "tenantId": "ten-demo-sandbox",
+      "passwordSalt": "dde0c6cd682b8a518ac3d01a90009e59",
+      "passwordHash": "e02993b5206c05dd0970a42fa328304e6b2c9eb7f4a7eaa6c1b7287e3c3e76bc40d0e8e8c09013eae9e5cc0e683dccdd61593993822b520fc2d9fac0315d6923",
+      "isDemo": true,
+      "department": "Guardian Oversight",
+      "status": "ACTIVE",
+      "createdAt": "2026-12-02T08:03:19.540Z"
+    },
+    {
+      "id": "demo-finance",
+      "username": "demo.finance",
+      "email": "finance@demo.swanexa.edu",
+      "name": "Meera Iyer (Demo Finance Officer)",
+      "role": "FINANCE",
+      "tenantId": "ten-demo-sandbox",
+      "passwordSalt": "7e39e79bebaef4d5faa0a04adaaf74d5",
+      "passwordHash": "fd167585e14e31a1ed789628117edf51bbe6871953ec5453325c34af60cef7431d298d42a43dab0836ed85f27e4aa6bc01ec2f446e522a3492242b70c45af726",
+      "isDemo": true,
+      "department": "Accounts & Fee Ledger",
+      "status": "ACTIVE",
+      "createdAt": "2026-12-02T08:03:19.540Z"
+    }
+  ],
+  "auditLogs": [
+    {
+      "actorId": "demo-principal",
+      "actorName": "Dr. Kavitha Nair (Demo Principal)",
+      "actorRole": "PRINCIPAL",
+      "tenantId": "ten-demo-sandbox",
+      "action": "DEMO_SANDBOX_LAUNCH",
+      "details": "Launched synthetic demo session as PRINCIPAL",
+      "id": "sa-log-1796372526705-1s32",
+      "timestamp": "2026-12-04T08:22:06.705Z"
+    },
+    {
+      "actorId": "demo-student",
+      "actorName": "Aisha Thomas (Demo Student)",
+      "actorRole": "STUDENT",
+      "tenantId": "ten-demo-sandbox",
+      "action": "DEMO_SANDBOX_LAUNCH",
+      "details": "Launched synthetic demo session as STUDENT",
+      "id": "sa-log-1796372526700-tkl6",
+      "timestamp": "2026-12-04T08:22:06.700Z"
+    },
+    {
+      "actorId": "demo-faculty",
+      "actorName": "Prof. Ananya Deshmukh (Demo Faculty)",
+      "actorRole": "INSTRUCTOR",
+      "tenantId": "ten-demo-sandbox",
+      "action": "DEMO_SANDBOX_LAUNCH",
+      "details": "Launched synthetic demo session as INSTRUCTOR",
+      "id": "sa-log-1796372526694-88nf",
+      "timestamp": "2026-12-04T08:22:06.694Z"
+    },
+    {
+      "actorId": "demo-hod",
+      "actorName": "Prof. Arvind Krishnan (Demo HOD)",
+      "actorRole": "HOD",
+      "tenantId": "ten-demo-sandbox",
+      "action": "DEMO_SANDBOX_LAUNCH",
+      "details": "Launched synthetic demo session as HOD",
+      "id": "sa-log-1796372526687-92qb",
+      "timestamp": "2026-12-04T08:22:06.687Z"
+    },
+    {
+      "actorId": "demo-finance",
+      "actorName": "Meera Iyer (Demo Finance Officer)",
+      "actorRole": "FINANCE",
+      "tenantId": "ten-demo-sandbox",
+      "action": "DEMO_SANDBOX_LAUNCH",
+      "details": "Launched synthetic demo session as FINANCE",
+      "id": "sa-log-1796372526667-fbqz",
+      "timestamp": "2026-12-04T08:22:06.667Z"
+    },
+    {
+      "actorId": "demo-student",
+      "actorName": "Aisha Thomas (Demo Student)",
+      "actorRole": "STUDENT",
+      "tenantId": "ten-demo-sandbox",
+      "action": "DEMO_SANDBOX_LAUNCH",
+      "details": "Launched synthetic demo session as STUDENT",
+      "id": "sa-log-1796372050657-8b5w",
+      "timestamp": "2026-12-04T08:14:10.657Z"
+    },
+    {
+      "actorId": "demo-student",
+      "actorName": "Aisha Thomas (Demo Student)",
+      "actorRole": "STUDENT",
+      "tenantId": "ten-demo-sandbox",
+      "action": "DEMO_SANDBOX_LAUNCH",
+      "details": "Launched synthetic demo session as STUDENT",
+      "id": "sa-log-1796372050579-cb43",
+      "timestamp": "2026-12-04T08:14:10.579Z"
+    },
+    {
+      "actorId": "demo-student",
+      "actorName": "Aisha Thomas (Demo Student)",
+      "actorRole": "STUDENT",
+      "tenantId": "ten-verify-fees",
+      "action": "FEE_PAYMENT_RECORDED",
+      "details": "Receipt SWAN-REC-2026-61102 · ₹4500 (UPI)",
+      "id": "sa-log-1796371282417-01p3",
+      "timestamp": "2026-12-04T08:01:22.417Z"
+    },
+    {
+      "actorId": "demo-finance",
+      "actorName": "Meera Iyer (Demo Finance Officer)",
+      "actorRole": "FINANCE",
+      "tenantId": "ten-verify-fees",
+      "action": "FEE_INVOICES_GENERATED",
+      "details": "Issued 1 invoice(s) for Lab Access Verify",
+      "id": "sa-log-1796371282413-94jz",
+      "timestamp": "2026-12-04T08:01:22.413Z"
+    },
+    {
+      "actorId": "demo-finance",
+      "actorName": "Meera Iyer (Demo Finance Officer)",
+      "actorRole": "FINANCE",
+      "tenantId": "ten-verify-fees",
+      "action": "FEE_STRUCTURE_SAVED",
+      "details": "Lab Access Verify (₹5000)",
+      "id": "sa-log-1796371282409-b0pb",
+      "timestamp": "2026-12-04T08:01:22.409Z"
+    },
+    {
+      "actorId": "demo-student",
+      "actorName": "Aisha Thomas (Demo Student)",
+      "actorRole": "STUDENT",
+      "tenantId": "ten-demo-sandbox",
+      "action": "DEMO_SANDBOX_LAUNCH",
+      "details": "Launched synthetic demo session as STUDENT",
+      "id": "sa-log-1796371282402-mqvl",
+      "timestamp": "2026-12-04T08:01:22.402Z"
+    },
+    {
+      "actorId": "demo-finance",
+      "actorName": "Meera Iyer (Demo Finance Officer)",
+      "actorRole": "FINANCE",
+      "tenantId": "ten-demo-sandbox",
+      "action": "DEMO_SANDBOX_LAUNCH",
+      "details": "Launched synthetic demo session as FINANCE",
+      "id": "sa-log-1796371282396-whtp",
+      "timestamp": "2026-12-04T08:01:22.396Z"
+    },
+    {
+      "actorId": "demo-admin",
+      "actorName": "Naveen Menon (Demo Institution Admin)",
+      "actorRole": "ADMIN",
+      "tenantId": "ten-demo-sandbox",
+      "action": "DEMO_SANDBOX_LAUNCH",
+      "details": "Launched synthetic demo session as ADMIN",
+      "id": "sa-log-1796371018738-72me",
+      "timestamp": "2026-12-04T07:56:58.738Z"
+    },
+    {
+      "actorId": "demo-admin",
+      "actorName": "Naveen Menon (Demo Institution Admin)",
+      "actorRole": "ADMIN",
+      "tenantId": "ten-demo-sandbox",
+      "action": "DEMO_SANDBOX_LAUNCH",
+      "details": "Launched synthetic demo session as ADMIN",
+      "id": "sa-log-1796371018668-zb60",
+      "timestamp": "2026-12-04T07:56:58.668Z"
+    },
+    {
+      "actorId": "demo-principal",
+      "actorName": "Dr. Kavitha Nair (Demo Principal)",
+      "actorRole": "PRINCIPAL",
+      "tenantId": "ten-demo-sandbox",
+      "action": "TIMETABLE_WORKFLOW_APPROVE_PUBLISH",
+      "details": "Transitioned 1 COLLEGE period(s)",
+      "id": "sa-log-1796199890522-gyyw",
+      "timestamp": "2026-12-02T08:24:50.522Z"
+    },
+    {
+      "actorId": "demo-principal",
+      "actorName": "Dr. Kavitha Nair (Demo Principal)",
+      "actorRole": "PRINCIPAL",
+      "tenantId": "ten-demo-sandbox",
+      "action": "DEMO_SANDBOX_LAUNCH",
+      "details": "Launched synthetic demo session as PRINCIPAL",
+      "id": "sa-log-1796199890519-4zvy",
+      "timestamp": "2026-12-02T08:24:50.519Z"
+    },
+    {
+      "actorId": "demo-hod",
+      "actorName": "Prof. Arvind Krishnan (Demo HOD)",
+      "actorRole": "HOD",
+      "tenantId": "ten-demo-sandbox",
+      "action": "TIMETABLE_WORKFLOW_SUBMIT",
+      "details": "Transitioned 1 COLLEGE period(s)",
+      "id": "sa-log-1796199890517-3e46",
+      "timestamp": "2026-12-02T08:24:50.517Z"
+    },
+    {
+      "actorId": "demo-hod",
+      "actorName": "Prof. Arvind Krishnan (Demo HOD)",
+      "actorRole": "HOD",
+      "tenantId": "ten-demo-sandbox",
+      "action": "TIMETABLE_ENTRY_CREATED",
+      "details": "COLLEGE SAT 14:00-15:00",
+      "id": "sa-log-1796199890511-je2m",
+      "timestamp": "2026-12-02T08:24:50.511Z"
+    },
+    {
+      "actorId": "demo-student",
+      "actorName": "Aisha Thomas (Demo Student)",
+      "actorRole": "STUDENT",
+      "tenantId": "ten-demo-sandbox",
+      "action": "DEMO_SANDBOX_LAUNCH",
+      "details": "Launched synthetic demo session as STUDENT",
+      "id": "sa-log-1796199890504-km4w",
+      "timestamp": "2026-12-02T08:24:50.504Z"
+    },
+    {
+      "actorId": "demo-hod",
+      "actorName": "Prof. Arvind Krishnan (Demo HOD)",
+      "actorRole": "HOD",
+      "tenantId": "ten-demo-sandbox",
+      "action": "DEMO_SANDBOX_LAUNCH",
+      "details": "Launched synthetic demo session as HOD",
+      "id": "sa-log-1796199890478-njd7",
+      "timestamp": "2026-12-02T08:24:50.478Z"
+    },
+    {
+      "actorId": "demo-hod",
+      "actorName": "Prof. Arvind Krishnan (Demo HOD)",
+      "actorRole": "HOD",
+      "tenantId": "ten-demo-sandbox",
+      "action": "DEMO_SANDBOX_LAUNCH",
+      "details": "Launched synthetic demo session as HOD",
+      "id": "sa-log-1796199872685-ra5v",
+      "timestamp": "2026-12-02T08:24:32.685Z"
+    },
+    {
+      "actorId": "demo-hod",
+      "actorName": "Prof. Arvind Krishnan (Demo HOD)",
+      "actorRole": "HOD",
+      "tenantId": "ten-demo-sandbox",
+      "action": "DEMO_SANDBOX_LAUNCH",
+      "details": "Launched synthetic demo session as HOD",
+      "id": "sa-log-1796199866503-wo8d",
+      "timestamp": "2026-12-02T08:24:26.503Z"
+    },
+    {
+      "actorId": "demo-hod",
+      "actorName": "Prof. Arvind Krishnan (Demo HOD)",
+      "actorRole": "HOD",
+      "tenantId": "ten-demo-sandbox",
+      "action": "DEMO_SANDBOX_LAUNCH",
+      "details": "Launched synthetic demo session as HOD",
+      "id": "sa-log-1796199842387-4pyg",
+      "timestamp": "2026-12-02T08:24:02.387Z"
+    },
+    {
+      "actorId": "demo-hod",
+      "actorName": "Prof. Arvind Krishnan (Demo HOD)",
+      "actorRole": "HOD",
+      "tenantId": "ten-demo-sandbox",
+      "action": "DEMO_SANDBOX_LAUNCH",
+      "details": "Launched synthetic demo session as HOD",
+      "id": "sa-log-1796199819385-bdqn",
+      "timestamp": "2026-12-02T08:23:39.385Z"
+    },
+    {
+      "actorId": "demo-principal",
+      "actorName": "Dr. Kavitha Nair (Demo Principal)",
+      "actorRole": "PRINCIPAL",
+      "tenantId": "ten-demo-sandbox",
+      "action": "DEMO_SANDBOX_LAUNCH",
+      "details": "Launched synthetic demo session as PRINCIPAL",
+      "id": "sa-log-1796198657299-sraq",
+      "timestamp": "2026-12-02T08:04:17.299Z"
+    },
+    {
+      "actorId": "demo-hod",
+      "actorName": "Prof. Arvind Krishnan (Demo HOD)",
+      "actorRole": "HOD",
+      "tenantId": "ten-demo-sandbox",
+      "action": "DEMO_SANDBOX_LAUNCH",
+      "details": "Launched synthetic demo session as HOD",
+      "id": "sa-log-1796198599908-77v8",
+      "timestamp": "2026-12-02T08:03:19.908Z"
+    },
+    {
+      "id": "sa-log-init-1796198599907",
+      "actorId": "SYSTEM",
+      "actorName": "SWANNEXA Security Engine",
+      "actorRole": "SYSTEM",
+      "tenantId": "global",
+      "action": "AUTH_STORE_INITIALIZED",
+      "details": "Initialized scrypt password store & synthetic demo sandbox personas.",
+      "timestamp": "2026-12-02T08:03:19.540Z"
+    }
+  ]
+}

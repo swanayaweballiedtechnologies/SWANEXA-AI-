@@ -1,0 +1,590 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User account and profile data.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["MD", "PRINCIPAL", "STUDENT", "ADMIN", "ACADEMIC_ADMIN", "INSTRUCTOR", "ALUMNI", "REVIEWER", "FINANCE", "COUNSELLOR", "CAREER", "PARENT", "SUPER_ADMIN"] },
+        "avatarUrl": { "type": "string" },
+        "avatarFocus": { "type": "string", "enum": ["center", "top"] },
+        "phone": { "type": "string" },
+        "whatsappPhone": { "type": "string" },
+        "guardianName": { "type": "string" },
+        "guardianPhone": { "type": "string" },
+        "academicBackground": { "type": "string" },
+        "skills": { "type": "array" },
+        "bio": { "type": "string" },
+        "status": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "name", "email", "role"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Educational course offered by the academy.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "duration": { "type": "string" },
+        "fees": { "type": "number" },
+        "brochureUrl": { "type": "string" },
+        "category": { "type": "string" }
+      },
+      "required": ["id", "title"]
+    },
+    "Blog": {
+      "title": "Blog Post",
+      "description": "Content for the academy blog and media hub.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "slug": { "type": "string" },
+        "content": { "type": "string" },
+        "excerpt": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "thumbnailUrl": { "type": "string" },
+        "category": { "type": "string" },
+        "contentType": { "type": "string" },
+        "tags": { "type": "array" },
+        "status": { "type": "string", "enum": ["DRAFT", "PUBLISHED"] },
+        "isFeatured": { "type": "boolean" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "title", "content", "authorId", "status"]
+    },
+    "MediaAsset": {
+      "title": "Media Asset",
+      "description": "Uploaded media files like images, videos, and documents.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "url": { "type": "string" },
+        "type": { "type": "string", "enum": ["IMAGE", "VIDEO", "DOCUMENT"] },
+        "size": { "type": "number" },
+        "uploadedBy": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "url", "type", "uploadedBy"]
+    },
+    "Registration": {
+      "title": "Course Registration",
+      "description": "Student or applicant course selection and enrollment request with Department and MD verification status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "studentEmail": { "type": "string" },
+        "studentPhone": { "type": "string" },
+        "source": { "type": "string" },
+        "courseId": { "type": "string" },
+        "courseCode": { "type": "string" },
+        "courseTitle": { "type": "string" },
+        "courseCategory": { "type": "string" },
+        "answers": { "type": "object" },
+        "status": { "type": "string", "enum": ["PENDING", "DEPARTMENT_VERIFIED", "MD_VERIFIED", "APPROVED", "RETURNED", "REJECTED"] },
+        "departmentVerificationStatus": { "type": "string", "enum": ["PENDING", "VERIFIED", "RETURNED", "REJECTED"] },
+        "departmentVerifiedBy": { "type": "string" },
+        "departmentVerifiedRole": { "type": "string" },
+        "departmentVerifiedAt": { "type": "string" },
+        "departmentRemarks": { "type": "string" },
+        "mdVerificationStatus": { "type": "string", "enum": ["PENDING_MD", "VERIFIED", "REJECTED"] },
+        "mdVerifiedBy": { "type": "string" },
+        "mdVerifiedAt": { "type": "string" },
+        "mdRemarks": { "type": "string" },
+        "captchaVerifiedAt": { "type": "string" },
+        "timestamp": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "userId", "studentId", "studentName", "courseId", "courseTitle", "status", "departmentVerificationStatus", "mdVerificationStatus"]
+    },
+    "Post": {
+      "title": "Library Post",
+      "description": "Public announcements and brochures.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "type": { "type": "string", "enum": ["BROCHURE", "POST"] },
+        "imageUrl": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "title", "type"]
+    },
+    "AuditEntry": {
+      "title": "Audit Ledger Entry",
+      "description": "Log of system events and actions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "event": { "type": "string" },
+        "timestamp": { "type": "string" },
+        "details": { "type": "object" },
+        "actorId": { "type": "string" }
+      },
+      "required": ["id", "event", "timestamp"]
+    },
+    "ExamSession": {
+      "title": "Examination Session",
+      "description": "Scheduled academy examination session open for registration.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "subjectCode": { "type": "string" },
+        "subjectName": { "type": "string" },
+        "courseId": { "type": "string" },
+        "scheduledDate": { "type": "string" },
+        "startTime": { "type": "string" },
+        "endTime": { "type": "string" },
+        "durationMinutes": { "type": "number" },
+        "totalMarks": { "type": "number" },
+        "passMarks": { "type": "number" },
+        "examFee": { "type": "number" },
+        "registrationDeadline": { "type": "string" },
+        "registrationOpen": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["SCHEDULED", "LIVE", "COMPLETED", "CANCELLED"] },
+        "venue": { "type": "string" }
+      },
+      "required": ["id", "title", "subjectCode", "scheduledDate", "status"]
+    },
+    "ExamRegistration": {
+      "title": "Examination Registration",
+      "description": "Student examination registration and hall ticket issuance record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "examSessionId": { "type": "string" },
+        "examTitle": { "type": "string" },
+        "subjectCode": { "type": "string" },
+        "subjectName": { "type": "string" },
+        "userId": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "studentEmail": { "type": "string" },
+        "studentRegisterNo": { "type": "string" },
+        "courseId": { "type": "string" },
+        "courseName": { "type": "string" },
+        "batchId": { "type": "string" },
+        "batchName": { "type": "string" },
+        "examCenterId": { "type": "string" },
+        "examCenterName": { "type": "string" },
+        "registrationDate": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "hallTicketNo": { "type": "string" },
+        "seatNumber": { "type": "string" },
+        "rejectionReason": { "type": "string" },
+        "approvedBy": { "type": "string" },
+        "approvedAt": { "type": "string" },
+        "feePaid": { "type": "boolean" },
+        "attendanceEligible": { "type": "boolean" }
+      },
+      "required": ["id", "examSessionId", "userId", "studentId", "studentName", "status"]
+    },
+    "Review": {
+      "title": "Academy Review",
+      "description": "Student, alumni, and faculty reviews and star ratings for academy courses and programs.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorRole": { "type": "string" },
+        "courseId": { "type": "string" },
+        "courseName": { "type": "string" },
+        "rating": { "type": "number" },
+        "title": { "type": "string" },
+        "comment": { "type": "string" },
+        "status": { "type": "string", "enum": ["PUBLISHED", "FLAGGED"] },
+        "verifiedStudent": { "type": "boolean" },
+        "helpfulCount": { "type": "number" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "authorId", "authorName", "courseName", "rating", "title", "comment", "status", "createdAt", "updatedAt"]
+    },
+    "ExamQuestionPaper": {
+      "title": "Examination Question Paper",
+      "description": "Instructor-authored or uploaded examination question paper awaiting or cleared by MD verification.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "subjectCode": { "type": "string" },
+        "subjectName": { "type": "string" },
+        "courseId": { "type": "string" },
+        "courseName": { "type": "string" },
+        "durationMinutes": { "type": "number" },
+        "totalMarks": { "type": "number" },
+        "passMarks": { "type": "number" },
+        "instructions": { "type": "string" },
+        "paperContent": { "type": "string" },
+        "paperFileName": { "type": "string" },
+        "paperFileType": { "type": "string" },
+        "paperFileDataUrl": { "type": "string" },
+        "createdById": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "mdVerificationStatus": { "type": "string", "enum": ["PENDING_MD", "VERIFIED", "REJECTED"] },
+        "mdVerifiedBy": { "type": "string" },
+        "mdVerifiedAt": { "type": "string" },
+        "mdRemarks": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "title", "subjectCode", "courseName", "totalMarks", "passMarks", "createdById", "mdVerificationStatus", "createdAt", "updatedAt"]
+    },
+    "McqExam": {
+      "title": "MCQ Examination",
+      "description": "Online multiple-choice examination authored by instructors and verified by MD.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "subjectCode": { "type": "string" },
+        "subjectName": { "type": "string" },
+        "courseId": { "type": "string" },
+        "courseName": { "type": "string" },
+        "durationMinutes": { "type": "number" },
+        "totalMarks": { "type": "number" },
+        "passMarks": { "type": "number" },
+        "questions": { "type": "array" },
+        "createdById": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "mdVerificationStatus": { "type": "string", "enum": ["PENDING_MD", "VERIFIED", "REJECTED"] },
+        "mdVerifiedBy": { "type": "string" },
+        "mdVerifiedAt": { "type": "string" },
+        "mdRemarks": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "title", "subjectCode", "courseName", "durationMinutes", "totalMarks", "passMarks", "questions", "createdById", "mdVerificationStatus", "createdAt", "updatedAt"]
+    },
+    "ExamSubmission": {
+      "title": "Student Exam Submission & Answerbook",
+      "description": "Student uploaded answerbook or MCQ attempt with instructor evaluation and MD verification.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "mode": { "type": "string", "enum": ["ANSWERBOOK", "MCQ"] },
+        "examRefId": { "type": "string" },
+        "examTitle": { "type": "string" },
+        "subjectCode": { "type": "string" },
+        "userId": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "studentRegisterNo": { "type": "string" },
+        "answerNotes": { "type": "string" },
+        "answerFileName": { "type": "string" },
+        "answerFileType": { "type": "string" },
+        "answerFileDataUrl": { "type": "string" },
+        "mcqAnswers": { "type": "object" },
+        "autoScore": { "type": "number" },
+        "maxMarks": { "type": "number" },
+        "passMarks": { "type": "number" },
+        "marksObtained": { "type": "number" },
+        "grade": { "type": "string" },
+        "pass": { "type": "boolean" },
+        "evaluationStatus": { "type": "string", "enum": ["SUBMITTED", "INSTRUCTOR_EVALUATED", "MD_VERIFIED", "RETURNED"] },
+        "evaluatorId": { "type": "string" },
+        "evaluatorName": { "type": "string" },
+        "evaluatorRemarks": { "type": "string" },
+        "evaluatedAt": { "type": "string" },
+        "mdVerifiedBy": { "type": "string" },
+        "mdVerifiedAt": { "type": "string" },
+        "mdVerificationRemarks": { "type": "string" },
+        "submittedAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "mode", "examRefId", "examTitle", "userId", "studentId", "studentName", "maxMarks", "evaluationStatus", "submittedAt", "updatedAt"]
+    },
+    "ExamAnnouncement": {
+      "title": "Examination Announcement",
+      "description": "Official examination circular, schedule notice, and priority alert published by MD, Admin, or Instructors.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "examType": { "type": "string", "enum": ["SEMESTER_FINAL", "MID_TERM", "MCQ_ASSESSMENT", "PRACTICAL_JURY", "RE_EXAM"] },
+        "subjectCode": { "type": "string" },
+        "subjectName": { "type": "string" },
+        "courseId": { "type": "string" },
+        "courseName": { "type": "string" },
+        "batchId": { "type": "string" },
+        "date": { "type": "string" },
+        "examDate": { "type": "string" },
+        "startTime": { "type": "string" },
+        "endTime": { "type": "string" },
+        "venue": { "type": "string" },
+        "deliveryMode": { "type": "string", "enum": ["ONLINE_PORTAL", "CAMPUS_CENTER", "HYBRID"] },
+        "registrationDeadline": { "type": "string" },
+        "instructions": { "type": "string" },
+        "pdfUrl": { "type": "string" },
+        "youtubeUrl": { "type": "string" },
+        "urgent": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "approvalStatus": { "type": "string", "enum": ["OFFICIAL", "PENDING_MD", "ARCHIVED"] },
+        "createdById": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdByRole": { "type": "string" },
+        "verifiedBy": { "type": "string" },
+        "verifiedAt": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "title", "message", "examDate", "urgent", "active", "approvalStatus", "createdById", "createdAt", "updatedAt"]
+    },
+    "FrontPageConfig": {
+      "title": "Public Front Page Configuration",
+      "description": "Editable copy, highlights, testimonials, visibility toggles, and footer contact settings for the public landing page.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "faviconUrl": { "type": "string" },
+        "brandLogoUrl": { "type": "string" },
+        "brandWordmark": { "type": "string" },
+        "brandSubtitle": { "type": "string" },
+        "portalButtonLabel": { "type": "string" },
+        "heroEyebrow": { "type": "string" },
+        "heroHeadlinePrefix": { "type": "string" },
+        "heroHeadlineHighlight": { "type": "string" },
+        "heroHeadlineSuffix": { "type": "string" },
+        "heroDescription": { "type": "string" },
+        "heroPrimaryCta": { "type": "string" },
+        "heroSecondaryCta": { "type": "string" },
+        "cohortCardTitle": { "type": "string" },
+        "cohortLocationLabel": { "type": "string" },
+        "cohortItems": { "type": "array" },
+        "programsEyebrow": { "type": "string" },
+        "programsTitle": { "type": "string" },
+        "programsSubtitle": { "type": "string" },
+        "philosophyEyebrow": { "type": "string" },
+        "philosophyTitle": { "type": "string" },
+        "philosophyDescription": { "type": "string" },
+        "philosophyPillars": { "type": "array" },
+        "testimonialQuote": { "type": "string" },
+        "testimonialAuthor": { "type": "string" },
+        "testimonialRole": { "type": "string" },
+        "testimonialAvatarUrl": { "type": "string" },
+        "reviewsEyebrow": { "type": "string" },
+        "reviewsTitle": { "type": "string" },
+        "reviewsSubtitle": { "type": "string" },
+        "blogEyebrow": { "type": "string" },
+        "blogTitle": { "type": "string" },
+        "blogSubtitle": { "type": "string" },
+        "admissionsEyebrow": { "type": "string" },
+        "admissionsTitle": { "type": "string" },
+        "admissionsSubtitle": { "type": "string" },
+        "footerBrandTitle": { "type": "string" },
+        "footerDescription": { "type": "string" },
+        "contactEmail": { "type": "string" },
+        "contactPhone": { "type": "string" },
+        "contactLocation": { "type": "string" },
+        "copyrightText": { "type": "string" },
+        "showReviewsSection": { "type": "boolean" },
+        "showBlogSection": { "type": "boolean" },
+        "showAdmissionsSection": { "type": "boolean" },
+        "showMediaShowcaseSection": { "type": "boolean" },
+        "mediaSectionEyebrow": { "type": "string" },
+        "mediaSectionTitle": { "type": "string" },
+        "mediaSectionSubtitle": { "type": "string" },
+        "featuredVideoTitle": { "type": "string" },
+        "featuredVideoCaption": { "type": "string" },
+        "featuredVideoUrl": { "type": "string" },
+        "featuredVideoPosterUrl": { "type": "string" },
+        "posters": { "type": "array" },
+        "updatedAt": { "type": "string" },
+        "updatedBy": { "type": "string" }
+      },
+      "required": ["id", "brandWordmark", "heroHeadlinePrefix", "heroDescription", "updatedAt"]
+    },
+    "Tenant": {
+      "title": "Institution Tenant",
+      "description": "Isolated multi-tenant college or institutional workspace provisioned under SWANEXA AI.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "slug": { "type": "string" },
+        "institutionName": { "type": "string" },
+        "institutionCode": { "type": "string" },
+        "institutionType": { "type": "string", "enum": ["COLLEGE", "UNIVERSITY", "SCHOOL", "POLYTECHNIC", "MEDIA_ACADEMY", "TRAINING_INSTITUTE"] },
+        "packageType": { "type": "string", "enum": ["ERP", "LMS", "COMPLETE", "WEBSITE_ONLY"] },
+        "status": { "type": "string", "enum": ["TRIAL_PENDING", "TRIAL_ACTIVE", "ACTIVE_PAID", "EXPIRED", "SUSPENDED"] },
+        "officialEmail": { "type": "string" },
+        "contactPerson": { "type": "string" },
+        "phone": { "type": "string" },
+        "websiteDomain": { "type": "string" },
+        "tagline": { "type": "string" },
+        "city": { "type": "string" },
+        "adminUsername": { "type": "string" },
+        "accessCode": { "type": "string" },
+        "trialStartsAt": { "type": "string" },
+        "trialExpiresAt": { "type": "string" },
+        "subscriptionPlan": { "type": "string", "enum": ["TRIAL", "LMS_ESSENTIAL", "CAMPUS_COMPLETE", "ENTERPRISE_CUSTOM"] },
+        "maxStudentsLimit": { "type": "number" },
+        "restrictedPermissions": { "type": "boolean" },
+        "sampleDataSeeded": { "type": "boolean" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "slug", "institutionName", "institutionCode", "institutionType", "packageType", "status", "officialEmail", "contactPerson", "phone", "subscriptionPlan", "maxStudentsLimit", "restrictedPermissions", "createdAt", "updatedAt"]
+    },
+    "TrialRequest": {
+      "title": "Institution Free Trial Request",
+      "description": "Prospective college trial onboarding request awaiting SWANEXA Super Admin approval.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "institutionName": { "type": "string" },
+        "officialEmail": { "type": "string" },
+        "contactPerson": { "type": "string" },
+        "phone": { "type": "string" },
+        "institutionType": { "type": "string", "enum": ["COLLEGE", "UNIVERSITY", "SCHOOL", "POLYTECHNIC", "MEDIA_ACADEMY", "TRAINING_INSTITUTE"] },
+        "packageType": { "type": "string", "enum": ["ERP", "LMS", "COMPLETE", "WEBSITE_ONLY"] },
+        "city": { "type": "string" },
+        "notes": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "approvedTenantId": { "type": "string" },
+        "reviewedBy": { "type": "string" },
+        "reviewedAt": { "type": "string" },
+        "remarks": { "type": "string" },
+        "captchaVerifiedAt": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "institutionName", "officialEmail", "contactPerson", "phone", "institutionType", "packageType", "status", "captchaVerifiedAt", "createdAt"]
+    },
+    "QuoteEnquiry": {
+      "title": "Institutional Quote Enquiry",
+      "description": "Custom ERP, LMS, and College Website sales quotation request.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "institutionName": { "type": "string" },
+        "contactPerson": { "type": "string" },
+        "officialEmail": { "type": "string" },
+        "phone": { "type": "string" },
+        "existingWebsiteUrl": { "type": "string" },
+        "studentCount": { "type": "string" },
+        "requiredServices": { "type": "array" },
+        "customRequirements": { "type": "string" },
+        "preferredTimeline": { "type": "string" },
+        "status": { "type": "string", "enum": ["NEW", "CONTACTED", "PROPOSAL_SENT", "NEGOTIATION", "WON", "ARCHIVED"] },
+        "assignedNotes": { "type": "string" },
+        "captchaVerifiedAt": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "institutionName", "contactPerson", "officialEmail", "phone", "studentCount", "requiredServices", "preferredTimeline", "status", "captchaVerifiedAt", "createdAt", "updatedAt"]
+    },
+    "EmailLog": {
+      "title": "Automated Email Notification Log",
+      "description": "Audit trail of automated SWANEXA AI onboarding, trial, and quote emails.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "to": { "type": "string" },
+        "subject": { "type": "string" },
+        "category": { "type": "string", "enum": ["TRIAL_RECEIVED", "TRIAL_APPROVED", "TRIAL_REJECTED", "QUOTE_RECEIVED", "QUOTE_PROPOSAL", "SUBSCRIPTION_UPDATED", "CONTACT_ACK"] },
+        "tenantId": { "type": "string" },
+        "institutionName": { "type": "string" },
+        "previewText": { "type": "string" },
+        "messageId": { "type": "string" },
+        "status": { "type": "string", "enum": ["SENT", "LOGGED"] },
+        "sentAt": { "type": "string" }
+      },
+      "required": ["id", "to", "subject", "category", "status", "sentAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles."
+    },
+    "/courses/{courseId}": {
+      "schema": "Course",
+      "description": "Academy courses."
+    },
+    "/blogs/{id}": {
+      "schema": "Blog",
+      "description": "Blog posts and articles."
+    },
+    "/media_assets/{id}": {
+      "schema": "MediaAsset",
+      "description": "Media files."
+    },
+    "/registrations/{id}": {
+      "schema": "Registration",
+      "description": "Course registrations."
+    },
+    "/library_posts/{id}": {
+      "schema": "Post",
+      "description": "Public library content."
+    },
+    "/audit_ledger/{id}": {
+      "schema": "AuditEntry",
+      "description": "System audit logs."
+    },
+    "/exam_sessions/{sessionId}": {
+      "schema": "ExamSession",
+      "description": "Examination sessions."
+    },
+    "/exam_registrations/{regId}": {
+      "schema": "ExamRegistration",
+      "description": "Student examination registrations."
+    },
+    "/reviews/{reviewId}": {
+      "schema": "Review",
+      "description": "Course and academy reviews."
+    },
+    "/exam_question_papers/{paperId}": {
+      "schema": "ExamQuestionPaper",
+      "description": "Examination question papers."
+    },
+    "/mcq_exams/{examId}": {
+      "schema": "McqExam",
+      "description": "MCQ examinations."
+    },
+    "/exam_submissions/{submissionId}": {
+      "schema": "ExamSubmission",
+      "description": "Student answerbooks and MCQ attempts."
+    },
+    "/exam_announcements/{announcementId}": {
+      "schema": "ExamAnnouncement",
+      "description": "Official examination announcements and circulars."
+    },
+    "/site_settings/{settingId}": {
+      "schema": "FrontPageConfig",
+      "description": "Public front-page and academy display configuration managed by MD and Admin."
+    },
+    "/tenants/{tenantId}": {
+      "schema": "Tenant",
+      "description": "Multi-tenant college/institution configurations managed by SWANEXA Super Admin."
+    },
+    "/trial_requests/{requestId}": {
+      "schema": "TrialRequest",
+      "description": "Prospective institutional free trial applications."
+    },
+    "/quote_enquiries/{enquiryId}": {
+      "schema": "QuoteEnquiry",
+      "description": "Institutional custom quote sales enquiries."
+    },
+    "/email_logs/{logId}": {
+      "schema": "EmailLog",
+      "description": "Automated email notification logs."
+    }
+  }
+}
