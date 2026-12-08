@@ -171,6 +171,9 @@ export default function App() {
   // Report Export State
   const [exportingReport, setExportingReport] = useState(false);
   const [reportSuccess, setReportSuccess] = useState(false);
+  const [reportDepartment, setReportDepartment] = useState('all');
+  const [reportStartDate, setReportStartDate] = useState('2026-01-01');
+  const [reportEndDate, setReportEndDate] = useState(() => new Date().toISOString().split('T')[0]);
 
   // Auth integration
   const { profile, loading: authLoading, isAdmin } = useAuth();
@@ -313,7 +316,12 @@ export default function App() {
     setTimeout(() => {
       setExportingReport(false);
       setReportSuccess(true);
-      SwanayaDatabase.log(activeUser?.email || 'admin@swanayamedia.com', activeUser?.name || 'Administrator', "REPORT_FAST_EXPORT", "Generated academic ledger summary PDF");
+      SwanayaDatabase.log(
+        activeUser?.email || 'admin@swanayamedia.com',
+        activeUser?.name || 'Administrator',
+        "REPORT_FAST_EXPORT",
+        `Generated academic ledger summary PDF (Department: ${reportDepartment}, Period: ${reportStartDate} to ${reportEndDate})`
+      );
       setTimeout(() => {
         setReportSuccess(false);
         setIsReportModalOpen(false);
@@ -1988,6 +1996,44 @@ export default function App() {
                       <option value="c-2">Diploma in AI Media Production (SMA-DAIMPIDM)</option>
                       <option value="c-3">AI & Business Communication (SMA-AIBC)</option>
                     </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] text-slate-500 uppercase font-bold">Department Filter</label>
+                    <select 
+                      value={reportDepartment}
+                      onChange={(e) => setReportDepartment(e.target.value)}
+                      className="w-full bg-slate-900 border border-slate-800 rounded px-3 py-2 text-xs text-slate-200"
+                    >
+                      <option value="all">All Departments (Institution-Wide)</option>
+                      <option value="Media & Computer Engineering">Media &amp; Computer Engineering</option>
+                      <option value="AI & Full-Stack Engineering">AI &amp; Full-Stack Engineering</option>
+                      <option value="Production Studio & Labs">Production Studio &amp; Labs</option>
+                      <option value="Cinema & AI Labs">Cinema &amp; AI Labs</option>
+                      <option value="Campus Administration">Campus Administration</option>
+                      <option value="Institutional Governance">Institutional Governance</option>
+                    </select>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] text-slate-500 uppercase font-bold">Report Start Date</label>
+                      <input 
+                        type="date"
+                        value={reportStartDate}
+                        onChange={(e) => setReportStartDate(e.target.value)}
+                        className="w-full bg-slate-900 border border-slate-800 rounded px-3 py-2 text-xs text-slate-200 font-mono"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] text-slate-500 uppercase font-bold">Report End Date</label>
+                      <input 
+                        type="date"
+                        value={reportEndDate}
+                        onChange={(e) => setReportEndDate(e.target.value)}
+                        className="w-full bg-slate-900 border border-slate-800 rounded px-3 py-2 text-xs text-slate-200 font-mono"
+                      />
+                    </div>
                   </div>
 
                   <div className="space-y-1.5">
