@@ -174,6 +174,7 @@ export default function App() {
   const [reportDepartment, setReportDepartment] = useState('all');
   const [reportStartDate, setReportStartDate] = useState('2026-01-01');
   const [reportEndDate, setReportEndDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [reportTemplate, setReportTemplate] = useState('summary');
 
   // Auth integration
   const { profile, loading: authLoading, isAdmin } = useAuth();
@@ -320,7 +321,7 @@ export default function App() {
         activeUser?.email || 'admin@swanayamedia.com',
         activeUser?.name || 'Administrator',
         "REPORT_FAST_EXPORT",
-        `Generated academic ledger summary PDF (Department: ${reportDepartment}, Period: ${reportStartDate} to ${reportEndDate})`
+        `Generated academic ledger summary PDF (Template: ${reportTemplate}, Department: ${reportDepartment}, Period: ${reportStartDate} to ${reportEndDate})`
       );
       setTimeout(() => {
         setReportSuccess(false);
@@ -1988,6 +1989,19 @@ export default function App() {
                 </div>
               ) : (
                 <>
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] text-slate-500 uppercase font-bold">Report Template</label>
+                    <select 
+                      value={reportTemplate}
+                      onChange={(e) => setReportTemplate(e.target.value)}
+                      className="w-full bg-slate-900 border border-slate-800 rounded px-3 py-2 text-xs text-slate-200"
+                    >
+                      <option value="summary">Summary (High-level enrollment &amp; attendance overview)</option>
+                      <option value="detailed">Detailed (Full syllabus, grading ledger &amp; attendance)</option>
+                      <option value="financial">Financial Focus (Fee collections, dues &amp; ledger transactions)</option>
+                    </select>
+                  </div>
+
                   <div className="space-y-1.5">
                     <label className="text-[10px] text-slate-500 uppercase font-bold">Target Cohort Group</label>
                     <select className="w-full bg-slate-900 border border-slate-800 rounded px-3 py-2 text-xs text-slate-200">
