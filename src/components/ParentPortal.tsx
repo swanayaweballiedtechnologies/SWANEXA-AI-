@@ -138,7 +138,12 @@ export default function ParentPortal({ parentUser, onRefreshAllData }: ParentPor
     const activeTenant = SwanayaDatabase.getActiveTenant();
     const tenantId = activeTenant?.id || 'ten-swanaya-academy';
     const token = getAuthToken();
-    const isDemo = Boolean(parentUser?.isDemo || tenantId === 'ten-demo-sandbox');
+    const isDemo = Boolean(
+      parentUser?.isDemo ||
+        tenantId === 'ten-demo-sandbox' ||
+        tenantId === 'ten-early-college' ||
+        tenantId === 'ten-early-academy'
+    );
     fetch(`/api/fees/overview?tenantId=${encodeURIComponent(tenantId)}&studentId=${encodeURIComponent(activeWard.id)}${isDemo ? '&environment=DEMO' : ''}`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     })

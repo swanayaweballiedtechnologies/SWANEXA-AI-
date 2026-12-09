@@ -22,6 +22,9 @@ import {
   ShieldCheck,
   Eye,
   EyeOff,
+  RotateCcw,
+  Star,
+  Sparkles,
 } from 'lucide-react';
 import type {
   Tenant,
@@ -33,6 +36,10 @@ import type {
   InstitutionType,
   PackageType,
 } from '../types/saas';
+import type {
+  EarlyAccessAdminOverview,
+  FeatureRequestStatus,
+} from '../types/earlyAccess';
 import {
   getSuperAdminToken,
   setSuperAdminToken,
@@ -85,10 +92,11 @@ export default function SuperAdminSaaSConsole({
   const [quoteEnquiries, setQuoteEnquiries] = useState<QuoteEnquiry[]>([]);
   const [emailLogs, setEmailLogs] = useState<EmailLog[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
+  const [earlyAccessOverview, setEarlyAccessOverview] = useState<EarlyAccessAdminOverview | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<
-    'trials' | 'tenants' | 'quotes' | 'emails' | 'audit-logs' | 'cloud-platform'
+    'trials' | 'tenants' | 'quotes' | 'early-access' | 'emails' | 'audit-logs' | 'cloud-platform'
   >('trials');
   const [searchQuery, setSearchQuery] = useState('');
   const [actionNotice, setActionNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -206,11 +214,14 @@ export default function SuperAdminSaaSConsole({
   const fetchOverview = async () => {
     setLoading(true);
     try {
-      const [overviewRes, auditRes] = await Promise.all([
+      const [overviewRes, auditRes, eaRes] = await Promise.all([
         fetch('/api/saas/super-admin/overview', {
           headers: getSuperAdminAuthHeaders(),
         }),
         fetch('/api/saas/super-admin/audit-logs', {
+          headers: getSuperAdminAuthHeaders(),
+        }),
+        fetch('/api/early-access/admin/overview', {
           headers: getSuperAdminAuthHeaders(),
         }),
       ]);
@@ -231,6 +242,17 @@ export default function SuperAdminSaaSConsole({
       if (auditRes.ok) {
         const auditData = await auditRes.json();
         setAuditLogs(auditData.auditLogs || []);
+      }
+
+      if (eaRes.ok) {
+        const eaData = await eaRes.json();
+        setEarlyAccessOverview({
+          stats: eaData.stats,
+          moduleUsage: eaData.moduleUsage || [],
+          sessions: eaData.sessions || [],
+          feedback: eaData.feedback || [],
+          featureRequests: eaData.featureRequests || [],
+        });
       }
     } catch (err: any) {
       console.warn('Could not fetch SaaS overview:', err);
@@ -757,6 +779,10 @@ export default function SuperAdminSaaSConsole({
               { id: 'trials', label: `Trial Requests (${trialRequests.length})` },
               { id: 'tenants', label: `Tenants (${tenants.length})` },
               { id: 'quotes', label: `Sales Quotes (${quoteEnquiries.length})` },
+              {
+                id: 'early-access',
+                label: `Early Access Admin (${earlyAccessOverview?.stats.totalSessions || 0})`,
+              },
               { id: 'emails', label: `Emails (${emailLogs.length})` },
               { id: 'audit-logs', label: `Audit Logs (${auditLogs.length})` },
             ].map((tab) => (
@@ -1040,6 +1066,210 @@ export default function SuperAdminSaaSConsole({
                 </tbody>
               </table>
             </div>
+          </div>
+        )}
+
+        {/* TAB 3B: EARLY ACCESS ADMIN DASHBOARD */}
+        {activeTab === 'early-access' && (
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <span className="text-[10px] font-mono font-bold uppercase text-amber-300 block">
+                  EARLY ACCESS ADMIN CONSOLE
+                </span>
+                <h2 className="text-xl font-serif font-bold text-white flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 text-amber-300" />
+                  <span>Early Access Usage, Sessions &amp; Roadmap Governance</span>
+                </h2>
+              </div>
+
+              <button
+                type="button"
+                disabled={processingAction}
+                onClick={async () => {
+                  setProcessingAction(true);
+                  try {
+                    const res = await fetch('/api/early-access/workspace/reset', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({}),
+                    });
+                    if (res.ok) {
+                      setActionNotice({
+                        type: 'success',
+                        text: 'All isolated Early Access & Demo sandboxes reset without affecting production data.',
+                      });
+                      fetchOverview();
+                    }
+                  } catch {
+                    setActionNotice({ type: 'error', text: 'Sandbox reset failed.' });
+                  } finally {
+                    setProcessingAction(false);
+                  }
+                }}
+                className="px-3.5 py-2 bg-[#0b132b] hover:bg-amber-500/15 border border-amber-400/35 text-amber-200 rounded-lg text-xs font-mono font-semibold flex items-center gap-1.5 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Reset Sandbox Workspaces</span>
+              </button>
+            </div>
+
+            {earlyAccessOverview && (
+              <>
+                <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+                  {[
+                    { label: 'Total Sessions', value: earlyAccessOverview.stats.totalSessions, color: 'text-blue-300' },
+                    { label: 'Active (24h)', value: earlyAccessOverview.stats.activeLast24h, color: 'text-emerald-400' },
+                    {
+                      label: 'College vs Academy',
+                      value: `${earlyAccessOverview.stats.collegeSessions} / ${earlyAccessOverview.stats.academySessions}`,
+                      color: 'text-violet-300',
+                    },
+                    {
+                      label: 'Module Hits',
+                      value: earlyAccessOverview.stats.totalModuleInteractions,
+                      color: 'text-sky-300',
+                    },
+                    {
+                      label: 'Avg Rating',
+                      value: `${earlyAccessOverview.stats.averageRating} / 5`,
+                      color: 'text-amber-300',
+                    },
+                  ].map((stat) => (
+                    <div key={stat.label} className="glass-card p-3.5 rounded-xl">
+                      <span className="text-[10px] font-mono uppercase text-slate-400 block">{stat.label}</span>
+                      <strong className={`text-xl font-mono tabular-nums mt-1 block ${stat.color}`}>
+                        {stat.value}
+                      </strong>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Module Usage & Roadmap Status Moderation */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                  <div className="lg:col-span-5 glass-card rounded-xl p-5 space-y-4">
+                    <h3 className="text-sm font-serif font-bold text-white">Popular Sandbox Modules</h3>
+                    <div className="space-y-3">
+                      {earlyAccessOverview.moduleUsage.map((m) => {
+                        const maxHits = earlyAccessOverview.moduleUsage[0]?.count || 1;
+                        const pct = Math.min(100, Math.round((m.count / maxHits) * 100));
+                        return (
+                          <div key={m.module} className="space-y-1 text-xs">
+                            <div className="flex justify-between text-slate-300 font-mono">
+                              <span>{m.module}</span>
+                              <strong className="tabular-nums text-blue-300">{m.count}</strong>
+                            </div>
+                            <div className="h-2 bg-[#050918] rounded-full overflow-hidden border border-slate-800">
+                              <div className="h-full bg-gradient-to-r from-blue-500 to-violet-500" style={{ width: `${pct}%` }} />
+                            </div>
+                          </div>
+                        );
+                      })}
+                      {earlyAccessOverview.moduleUsage.length === 0 && (
+                        <p className="text-xs text-slate-500 italic">No module usage tracked yet.</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="lg:col-span-7 glass-card rounded-xl p-5 space-y-4">
+                    <h3 className="text-sm font-serif font-bold text-white">Feature Request Triage</h3>
+                    <div className="space-y-3 max-h-80 overflow-y-auto pr-1">
+                      {earlyAccessOverview.featureRequests.map((fr) => (
+                        <div key={fr.id} className="p-3 bg-[#050918] border border-slate-800 rounded-lg space-y-2 text-xs">
+                          <div className="flex items-start justify-between gap-3">
+                            <div>
+                              <p className="font-bold text-white">{fr.title}</p>
+                              <p className="text-[11px] text-slate-400">
+                                {fr.category} · {fr.targetTrack} · Votes: <strong className="text-blue-300 tabular-nums">{fr.votes}</strong>
+                              </p>
+                            </div>
+                            <select
+                              value={fr.status}
+                              onChange={async (e) => {
+                                const status = e.target.value as FeatureRequestStatus;
+                                const res = await fetch(`/api/early-access/admin/feature-requests/${fr.id}`, {
+                                  method: 'PATCH',
+                                  headers: getSuperAdminAuthHeaders(),
+                                  body: JSON.stringify({ status }),
+                                });
+                                if (res.ok) {
+                                  setActionNotice({ type: 'success', text: `Feature "${fr.title}" moved to ${status}.` });
+                                  fetchOverview();
+                                }
+                              }}
+                              className="bg-[#0b132b] border border-slate-700 rounded px-2 py-1 text-[11px] font-mono text-slate-200"
+                            >
+                              <option value="UNDER_REVIEW">UNDER REVIEW</option>
+                              <option value="PLANNED">PLANNED</option>
+                              <option value="IN_PROGRESS">IN PROGRESS</option>
+                              <option value="SHIPPED">SHIPPED</option>
+                            </select>
+                          </div>
+                          <p className="text-[11px] text-slate-300">{fr.description}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Recent Sessions & Feedback Inbox */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                  <div className="lg:col-span-7 glass-card rounded-xl overflow-hidden">
+                    <div className="p-4 border-b border-slate-800">
+                      <h3 className="text-sm font-serif font-bold text-white">Tracked Early Access Sessions</h3>
+                    </div>
+                    <div className="overflow-x-auto max-h-80">
+                      <table className="w-full text-left text-xs text-slate-300">
+                        <thead className="bg-[#050918] text-slate-400 uppercase font-mono text-[10px]">
+                          <tr>
+                            <th className="p-3">Started</th>
+                            <th className="p-3">Track / Role</th>
+                            <th className="p-3">Modules Explored</th>
+                            <th className="p-3 text-right">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-800/80">
+                          {earlyAccessOverview.sessions.slice(0, 25).map((s) => (
+                            <tr key={s.id} className="hover:bg-blue-500/5">
+                              <td className="p-3 font-mono text-[11px] text-slate-400 tabular-nums">
+                                {s.startedAt.substring(0, 16).replace('T', ' ')}
+                              </td>
+                              <td className="p-3">
+                                <strong className="text-white block">{s.track} ERP</strong>
+                                <span className="text-[10px] font-mono text-blue-300">{s.role}</span>
+                              </td>
+                              <td className="p-3 text-[11px] text-slate-300">{s.modulesVisited.join(', ')}</td>
+                              <td className="p-3 text-right font-mono tabular-nums text-emerald-300">
+                                {s.actionsCount}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  <div className="lg:col-span-5 glass-card rounded-xl p-4 space-y-3">
+                    <h3 className="text-sm font-serif font-bold text-white flex items-center gap-2">
+                      <Star className="w-4 h-4 text-amber-300" />
+                      <span>Early Access Feedback Inbox</span>
+                    </h3>
+                    <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+                      {earlyAccessOverview.feedback.map((fb) => (
+                        <div key={fb.id} className="p-3 bg-[#050918] border border-slate-800 rounded-lg text-xs space-y-1">
+                          <div className="flex justify-between text-[10px] font-mono">
+                            <span className="text-blue-300 font-bold">{fb.authorName} · {fb.institutionType}</span>
+                            <span className="text-amber-300 font-bold">{fb.rating}/5</span>
+                          </div>
+                          <p className="text-slate-200">{fb.comment}</p>
+                          <p className="text-[10px] text-slate-500 font-mono">{fb.module}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         )}
 

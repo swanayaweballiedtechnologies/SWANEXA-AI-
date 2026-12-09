@@ -40,13 +40,19 @@ import ExamAnnouncementsPortal from './components/ExamAnnouncementsPortal';
 import ReviewsPortal from './components/ReviewsPortal';
 import IndividualProfileModal, { IndividualProfileTarget } from './components/IndividualProfileModal';
 import SwanexaLanding from './components/SwanexaLanding';
+import EarlyAccessHub from './components/EarlyAccessHub';
 import SuperAdminSaaSConsole from './components/SuperAdminSaaSConsole';
 import CourseTimetableHub from './components/CourseTimetableHub';
 import InstitutionOnboardingModal from './components/InstitutionOnboardingModal';
 import AcademyDirectorDashboard from './components/AcademyDirectorDashboard';
 import { TrialRequestModal, QuoteEnquiryModal, InstitutionLoginModal } from './components/SwanexaModals';
 import type { Tenant } from './types/saas';
-import { SYNTHETIC_DEMO_TENANT } from './db/tenantSeed';
+import type { EarlyAccessTrack } from './types/earlyAccess';
+import {
+  SYNTHETIC_DEMO_TENANT,
+  EARLY_ACCESS_COLLEGE_TENANT,
+  EARLY_ACCESS_ACADEMY_TENANT,
+} from './db/tenantSeed';
 import { setAuthToken, getAuthToken } from './utils/authSession';
 
 import {
@@ -78,6 +84,9 @@ import {
   Wrench,
   Bot,
   Calendar,
+  RotateCcw,
+  Download,
+  MessageSquare,
 } from 'lucide-react';
 import { useAuth } from './components/FirebaseAuthProvider';
 import { collection, query, where, onSnapshot } from 'firebase/firestore';
@@ -112,8 +121,12 @@ export default function App() {
   };
 
   // Application general views
-  // 'landing' (SWANEXA AI SaaS) | 'college-website' (Academy public landing) | 'login' | 'portfolio' | 'portal' | 'course-selection' | 'super-admin'
-  const [currentView, setCurrentView] = useState<'landing' | 'college-website' | 'login' | 'portfolio' | 'portal' | 'course-selection' | 'super-admin'>('landing');
+  // 'landing' | 'early-access' | 'college-website' | 'login' | 'portfolio' | 'portal' | 'course-selection' | 'super-admin'
+  const [currentView, setCurrentView] = useState<
+    'landing' | 'early-access' | 'college-website' | 'login' | 'portfolio' | 'portal' | 'course-selection' | 'super-admin'
+  >('landing');
+  const [earlyAccessSessionId, setEarlyAccessSessionId] = useState<string | null>(null);
+  const [sandboxResetBusy, setSandboxResetBusy] = useState(false);
   const [courseSelectionOrigin, setCourseSelectionOrigin] = useState<'landing' | 'login' | 'college-website'>('landing');
   const [preselectedCourseId, setPreselectedCourseId] = useState<string>('');
   const [authInitialMode, setAuthInitialMode] = useState<'signin' | 'register'>('signin');
@@ -469,13 +482,19 @@ export default function App() {
   const [activePortalTab, setActivePortalTab] = useState<string>('overview');
 
   // Triggered when RoleSwitcher or login changes user context
-  const handleSelectUser = (user: User) => {
+  const handleSelectUser = (user: User, tenantContext?: Tenant | null) => {
+    const resolvedTenant = tenantContext || activeTenant;
     setActiveUser(user);
-    if (activeTenant?.id === 'ten-demo-sandbox' || user.isDemo) {
+    if (
+      resolvedTenant?.id === 'ten-demo-sandbox' ||
+      resolvedTenant?.id === 'ten-early-college' ||
+      resolvedTenant?.id === 'ten-early-academy' ||
+      user.isDemo
+    ) {
       fetch('/api/auth/demo-login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ role: user.role }),
+        body: JSON.stringify({ role: user.role, tenantId: resolvedTenant?.id }),
       })
         .then((res) => res.json())
         .then((data) => {
@@ -485,7 +504,9 @@ export default function App() {
         })
         .catch(() => {});
     }
-    if (user.role === 'PRINCIPAL') {
+    if (user.role === 'MD' && resolvedTenant?.educationType === 'ACADEMY') {
+      setActivePortalTab('academy-director-desk');
+    } else if (user.role === 'PRINCIPAL') {
       setActivePortalTab('principal-desk');
     } else if (user.role === 'HOD') {
       setActivePortalTab('hod-desk');
@@ -507,6 +528,16 @@ export default function App() {
       setActivePortalTab('overview');
     }
   };
+
+  // Track active module visits during Early Access sandbox sessions
+  useEffect(() => {
+    if (currentView !== 'portal' || !earlyAccessSessionId || !activePortalTab) return;
+    fetch(`/api/early-access/sessions/${earlyAccessSessionId}/event`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ module: activePortalTab }),
+    }).catch(() => {});
+  }, [currentView, earlyAccessSessionId, activePortalTab]);
 
   // Notification clear action
   const handleMarkNotificationsRead = () => {
@@ -538,46 +569,149 @@ export default function App() {
         createdAt: new Date().toISOString().split('T')[0],
       };
     }
-    handleSelectUser(targetUser);
+    handleSelectUser(targetUser, tenant);
     setCurrentView('portal');
     handleRefreshAllData();
   };
 
-  // One-click Synthetic Demo Sandbox Launcher from Landing / Interactive Demo
-  const handleLaunchDemoRole = async (role: string) => {
+  // Passwordless Direct Early Access Launcher (College ERP or Academy ERP)
+  const handleLaunchEarlyAccessWorkspace = async (track: EarlyAccessTrack, role?: string) => {
+    const targetTenant =
+      track === 'ACADEMY' ? EARLY_ACCESS_ACADEMY_TENANT : EARLY_ACCESS_COLLEGE_TENANT;
+    const targetRole = role || (track === 'ACADEMY' ? 'MD' : 'PRINCIPAL');
+
     try {
-      const res = await fetch('/api/auth/demo-login', {
+      const res = await fetch('/api/early-access/sessions/start', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ role }),
+        body: JSON.stringify({
+          track,
+          role: targetRole,
+          tenantId: targetTenant.id,
+          entrySource: 'early-access-hub',
+        }),
       });
       const data = await res.json();
       if (res.ok && data.ok) {
         setAuthToken(data.token || null);
+        if (data.session?.id) {
+          setEarlyAccessSessionId(data.session.id);
+        }
       }
-      SwanayaDatabase.setActiveTenant(SYNTHETIC_DEMO_TENANT);
-      setActiveTenant(SYNTHETIC_DEMO_TENANT);
-      const sandboxUsers = SwanayaDatabase.get<User[]>('users') || [];
-      const matchingUser = sandboxUsers.find((u) => u.role === role);
-      const demoUser: User = matchingUser || {
-        id: data?.user?.id || `demo-${role.toLowerCase()}`,
-        username: data?.user?.username || `demo.${role.toLowerCase()}`,
-        email: data?.user?.email || `${role.toLowerCase()}@sandbox.swanexa.edu`,
-        name: data?.user?.name || `Demo ${role}`,
-        role: role as any,
-        tenantId: SYNTHETIC_DEMO_TENANT.id,
-        status: 'ACTIVE',
-        isVerified: true,
-        isDemo: true,
-        createdAt: new Date().toISOString().split('T')[0],
-      };
-      handleTenantLaunch(SYNTHETIC_DEMO_TENANT, role, demoUser);
     } catch {
-      handleTenantLaunch(SYNTHETIC_DEMO_TENANT, role);
+      // Fallback gracefully to offline sandbox seeding below
+    }
+
+    SwanayaDatabase.setActiveTenant(targetTenant);
+    setActiveTenant(targetTenant);
+    const sandboxUsers = SwanayaDatabase.get<User[]>('users') || [];
+    const matchingUser = sandboxUsers.find((u) => u.role === targetRole);
+    const demoUser: User = matchingUser || {
+      id: `ea-${track.toLowerCase()}-${targetRole.toLowerCase()}`,
+      username: `ea.${targetRole.toLowerCase()}`,
+      email: `${targetRole.toLowerCase()}@${targetTenant.slug}.swanexa.edu`,
+      name: `${targetRole} (${track} Early Access)`,
+      role: targetRole as any,
+      tenantId: targetTenant.id,
+      status: 'ACTIVE',
+      isVerified: true,
+      isDemo: true,
+      createdAt: new Date().toISOString().split('T')[0],
+    };
+    handleTenantLaunch(targetTenant, targetRole, { ...demoUser, isDemo: true });
+  };
+
+  // Reset isolated sandbox state on client + backend without affecting production records
+  const handleResetSandboxWorkspace = async (targetTenantId?: string): Promise<boolean> => {
+    setSandboxResetBusy(true);
+    try {
+      const res = await fetch('/api/early-access/workspace/reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tenantId: targetTenantId || '' }),
+      });
+
+      if (targetTenantId) {
+        const tenantMap: Record<string, Tenant> = {
+          [EARLY_ACCESS_COLLEGE_TENANT.id]: EARLY_ACCESS_COLLEGE_TENANT,
+          [EARLY_ACCESS_ACADEMY_TENANT.id]: EARLY_ACCESS_ACADEMY_TENANT,
+          [SYNTHETIC_DEMO_TENANT.id]: SYNTHETIC_DEMO_TENANT,
+        };
+        if (tenantMap[targetTenantId]) {
+          SwanayaDatabase.resetSandboxWorkspace(tenantMap[targetTenantId]);
+        }
+      } else {
+        SwanayaDatabase.resetSandboxWorkspace(EARLY_ACCESS_COLLEGE_TENANT);
+        SwanayaDatabase.resetSandboxWorkspace(EARLY_ACCESS_ACADEMY_TENANT);
+        SwanayaDatabase.resetSandboxWorkspace(SYNTHETIC_DEMO_TENANT);
+      }
+
+      handleRefreshAllData();
+      return res.ok;
+    } catch {
+      return false;
+    } finally {
+      setSandboxResetBusy(false);
     }
   };
 
+  // Export isolated sandbox workspace snapshot as downloadable JSON
+  const handleExportDemoSnapshot = () => {
+    if (!activeTenant) return;
+    const allowedIds = new Set(['ten-early-college', 'ten-early-academy', 'ten-demo-sandbox']);
+    if (!allowedIds.has(activeTenant.id) && !activeUser?.isDemo) return;
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      environment: 'EARLY_ACCESS_DEMO_SANDBOX',
+      tenant: activeTenant,
+      courses: SwanayaDatabase.get('courses'),
+      subjects: SwanayaDatabase.get('subjects'),
+      projects: SwanayaDatabase.get('projects'),
+      batches: SwanayaDatabase.get('batches'),
+      classes: SwanayaDatabase.get('classes'),
+      invoices: SwanayaDatabase.get('invoices'),
+      settings: SwanayaDatabase.get('settings'),
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `swannexa-demo-snapshot-${activeTenant.institutionCode.toLowerCase()}-${new Date().toISOString().split('T')[0]}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  // One-click Synthetic Demo Sandbox Launcher from Landing / Interactive Demo
+  const handleLaunchDemoRole = async (role: string) => {
+    await handleLaunchEarlyAccessWorkspace('COLLEGE', role);
+  };
+
   // Render main core layout depending on current overall navigation view
+  if (currentView === 'early-access') {
+    return (
+      <div className="min-h-screen bg-[#050918] text-slate-100 flex flex-col font-sans">
+        <EarlyAccessHub
+          activeSessionId={earlyAccessSessionId}
+          onBackToLanding={() => setCurrentView('landing')}
+          onOpenInstitutionLogin={() => setIsInstitutionLoginOpen(true)}
+          onLaunchWorkspace={handleLaunchEarlyAccessWorkspace}
+          onResetSandbox={handleResetSandboxWorkspace}
+        />
+        <InstitutionLoginModal
+          isOpen={isInstitutionLoginOpen}
+          initialTenantId={loginTargetTenantId}
+          onClose={() => setIsInstitutionLoginOpen(false)}
+          onLoginSuccess={(tenant, role, user) => {
+            handleTenantLaunch(tenant, role, user);
+          }}
+          onOpenSuperAdminConsole={() => setCurrentView('super-admin')}
+        />
+      </div>
+    );
+  }
+
   if (currentView === 'course-selection') {
     return (
       <CourseSelectionPage
@@ -644,12 +778,14 @@ export default function App() {
             setIsInstitutionLoginOpen(true);
           }}
           onOpenSuperAdminConsole={() => setCurrentView('super-admin')}
+          onOpenEarlyAccess={() => setCurrentView('early-access')}
           onSelectTenantDemo={(tenant) => {
             handleTenantLaunch(tenant, 'ADMIN');
           }}
           onLaunchDemoRole={(role) => {
             handleLaunchDemoRole(role);
           }}
+          onLaunchEarlyAccessWorkspace={handleLaunchEarlyAccessWorkspace}
           onPreviewCollegeWebsite={() => {
             setCurrentView('college-website');
           }}
@@ -796,7 +932,11 @@ export default function App() {
   }
 
   // --- SAAS ENTERPRISE WORKSPACE PORTAL LAYOUT ---
-  const isSyntheticDemo = activeTenant?.id === 'ten-demo-sandbox' || Boolean(activeUser?.isDemo);
+  const isSyntheticDemo =
+    activeTenant?.id === 'ten-demo-sandbox' ||
+    activeTenant?.id === 'ten-early-college' ||
+    activeTenant?.id === 'ten-early-academy' ||
+    Boolean(activeUser?.isDemo);
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-[#050918] text-slate-900 dark:text-slate-100 flex flex-col font-sans">
@@ -806,12 +946,12 @@ export default function App() {
         <div className="flex items-center gap-3 shrink-0">
           <button
             type="button"
-            onClick={() => setCurrentView('landing')}
+            onClick={() => setCurrentView(isSyntheticDemo ? 'early-access' : 'landing')}
             className="flex items-center gap-1.5 px-2.5 py-1 bg-[#0b132b] border border-blue-500/25 rounded-lg text-xs font-semibold text-slate-200 hover:text-blue-300 hover:border-blue-400/50 transition-colors cursor-pointer"
-            title="Return to SWANNEXA AI Landing"
+            title={isSyntheticDemo ? 'Return to Early Access Portal' : 'Return to SWANNEXA AI Landing'}
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">SWANNEXA</span> AI
+            <span className="hidden sm:inline">{isSyntheticDemo ? 'Early Access' : 'SWANNEXA AI'}</span>
           </button>
 
           <div className="hidden sm:flex items-center gap-2 border-l border-slate-800 pl-3">
@@ -821,6 +961,16 @@ export default function App() {
             <span className="text-[10px] tracking-widest text-blue-300 font-mono font-bold uppercase">
               · {activeTenant?.institutionCode || 'SMA-001'}
             </span>
+            {isSyntheticDemo && (
+              <>
+                <span className="px-2 py-0.5 bg-amber-500/15 border border-amber-400/40 text-amber-300 text-[10px] font-mono font-bold uppercase rounded">
+                  EARLY ACCESS
+                </span>
+                <span className="px-2 py-0.5 bg-violet-500/15 border border-violet-400/40 text-violet-200 text-[10px] font-mono font-bold uppercase rounded">
+                  DEMO VERSION
+                </span>
+              </>
+            )}
           </div>
         </div>
 
@@ -908,27 +1058,42 @@ export default function App() {
 
         {/* Zone 3: Campus Switch, Super Admin & Logout */}
         <div className="flex items-center gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => setIsInstitutionLoginOpen(true)}
-            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 bg-[#0b132b] border border-slate-700 rounded-lg text-xs font-mono text-slate-200 hover:text-blue-300 hover:border-blue-400/40 transition-colors cursor-pointer"
-            title="Switch Active Campus or Sign In"
-          >
-            <Building2 className="w-3.5 h-3.5 text-blue-400" />
-            <span>Switch Campus</span>
-          </button>
-
-          {(activeUser?.role === 'SUPER_ADMIN' ||
-            activeUser?.email === 'swanayamediaenterprisesadmins@gmail.com' ||
-            isAdmin) && (
+          {!isSyntheticDemo && (
             <button
               type="button"
-              onClick={() => setCurrentView('super-admin')}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 text-white font-mono font-bold text-xs rounded-lg transition-all cursor-pointer"
-              title="Open SWANNEXA Super Admin SaaS Console"
+              onClick={() => setIsInstitutionLoginOpen(true)}
+              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 bg-[#0b132b] border border-slate-700 rounded-lg text-xs font-mono text-slate-200 hover:text-blue-300 hover:border-blue-400/40 transition-colors cursor-pointer"
+              title="Switch Active Campus or Sign In"
             >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">Super Admin Desk</span>
+              <Building2 className="w-3.5 h-3.5 text-blue-400" />
+              <span>Switch Campus</span>
+            </button>
+          )}
+
+          {!activeUser?.isDemo &&
+            (activeUser?.role === 'SUPER_ADMIN' ||
+              activeUser?.email === 'swanayamediaenterprisesadmins@gmail.com' ||
+              isAdmin) && (
+              <button
+                type="button"
+                onClick={() => setCurrentView('super-admin')}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 text-white font-mono font-bold text-xs rounded-lg transition-all cursor-pointer"
+                title="Open SWANNEXA Super Admin SaaS Console"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span className="hidden md:inline">Super Admin Desk</span>
+              </button>
+            )}
+
+          {isSyntheticDemo && (
+            <button
+              type="button"
+              onClick={() => setCurrentView('early-access')}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#0b132b] hover:bg-amber-500/15 border border-amber-400/35 text-amber-200 font-mono font-bold text-xs rounded-lg transition-all cursor-pointer"
+              title="Submit Early Access Feedback & Feature Requests"
+            >
+              <MessageSquare className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">Feedback &amp; Roadmap</span>
             </button>
           )}
 
@@ -943,6 +1108,7 @@ export default function App() {
                 }).catch(() => {});
               }
               setAuthToken(null);
+              setEarlyAccessSessionId(null);
               try {
                 await signOut(auth);
               } catch {
@@ -952,7 +1118,7 @@ export default function App() {
               setCurrentView('landing');
             }}
             className="p-1.5 bg-[#0b132b] border border-slate-700 rounded-lg text-rose-300 hover:bg-rose-500/15 hover:border-rose-500/30 transition-all cursor-pointer"
-            title="Sign Out to SWANNEXA AI"
+            title="Exit Workspace"
           >
             <LogOut className="w-4 h-4" />
           </button>
@@ -969,20 +1135,41 @@ export default function App() {
 
       {/* Subheader Tenant Status & Sandbox Notice */}
       <div className="no-print bg-[#080f24] border-b border-blue-500/15 px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <span>
             {activeTenant?.institutionName || 'Swanaya Media Academy'} ·{' '}
             <strong className="text-blue-300">{activeUser.role.replace('_', ' ')}</strong> ·{' '}
             {activeTenant?.packageType || 'COMPLETE'} Tier
           </span>
           {isSyntheticDemo && (
-            <span className="text-[11px] font-mono text-violet-300 font-semibold">
-              · Synthetic Demo Environment (Isolated Non-Production Dataset)
+            <span className="text-[11px] font-mono text-amber-300 font-semibold">
+              · Isolated Early Access Demo (Commercial licensing bypassed · No production data)
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {isSyntheticDemo && (
+            <>
+              <button
+                type="button"
+                onClick={handleExportDemoSnapshot}
+                className="px-2.5 py-1 bg-[#0b132b] hover:bg-blue-500/15 border border-blue-500/30 text-blue-200 rounded text-[11px] font-mono transition-colors flex items-center gap-1 cursor-pointer"
+              >
+                <Download className="w-3 h-3" />
+                <span>Export Demo JSON</span>
+              </button>
+              <button
+                type="button"
+                disabled={sandboxResetBusy}
+                onClick={() => handleResetSandboxWorkspace(activeTenant?.id)}
+                className="px-2.5 py-1 bg-[#0b132b] hover:bg-amber-500/15 border border-amber-400/35 text-amber-200 rounded text-[11px] font-mono transition-colors flex items-center gap-1 cursor-pointer"
+              >
+                <RotateCcw className={`w-3 h-3 ${sandboxResetBusy ? 'animate-spin' : ''}`} />
+                <span>Reset Demo</span>
+              </button>
+            </>
+          )}
           <button
             type="button"
             onClick={() => setCurrentView('college-website')}
@@ -1035,6 +1222,27 @@ export default function App() {
               >
                 <Briefcase className="w-4 h-4 text-blue-400" />
                 Principal Desk
+              </button>
+            )}
+
+            {/* ACADEMY DIRECTOR DESK */}
+            {(activeUser.role === 'MD' ||
+              activeUser.role === 'SUPER_ADMIN' ||
+              (activeUser.role === 'PRINCIPAL' && activeTenant?.educationType === 'ACADEMY')) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActivePortalTab('academy-director-desk');
+                  setMobileMenuOpen(false);
+                }}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer ${
+                  activePortalTab === 'academy-director-desk'
+                    ? 'bg-violet-500/15 text-violet-200 border border-violet-500/30'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Sparkles className="w-4 h-4 text-violet-400" />
+                Academy Director Desk
               </button>
             )}
 

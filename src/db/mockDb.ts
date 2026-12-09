@@ -1078,6 +1078,26 @@ export class SwanayaDatabase {
     localStorage.setItem(seededMarker, 'true');
   }
 
+  static resetSandboxWorkspace(tenant: Tenant): boolean {
+    const allowedSandboxIds = new Set(['ten-early-college', 'ten-early-academy', 'ten-demo-sandbox']);
+    if (!tenant || !allowedSandboxIds.has(tenant.id)) {
+      return false;
+    }
+    if (typeof window !== 'undefined') {
+      const prefix = this.prefixForTenant(tenant.id);
+      const keysToDelete: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(prefix)) {
+          keysToDelete.push(k);
+        }
+      }
+      keysToDelete.forEach((k) => localStorage.removeItem(k));
+    }
+    this.ensureTenantSeeded(tenant);
+    return true;
+  }
+
   static init() {
     if (this.isInitializing) return;
     this.isInitializing = true;

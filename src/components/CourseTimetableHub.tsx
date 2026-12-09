@@ -90,7 +90,12 @@ export default function CourseTimetableHub({
 
   const [educationType, setEducationType] = useState<EducationType>(inferredEduType);
   const environment: EnvironmentScope =
-    isDemoSandbox || institutionId === 'ten-demo-sandbox' ? 'DEMO' : 'PRODUCTION';
+    isDemoSandbox ||
+    institutionId === 'ten-demo-sandbox' ||
+    institutionId === 'ten-early-college' ||
+    institutionId === 'ten-early-academy'
+      ? 'DEMO'
+      : 'PRODUCTION';
 
   const [activeSubTab, setActiveSubTab] = useState<
     'scheduler' | 'curriculum' | 'availability' | 'templates' | 'history'

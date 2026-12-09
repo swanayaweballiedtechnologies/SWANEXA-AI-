@@ -92,7 +92,12 @@ export default function HodPortal({
 
   useEffect(() => {
     const token = getAuthToken();
-    const isDemo = Boolean(currentUser?.isDemo || tenantId === 'ten-demo-sandbox');
+    const isDemo = Boolean(
+      currentUser?.isDemo ||
+        tenantId === 'ten-demo-sandbox' ||
+        tenantId === 'ten-early-college' ||
+        tenantId === 'ten-early-academy'
+    );
     fetch(`/api/fees/overview?tenantId=${encodeURIComponent(tenantId)}${isDemo ? '&environment=DEMO' : ''}`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     })

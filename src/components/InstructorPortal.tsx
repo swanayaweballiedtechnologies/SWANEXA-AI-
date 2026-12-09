@@ -98,7 +98,12 @@ export default function InstructorPortal({ instructorUser, currentUser, onRefres
 
   React.useEffect(() => {
     const token = getAuthToken();
-    const isDemo = Boolean(currentUser?.isDemo || tenantId === 'ten-demo-sandbox');
+    const isDemo = Boolean(
+      currentUser?.isDemo ||
+        tenantId === 'ten-demo-sandbox' ||
+        tenantId === 'ten-early-college' ||
+        tenantId === 'ten-early-academy'
+    );
     fetch(`/api/fees/overview?tenantId=${encodeURIComponent(tenantId)}${isDemo ? '&environment=DEMO' : ''}`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     })
@@ -446,7 +451,9 @@ export default function InstructorPortal({ instructorUser, currentUser, onRefres
           institutionId={SwanayaDatabase.getActiveTenant()?.id || 'ten-swanaya-academy'}
           institutionName={SwanayaDatabase.getActiveTenant()?.institutionName}
           isDemoSandbox={
-            SwanayaDatabase.getActiveTenant()?.id === 'ten-demo-sandbox' || Boolean(currentUser?.isDemo)
+            ['ten-demo-sandbox', 'ten-early-college', 'ten-early-academy'].includes(
+              SwanayaDatabase.getActiveTenant()?.id || ''
+            ) || Boolean(currentUser?.isDemo)
           }
           defaultEducationType="COLLEGE"
           compactPersonalFilter="MY_TEACHING"

@@ -571,8 +571,15 @@ export function authenticateUserWithPassword(payload: {
   };
 }
 
-export function authenticateDemoPersona(role: string) {
+export function authenticateDemoPersona(role: string, requestedTenantId?: string) {
   const targetRole = (role || 'STUDENT').toUpperCase();
+  const sandboxTenantId =
+    requestedTenantId === 'ten-early-college' ||
+    requestedTenantId === 'ten-early-academy' ||
+    requestedTenantId === 'ten-demo-sandbox'
+      ? requestedTenantId
+      : DEMO_SANDBOX_TENANT_ID;
+
   const store = readAuthStore();
   const candidate =
     store.users.find((u) => u.isDemo && u.role === targetRole) ||
@@ -588,7 +595,7 @@ export function authenticateDemoPersona(role: string) {
     email: candidate.email,
     name: candidate.name,
     role: candidate.role,
-    tenantId: DEMO_SANDBOX_TENANT_ID,
+    tenantId: sandboxTenantId,
     isDemo: true,
   });
 
@@ -596,15 +603,18 @@ export function authenticateDemoPersona(role: string) {
     actorId: candidate.id,
     actorName: candidate.name,
     actorRole: candidate.role,
-    tenantId: DEMO_SANDBOX_TENANT_ID,
+    tenantId: sandboxTenantId,
     action: 'DEMO_SANDBOX_LAUNCH',
-    details: `Launched synthetic demo session as ${candidate.role}`,
+    details: `Launched isolated sandbox session as ${candidate.role} (${sandboxTenantId})`,
   });
 
   return {
     ok: true as const,
     token,
-    user: sanitizeUserForClient(candidate),
+    user: {
+      ...sanitizeUserForClient(candidate),
+      tenantId: sandboxTenantId,
+    },
   };
 }
 
@@ -826,7 +836,7 @@ export function requireSuperAdmin(req: AuthenticatedRequest, res: Response, next
     return res.status(401).json({ error: 'Super Admin authorization token required.' });
   }
   const payload = verifyAuthToken(token);
-  if (!payload || payload.role !== 'SUPER_ADMIN') {
+  if (!payload || payload.role !== 'SUPER_ADMIN' || payload.isDemo) {
     return res.status(403).json({ error: 'Forbidden: Super Admin privileges required.' });
   }
   req.authUser = payload;

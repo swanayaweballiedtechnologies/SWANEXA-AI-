@@ -17,6 +17,7 @@ export type TenantStatus =
   | 'TRIAL_PENDING'
   | 'TRIAL_ACTIVE'
   | 'ACTIVE_PAID'
+  | 'EARLY_ACCESS_SANDBOX'
   | 'EXPIRED'
   | 'SUSPENDED';
 

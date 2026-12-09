@@ -156,7 +156,9 @@ export default function TrainerPortal({
           institutionId={SwanayaDatabase.getActiveTenant()?.id || 'ten-swanaya-academy'}
           institutionName={SwanayaDatabase.getActiveTenant()?.institutionName}
           isDemoSandbox={
-            SwanayaDatabase.getActiveTenant()?.id === 'ten-demo-sandbox' || Boolean(currentUser?.isDemo)
+            ['ten-demo-sandbox', 'ten-early-college', 'ten-early-academy'].includes(
+              SwanayaDatabase.getActiveTenant()?.id || ''
+            ) || Boolean(currentUser?.isDemo)
           }
           defaultEducationType="ACADEMY"
           compactPersonalFilter="MY_TEACHING"

@@ -72,8 +72,21 @@ import {
   savePdfDocument,
   getPdfDocumentForDownload,
   deletePdfDocument,
+  resetSandboxFeesWorkspace,
   type FeeDocumentCategory,
 } from './serverFees.ts';
+import { resetDemoTimetableWorkspace } from './serverCourseTimetable.ts';
+import {
+  startEarlyAccessSession,
+  recordEarlyAccessUsageEvent,
+  getPublicEarlyAccessOverview,
+  submitEarlyAccessFeedback,
+  submitFeatureRequest,
+  upvoteFeatureRequest,
+  updateFeatureRequestAdmin,
+  getEarlyAccessAdminOverview,
+} from './serverEarlyAccess.ts';
+import { SANDBOX_TENANT_SET } from './src/types/earlyAccess.ts';
 
 dotenv.config();
 
@@ -165,12 +178,121 @@ app.get('/api/auth/demo-personas', (_req, res) => {
 });
 
 app.post('/api/auth/demo-login', (req, res) => {
-  const { role } = req.body || {};
-  const result = authenticateDemoPersona(role);
+  const { role, tenantId } = req.body || {};
+  const result = authenticateDemoPersona(role, tenantId);
   if (!result.ok) {
     return res.status(result.status).json({ ok: false, error: result.error });
   }
   return res.json({ ok: true, token: result.token, user: result.user, isDemo: true });
+});
+
+// =========================================================================
+// SWANNEXA AI — EARLY ACCESS PORTAL & ISOLATED DEMO WORKSPACE API
+// =========================================================================
+
+app.get('/api/early-access/public', (_req, res) => {
+  return res.json({ ok: true, ...getPublicEarlyAccessOverview() });
+});
+
+app.post('/api/early-access/sessions/start', (req, res) => {
+  try {
+    const { track, role, tenantId, entrySource } = req.body || {};
+    const resolvedTrack = track === 'ACADEMY' ? 'ACADEMY' : 'COLLEGE';
+    const defaultTenant = resolvedTrack === 'ACADEMY' ? 'ten-early-academy' : 'ten-early-college';
+    const safeTenant = SANDBOX_TENANT_SET.has(String(tenantId || '')) ? String(tenantId) : defaultTenant;
+    const defaultRole = resolvedTrack === 'ACADEMY' ? 'MD' : 'PRINCIPAL';
+    const targetRole = String(role || defaultRole).toUpperCase();
+
+    const session = startEarlyAccessSession({
+      track: resolvedTrack,
+      role: targetRole,
+      tenantId: safeTenant,
+      entrySource: entrySource || 'early-access-hub',
+    });
+
+    const authRes = authenticateDemoPersona(targetRole, safeTenant);
+    if (!authRes.ok) {
+      return res.status(authRes.status).json({ ok: false, error: authRes.error });
+    }
+
+    return res.json({
+      ok: true,
+      session,
+      token: authRes.token,
+      user: authRes.user,
+      isDemo: true,
+      isEarlyAccess: true,
+    });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to start Early Access session.' });
+  }
+});
+
+app.post('/api/early-access/sessions/:id/event', (req, res) => {
+  const updated = recordEarlyAccessUsageEvent(req.params.id, req.body || {});
+  if (!updated) {
+    return res.status(404).json({ ok: false, error: 'Early Access session not found.' });
+  }
+  return res.json({ ok: true, session: updated });
+});
+
+app.post('/api/early-access/workspace/reset', (req, res) => {
+  try {
+    const requestedTenant = typeof req.body?.tenantId === 'string' ? req.body.tenantId.trim() : '';
+    if (requestedTenant && !SANDBOX_TENANT_SET.has(requestedTenant)) {
+      return res.status(403).json({
+        ok: false,
+        error: 'Forbidden: Only isolated Demo and Early Access sandboxes may be reset.',
+      });
+    }
+    resetDemoTimetableWorkspace(requestedTenant || undefined);
+    resetSandboxFeesWorkspace(requestedTenant || undefined);
+    return res.json({
+      ok: true,
+      resetTenantId: requestedTenant || 'ALL_SANDBOXES',
+      resetAt: new Date().toISOString(),
+    });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to reset sandbox workspace.' });
+  }
+});
+
+app.post('/api/early-access/feedback', (req, res) => {
+  try {
+    const feedback = submitEarlyAccessFeedback(req.body || {});
+    return res.json({ ok: true, feedback });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to submit feedback.' });
+  }
+});
+
+app.post('/api/early-access/feature-requests', (req, res) => {
+  try {
+    const featureRequest = submitFeatureRequest(req.body || {});
+    return res.json({ ok: true, featureRequest });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to submit feature request.' });
+  }
+});
+
+app.post('/api/early-access/feature-requests/:id/upvote', (req, res) => {
+  const updated = upvoteFeatureRequest(req.params.id);
+  if (!updated) {
+    return res.status(404).json({ ok: false, error: 'Feature request not found.' });
+  }
+  return res.json({ ok: true, featureRequest: updated });
+});
+
+app.get('/api/early-access/admin/overview', requireSuperAdmin, (_req, res) => {
+  return res.json({ ok: true, ...getEarlyAccessAdminOverview() });
+});
+
+app.patch('/api/early-access/admin/feature-requests/:id', requireSuperAdmin, (req, res) => {
+  const updated = updateFeatureRequestAdmin(req.params.id, req.body || {});
+  if (!updated) {
+    return res.status(404).json({ ok: false, error: 'Feature request not found.' });
+  }
+  return res.json({ ok: true, featureRequest: updated });
 });
 
 app.get('/api/auth/superadmin/status', (_req, res) => {
@@ -742,26 +864,64 @@ const TIMETABLE_EDITOR_ROLES = new Set([
 ]);
 
 app.get('/api/course-timetable/workspace', (req, res) => {
-  const institutionId = typeof req.query.institutionId === 'string' ? req.query.institutionId : undefined;
-  const environment = typeof req.query.environment === 'string' ? req.query.environment : undefined;
+  const institutionId = typeof req.query.institutionId === 'string' ? req.query.institutionId.trim() : undefined;
+  const environment = typeof req.query.environment === 'string' ? req.query.environment.trim() : undefined;
   const educationType = typeof req.query.educationType === 'string' ? req.query.educationType : undefined;
 
-  const isDemoQuery = environment === 'DEMO' || institutionId === 'ten-demo-sandbox';
+  const isSandboxId = Boolean(institutionId && SANDBOX_TENANT_SET.has(institutionId));
+  const isDemoQuery = isSandboxId || (environment === 'DEMO' && !institutionId);
+
+  const token = extractBearerToken(req);
+  const verified = token ? verifyAuthToken(token) : null;
+
   if (!isDemoQuery) {
-    const token = extractBearerToken(req);
-    const verified = token ? verifyAuthToken(token) : null;
-    if (!verified) {
-      return res.status(401).json({ error: 'Authentication required to access production academic schedules.' });
+    if (!verified || verified.isDemo) {
+      return res.status(401).json({ error: 'Production authentication required to access real institutional schedules.' });
     }
   }
 
-  const data = getWorkspaceData({ institutionId, environment, educationType });
+  const scopedInstitutionId = verified?.isDemo
+    ? SANDBOX_TENANT_SET.has(institutionId || '')
+      ? institutionId
+      : verified.tenantId || 'ten-demo-sandbox'
+    : institutionId;
+
+  const data = getWorkspaceData({
+    institutionId: scopedInstitutionId,
+    environment: isDemoQuery || verified?.isDemo ? 'DEMO' : environment,
+    educationType,
+  });
   return res.json(data);
 });
 
+function resolveTimetableMutationScope(
+  authUser: AuthenticatedRequest['authUser'],
+  requestedInstitution?: string,
+  requestedEnvironment?: string
+): { institutionId: string; environment: 'DEMO' | 'PRODUCTION' } {
+  const cleanInst = (requestedInstitution || '').trim();
+  if (authUser?.isDemo) {
+    return {
+      environment: 'DEMO',
+      institutionId: SANDBOX_TENANT_SET.has(cleanInst)
+        ? cleanInst
+        : SANDBOX_TENANT_SET.has(authUser.tenantId || '')
+        ? authUser.tenantId
+        : 'ten-demo-sandbox',
+    };
+  }
+  const resolvedEnv: 'DEMO' | 'PRODUCTION' =
+    SANDBOX_TENANT_SET.has(cleanInst) || requestedEnvironment === 'DEMO' ? 'DEMO' : 'PRODUCTION';
+  return {
+    environment: resolvedEnv,
+    institutionId: cleanInst || authUser?.tenantId || 'ten-swanaya-academy',
+  };
+}
+
 app.post('/api/course-timetable/entries/validate', requireAuth, (req: AuthenticatedRequest, res) => {
   const { institutionId, environment, candidate } = req.body || {};
-  const result = validateCandidateAction({ institutionId, environment, candidate: candidate || {} });
+  const scope = resolveTimetableMutationScope(req.authUser, institutionId, environment);
+  const result = validateCandidateAction({ ...scope, candidate: candidate || {} });
   return res.json(result);
 });
 
@@ -771,9 +931,9 @@ app.post('/api/course-timetable/entries', requireAuth, (req: AuthenticatedReques
     return res.status(403).json({ error: 'Students and Parents have read-only access to timetables.' });
   }
   const { institutionId, environment, entry } = req.body || {};
+  const scope = resolveTimetableMutationScope(req.authUser, institutionId, environment);
   const result = createTimetableEntryServer({
-    institutionId: institutionId || req.authUser?.tenantId,
-    environment: environment || (req.authUser?.isDemo ? 'DEMO' : 'PRODUCTION'),
+    ...scope,
     actor: {
       id: req.authUser?.sub || 'USR',
       name: req.authUser?.name || 'Academic Staff',
@@ -802,10 +962,10 @@ app.patch('/api/course-timetable/entries/:id', requireAuth, (req: AuthenticatedR
     return res.status(403).json({ error: 'Forbidden: Only faculty, trainers, HODs, and admins can modify schedules.' });
   }
   const { institutionId, environment, updates } = req.body || {};
+  const scope = resolveTimetableMutationScope(req.authUser, institutionId, environment);
   const result = updateTimetableEntryServer({
     entryId: req.params.id,
-    institutionId: institutionId || req.authUser?.tenantId,
-    environment: environment || (req.authUser?.isDemo ? 'DEMO' : 'PRODUCTION'),
+    ...scope,
     actor: {
       id: req.authUser?.sub || 'USR',
       name: req.authUser?.name || 'Academic Staff',
@@ -826,10 +986,10 @@ app.post('/api/course-timetable/entries/:id/substitute', requireAuth, (req: Auth
     return res.status(403).json({ error: 'Forbidden: Substitute allocation requires faculty/admin privileges.' });
   }
   const { institutionId, environment, substituteTeacherId, reason } = req.body || {};
+  const scope = resolveTimetableMutationScope(req.authUser, institutionId, environment);
   const result = assignSubstituteServer({
     entryId: req.params.id,
-    institutionId: institutionId || req.authUser?.tenantId,
-    environment: environment || (req.authUser?.isDemo ? 'DEMO' : 'PRODUCTION'),
+    ...scope,
     substituteTeacherId: substituteTeacherId || '',
     reason,
     actor: {
@@ -851,9 +1011,9 @@ app.post('/api/course-timetable/workflow', requireAuth, (req: AuthenticatedReque
     return res.status(403).json({ error: 'Forbidden: Insufficient permissions for timetable workflow.' });
   }
   const { institutionId, environment, educationType, action, entryIds, remarks } = req.body || {};
+  const scope = resolveTimetableMutationScope(req.authUser, institutionId, environment);
   const result = transitionWorkflowServer({
-    institutionId: institutionId || req.authUser?.tenantId,
-    environment: environment || (req.authUser?.isDemo ? 'DEMO' : 'PRODUCTION'),
+    ...scope,
     educationType: educationType || 'COLLEGE',
     action: action || 'SUBMIT',
     entryIds,
@@ -872,7 +1032,7 @@ app.post('/api/course-timetable/workflow', requireAuth, (req: AuthenticatedReque
     actorId: req.authUser?.sub || 'USR',
     actorName: req.authUser?.name || 'Academic Staff',
     actorRole: role,
-    tenantId: institutionId || req.authUser?.tenantId || 'global',
+    tenantId: scope.institutionId,
     action: `TIMETABLE_WORKFLOW_${action}`,
     details: `Transitioned ${result.affected} ${educationType} period(s)`,
   });
@@ -884,12 +1044,12 @@ app.delete('/api/course-timetable/entries/:id', requireAuth, (req: Authenticated
   if (!['SUPER_ADMIN', 'MD', 'PRINCIPAL', 'HOD', 'ADMIN', 'ACADEMIC_ADMIN', 'TRAINER'].includes(role)) {
     return res.status(403).json({ error: 'Forbidden: Deletion requires HOD, Trainer, Principal, or Admin role.' });
   }
-  const institutionId = typeof req.query.institutionId === 'string' ? req.query.institutionId : req.authUser?.tenantId;
-  const environment = typeof req.query.environment === 'string' ? req.query.environment : req.authUser?.isDemo ? 'DEMO' : 'PRODUCTION';
+  const institutionId = typeof req.query.institutionId === 'string' ? req.query.institutionId : undefined;
+  const environment = typeof req.query.environment === 'string' ? req.query.environment : undefined;
+  const scope = resolveTimetableMutationScope(req.authUser, institutionId, environment);
   const result = deleteTimetableEntryServer({
     entryId: req.params.id,
-    institutionId,
-    environment,
+    ...scope,
     actor: {
       id: req.authUser?.sub || 'USR',
       name: req.authUser?.name || 'Academic Staff',
@@ -908,10 +1068,10 @@ app.patch('/api/course-timetable/templates/:id', requireAuth, (req: Authenticate
     return res.status(403).json({ error: 'Forbidden: Only institutional coordinators or admins may configure bell schedules.' });
   }
   const { institutionId, environment, updates } = req.body || {};
+  const scope = resolveTimetableMutationScope(req.authUser, institutionId, environment);
   const result = updateTemplateConfigServer({
     templateId: req.params.id,
-    institutionId: institutionId || req.authUser?.tenantId,
-    environment: environment || (req.authUser?.isDemo ? 'DEMO' : 'PRODUCTION'),
+    ...scope,
     updates: updates || {},
   });
   if (!result.ok) {
@@ -926,10 +1086,10 @@ app.post('/api/course-timetable/entities/:table', requireAuth, (req: Authenticat
     return res.status(403).json({ error: 'Forbidden: Academic staff role required to create curriculum records.' });
   }
   const { institutionId, environment, record } = req.body || {};
+  const scope = resolveTimetableMutationScope(req.authUser, institutionId, environment);
   const result = createRelationalEntityServer({
     table: req.params.table,
-    institutionId: institutionId || req.authUser?.tenantId,
-    environment: environment || (req.authUser?.isDemo ? 'DEMO' : 'PRODUCTION'),
+    ...scope,
     record: record || {},
   });
   if (!result.ok) {
@@ -971,17 +1131,26 @@ function resolveFeeTenantId(req: express.Request, verifiedUser?: AuthenticatedRe
   const queryTenant = typeof req.query.tenantId === 'string' ? req.query.tenantId.trim() : '';
   const bodyTenant = typeof (req.body || {}).tenantId === 'string' ? req.body.tenantId.trim() : '';
   const headerTenant = typeof req.headers['x-tenant-id'] === 'string' ? req.headers['x-tenant-id'].trim() : '';
-  return bodyTenant || queryTenant || headerTenant || verifiedUser?.tenantId || 'ten-swanaya-academy';
+  const requested = bodyTenant || queryTenant || headerTenant;
+
+  // Enforce strict sandbox isolation: demo / early-access tokens can NEVER read or mutate production tenants
+  if (verifiedUser?.isDemo) {
+    if (requested && SANDBOX_TENANT_SET.has(requested)) return requested;
+    if (verifiedUser.tenantId && SANDBOX_TENANT_SET.has(verifiedUser.tenantId)) return verifiedUser.tenantId;
+    return 'ten-demo-sandbox';
+  }
+
+  return requested || verifiedUser?.tenantId || 'ten-swanaya-academy';
 }
 
 app.get('/api/fees/overview', (req, res) => {
   const token = extractBearerToken(req);
   const verified = token ? verifyAuthToken(token) : null;
   const tenantId = resolveFeeTenantId(req, verified || undefined);
-  const isDemoQuery = tenantId === 'ten-demo-sandbox' || req.query.environment === 'DEMO';
+  const isSandboxTenant = SANDBOX_TENANT_SET.has(tenantId);
 
-  if (!verified && !isDemoQuery) {
-    return res.status(401).json({ ok: false, error: 'Authentication required to access institutional fee records.' });
+  if (!isSandboxTenant && (!verified || verified.isDemo)) {
+    return res.status(401).json({ ok: false, error: 'Production authentication required to access real institutional fee records.' });
   }
 
   const overview = getTenantFeesOverview(tenantId);

@@ -35,8 +35,10 @@ interface SwanexaLandingProps {
   onOpenQuoteModal: (prefillPlan?: string) => void;
   onOpenInstitutionLogin: (tenantId?: string) => void;
   onOpenSuperAdminConsole?: () => void;
+  onOpenEarlyAccess?: () => void;
   onSelectTenantDemo: (tenant: Tenant) => void;
   onLaunchDemoRole?: (role: string) => void;
+  onLaunchEarlyAccessWorkspace?: (track: 'COLLEGE' | 'ACADEMY', role?: string) => void;
   onPreviewCollegeWebsite: (tenantSlug?: string) => void;
   onOpenOnboardingModal?: () => void;
 }
@@ -50,7 +52,9 @@ export default function SwanexaLanding({
   onOpenQuoteModal,
   onOpenInstitutionLogin,
   onOpenSuperAdminConsole,
+  onOpenEarlyAccess,
   onLaunchDemoRole,
+  onLaunchEarlyAccessWorkspace,
   onPreviewCollegeWebsite,
   onOpenOnboardingModal,
 }: SwanexaLandingProps) {
@@ -276,9 +280,15 @@ export default function SwanexaLanding({
             <a href="#fees" className="hover:text-blue-300 transition-colors whitespace-nowrap shrink-0">
               Fees &amp; Packages
             </a>
-            <a href="#contact" className="hover:text-blue-300 transition-colors whitespace-nowrap shrink-0">
-              Contact
-            </a>
+            {onOpenEarlyAccess && (
+              <button
+                type="button"
+                onClick={onOpenEarlyAccess}
+                className="text-amber-300 hover:text-amber-200 transition-colors uppercase cursor-pointer whitespace-nowrap shrink-0"
+              >
+                Early Access
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onOpenInstitutionLogin()}
@@ -290,10 +300,10 @@ export default function SwanexaLanding({
 
           <button
             type="button"
-            onClick={onOpenTrialModal}
+            onClick={onOpenEarlyAccess || onOpenTrialModal}
             className="px-4 py-2 text-xs font-bold uppercase tracking-wider bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 text-white rounded-lg transition-all cursor-pointer shadow-lg shadow-blue-900/30 whitespace-nowrap shrink-0"
           >
-            Start Free Trial
+            {onOpenEarlyAccess ? 'Enter Early Access' : 'Start Free Trial'}
           </button>
         </div>
       </header>
@@ -322,18 +332,27 @@ export default function SwanexaLanding({
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
+                {onOpenEarlyAccess && (
+                  <button
+                    type="button"
+                    onClick={onOpenEarlyAccess}
+                    className="px-5 py-3 text-xs font-bold uppercase tracking-wider bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 text-white rounded-xl cursor-pointer transition-all flex items-center gap-2 whitespace-nowrap shrink-0"
+                  >
+                    <span>Enter Early Access (No Login)</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={onOpenOnboardingModal || onOpenTrialModal}
-                  className="px-5 py-3 text-xs font-bold uppercase tracking-wider bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 text-white rounded-xl cursor-pointer transition-all flex items-center gap-2 whitespace-nowrap shrink-0"
+                  className="px-5 py-3 text-xs font-bold uppercase tracking-wider bg-[#0b132b] hover:bg-[#121c3d] border border-slate-700 text-slate-100 rounded-xl cursor-pointer transition-all whitespace-nowrap shrink-0"
                 >
-                  <span>Onboard Campus</span>
-                  <ArrowRight className="w-4 h-4" />
+                  Onboard Campus
                 </button>
                 <button
                   type="button"
                   onClick={() => onOpenQuoteModal(estimateSummary.quoteText)}
-                  className="px-5 py-3 text-xs font-bold uppercase tracking-wider bg-[#0b132b] hover:bg-[#121c3d] border border-slate-700 text-slate-100 rounded-xl cursor-pointer transition-all whitespace-nowrap shrink-0"
+                  className="px-4 py-3 text-xs font-bold uppercase tracking-wider bg-[#0b132b] hover:bg-[#121c3d] border border-slate-700 text-slate-200 rounded-xl cursor-pointer transition-all whitespace-nowrap shrink-0"
                 >
                   Request Quotation
                 </button>
@@ -548,14 +567,29 @@ export default function SwanexaLanding({
                   activeDemo.title,
                   'aspect-[16/9]'
                 )}
-                <button
-                  type="button"
-                  onClick={() => handleDemoAction(activeDemo.launchRole)}
-                  className="w-full py-3 bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 text-white text-xs font-bold uppercase tracking-wider rounded-xl cursor-pointer flex items-center justify-center gap-2 transition-all"
-                >
-                  <span>Launch {activeDemo.label} Workspace</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
+                <div className="flex flex-col sm:flex-row gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onLaunchEarlyAccessWorkspace
+                        ? onLaunchEarlyAccessWorkspace('COLLEGE', activeDemo.launchRole)
+                        : handleDemoAction(activeDemo.launchRole)
+                    }
+                    className="flex-1 py-3 px-4 bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 text-white text-xs font-bold uppercase tracking-wider rounded-xl cursor-pointer flex items-center justify-center gap-2 transition-all"
+                  >
+                    <span>College Demo ({activeDemo.label})</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                  {onLaunchEarlyAccessWorkspace && (
+                    <button
+                      type="button"
+                      onClick={() => onLaunchEarlyAccessWorkspace('ACADEMY', activeDemo.launchRole === 'PRINCIPAL' ? 'MD' : activeDemo.launchRole)}
+                      className="py-3 px-4 bg-[#0b132b] hover:bg-violet-600/20 border border-violet-500/40 text-violet-200 text-xs font-bold uppercase tracking-wider rounded-xl cursor-pointer flex items-center justify-center gap-2 transition-all"
+                    >
+                      <span>Academy Demo</span>
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           </div>

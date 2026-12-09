@@ -1,0 +1,107 @@
+{
+  "sessions": [
+    {
+      "id": "ea-sess-1796778441369-9f1148",
+      "track": "ACADEMY",
+      "role": "MD",
+      "tenantId": "ten-early-academy",
+      "entrySource": "early-access-hub",
+      "startedAt": "2026-12-09T01:07:21.369Z",
+      "lastActiveAt": "2026-12-09T01:07:21.369Z",
+      "actionsCount": 1,
+      "modulesVisited": [
+        "overview"
+      ],
+      "isSandbox": true
+    },
+    {
+      "id": "ea-sess-1796778441362-98195e",
+      "track": "COLLEGE",
+      "role": "PRINCIPAL",
+      "tenantId": "ten-early-college",
+      "entrySource": "early-access-hub",
+      "startedAt": "2026-12-09T01:07:21.362Z",
+      "lastActiveAt": "2026-12-09T01:07:21.375Z",
+      "actionsCount": 2,
+      "modulesVisited": [
+        "overview",
+        "finance"
+      ],
+      "isSandbox": true
+    }
+  ],
+  "feedback": [
+    {
+      "id": "eaf-seed-1",
+      "authorName": "Dr. Ananya S.",
+      "authorRole": "Principal Evaluator",
+      "institutionType": "COLLEGE",
+      "rating": 5,
+      "module": "Timetable & Condonation Policy",
+      "comment": "Direct sandbox access without onboarding friction made it clear how our HODs and Finance desk coordinate attendance condonations.",
+      "createdAt": "2026-12-09T01:07:21.326Z"
+    },
+    {
+      "id": "eaf-seed-2",
+      "authorName": "Rohan Varma",
+      "authorRole": "Training Academy Director",
+      "institutionType": "ACADEMY",
+      "rating": 5,
+      "module": "Transactions Ledger & Batch LMS",
+      "comment": "Installment receipts and trainer studio schedules work seamlessly across roles in the Academy workspace.",
+      "createdAt": "2026-12-09T01:07:21.326Z"
+    }
+  ],
+  "featureRequests": [
+    {
+      "id": "fr-101",
+      "title": "NAAC / NIRF Multi-Department Audit Packet Export",
+      "description": "Compile attendance compliance, faculty workload, and pass ratios by department into a single structured audit package.",
+      "category": "COLLEGE_ERP",
+      "targetTrack": "COLLEGE",
+      "status": "SHIPPED",
+      "votes": 18,
+      "submittedBy": "Academic Quality Cell (Early Access)",
+      "adminNote": "Included in v2.4 Academic Performance Report with date-range and department filters.",
+      "createdAt": "2026-12-09T01:07:21.326Z",
+      "updatedAt": "2026-12-09T01:07:21.326Z"
+    },
+    {
+      "id": "fr-102",
+      "title": "Bulk Cohort Timetable Clone Across Semesters",
+      "description": "Duplicate conflict-free Monday–Saturday timetables from previous semesters into new batches with one validation sweep.",
+      "category": "TIMETABLE",
+      "targetTrack": "BOTH",
+      "status": "IN_PROGRESS",
+      "votes": 24,
+      "submittedBy": "Engineering Timetable Coordinator",
+      "adminNote": "Rollout scheduled for next sprint alongside automated faculty substitute alerts.",
+      "createdAt": "2026-12-09T01:07:21.326Z",
+      "updatedAt": "2026-12-09T01:07:21.326Z"
+    },
+    {
+      "id": "fr-103",
+      "title": "Automated Parent WhatsApp Fee Receipt Dispatch",
+      "description": "Dispatch formatted official receipt summaries directly after Transactions Ledger reconciliation.",
+      "category": "FEES_LEDGER",
+      "targetTrack": "BOTH",
+      "status": "PLANNED",
+      "votes": 15,
+      "submittedBy": "Campus Bursar Office",
+      "createdAt": "2026-12-09T01:07:21.326Z",
+      "updatedAt": "2026-12-09T01:07:21.326Z"
+    },
+    {
+      "id": "fr-104",
+      "title": "AI Syllabus Outcome Mapping for Diploma Credits",
+      "description": "Use Astra AI to suggest lesson credit weights and internship project milestones from uploaded syllabus PDFs.",
+      "category": "AI_ASSISTANT",
+      "targetTrack": "ACADEMY",
+      "status": "UNDER_REVIEW",
+      "votes": 11,
+      "submittedBy": "Media Academy Curriculum Lead",
+      "createdAt": "2026-12-09T01:07:21.326Z",
+      "updatedAt": "2026-12-09T01:07:21.326Z"
+    }
+  ]
+}

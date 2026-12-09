@@ -24,6 +24,7 @@ import type {
   ExamSession,
   IndustryTieUp,
   Assignment,
+  Project,
 } from './mockDb';
 import { INITIAL_FRONT_PAGE_CONFIG } from './mockDb';
 
@@ -33,6 +34,7 @@ export const SYNTHETIC_DEMO_TENANT: Tenant = {
   institutionName: 'SWANNEXA Demo University (Synthetic Sandbox)',
   institutionCode: 'DEMO-2026',
   institutionType: 'UNIVERSITY',
+  educationType: 'COLLEGE',
   packageType: 'COMPLETE',
   status: 'TRIAL_ACTIVE',
   officialEmail: 'demo@swanexa.edu',
@@ -51,6 +53,56 @@ export const SYNTHETIC_DEMO_TENANT: Tenant = {
   updatedAt: new Date().toISOString(),
 };
 
+export const EARLY_ACCESS_COLLEGE_TENANT: Tenant = {
+  id: 'ten-early-college',
+  slug: 'swannexa-early-college',
+  institutionName: 'SWANNEXA Early Access College (Sandbox)',
+  institutionCode: 'EA-COL-2026',
+  institutionType: 'COLLEGE',
+  educationType: 'COLLEGE',
+  packageType: 'COMPLETE',
+  status: 'EARLY_ACCESS_SANDBOX',
+  officialEmail: 'early-college@swanexa.edu',
+  contactPerson: 'Dr. Kavitha Nair (Principal Desk)',
+  phone: '+91 8289900297',
+  websiteDomain: 'early-college.swanexa.ai',
+  tagline: 'Early Access College ERP · Isolated Preview Workspace',
+  city: 'Kochi, Kerala',
+  adminUsername: 'ea.college.admin',
+  accessCode: 'EA-COLLEGE-2026',
+  subscriptionPlan: 'CAMPUS_COMPLETE',
+  maxStudentsLimit: 1200,
+  restrictedPermissions: false,
+  sampleDataSeeded: true,
+  createdAt: '2026-02-01T00:00:00.000Z',
+  updatedAt: new Date().toISOString(),
+};
+
+export const EARLY_ACCESS_ACADEMY_TENANT: Tenant = {
+  id: 'ten-early-academy',
+  slug: 'swannexa-early-academy',
+  institutionName: 'SWANNEXA Early Access Academy (Sandbox)',
+  institutionCode: 'EA-ACA-2026',
+  institutionType: 'MEDIA_ACADEMY',
+  educationType: 'ACADEMY',
+  packageType: 'COMPLETE',
+  status: 'EARLY_ACCESS_SANDBOX',
+  officialEmail: 'early-academy@swanexa.edu',
+  contactPerson: 'Rohan Varma (Academy Director)',
+  phone: '+91 8289900297',
+  websiteDomain: 'early-academy.swanexa.ai',
+  tagline: 'Early Access Academy ERP & LMS · Isolated Preview Workspace',
+  city: 'Thiruvananthapuram, Kerala',
+  adminUsername: 'ea.academy.admin',
+  accessCode: 'EA-ACADEMY-2026',
+  subscriptionPlan: 'CAMPUS_COMPLETE',
+  maxStudentsLimit: 600,
+  restrictedPermissions: false,
+  sampleDataSeeded: true,
+  createdAt: '2026-02-01T00:00:00.000Z',
+  updatedAt: new Date().toISOString(),
+};
+
 function buildAcronym(name: string): string {
   const words = name
     .replace(/[^a-zA-Z\s]/g, '')
@@ -66,6 +118,42 @@ function buildAcronym(name: string): string {
 function getCourseCatalogForInstitution(tenant: Tenant): Course[] {
   const codePrefix = tenant.institutionCode.split('-')[0] || buildAcronym(tenant.institutionName);
   switch (tenant.institutionType) {
+    case 'MEDIA_ACADEMY':
+    case 'TRAINING_INSTITUTE':
+      return [
+        {
+          id: `${tenant.id}-c1`,
+          code: `${codePrefix}-AISTUDIO`,
+          name: 'Advanced Diploma in AI Software & Vibe Engineering',
+          description: `Cohort-driven studio diploma covering React, TypeScript, AI workflows, and live capstone deployment at ${tenant.institutionName}.`,
+          duration: '6 Months',
+          level: 'DIPLOMA',
+          eligibility: 'Open to Aspiring Engineers & Creators',
+          fee: 58000,
+          mode: 'HYBRID',
+          status: 'ACTIVE',
+          thumbnailUrl: '',
+          coordinator: `Studio Director · ${tenant.institutionName}`,
+          learningObjectives: ['Full-Stack SaaS Shipping', 'LLM Copilot Workflows', 'Production Deployment'],
+          careerOutcomes: ['Full-Stack Developer', 'AI Product Builder'],
+        },
+        {
+          id: `${tenant.id}-c2`,
+          code: `${codePrefix}-MEDIA`,
+          name: 'Digital Cinema, Design Systems & Post-Production',
+          description: `Practical studio certification blending visual storytelling, UI design engineering, and commercial editing pipelines.`,
+          duration: '4 Months',
+          level: 'INTERMEDIATE',
+          eligibility: 'Creative Portfolio or Basic Computer Literacy',
+          fee: 44000,
+          mode: 'PHYSICAL',
+          status: 'ACTIVE',
+          thumbnailUrl: '',
+          coordinator: `Lead Studio Trainer · ${tenant.institutionName}`,
+          learningObjectives: ['Design Systems', 'Cinema Post-Production', 'Client Brand Delivery'],
+          careerOutcomes: ['UI/UX Product Designer', 'Media Studio Lead'],
+        },
+      ];
     case 'SCHOOL':
       return [
         {
@@ -162,7 +250,10 @@ export function buildIsolatedTenantSeed(tenant: Tenant): Record<string, any> {
   const acronym = buildAcronym(tenant.institutionName);
   const today = new Date().toISOString().split('T')[0];
   const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0];
-  const isSyntheticDemo = tenant.id === 'ten-demo-sandbox';
+  const isSyntheticDemo =
+    tenant.id === 'ten-demo-sandbox' ||
+    tenant.id === 'ten-early-college' ||
+    tenant.id === 'ten-early-academy';
   const courses = getCourseCatalogForInstitution(tenant);
   const primaryCourse = courses[0];
   const secondaryCourse = courses[1] || courses[0];
@@ -746,6 +837,58 @@ export function buildIsolatedTenantSeed(tenant: Tenant): Record<string, any> {
     updatedBy: tenant.contactPerson,
   };
 
+  const mdUser: User = {
+    id: isSyntheticDemo ? 'demo-director' : `${tenant.id}-usr-director`,
+    username: isSyntheticDemo ? 'demo.director' : `${tenant.slug.split('-')[0]}_director`,
+    email: isSyntheticDemo ? 'director@demo.swanexa.edu' : `director@${tenant.slug}.edu`,
+    name: isSyntheticDemo ? 'Rohan Varma (Academy Director)' : `Director · ${tenant.institutionName}`,
+    role: 'MD',
+    department: 'Academy Leadership & Studio Operations',
+    isDemo: isSyntheticDemo,
+    avatarUrl: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(acronym + 'Director')}`,
+    status: 'ACTIVE',
+    createdAt: today,
+    isVerified: true,
+  };
+
+  const projects: Project[] = [
+    {
+      id: `${tenant.id}-proj-1`,
+      title:
+        tenant.educationType === 'ACADEMY'
+          ? 'Smart Studio Render & Live Audio Telemetry App'
+          : 'Campus Attendance & Library Inventory Analytics',
+      description: `Isolated sample project seeded for hands-on testing in ${tenant.institutionName}. Includes review milestones, repo preview, and rubric score.`,
+      studentId: students[0].id,
+      instructorId,
+      semesterId,
+      startDate: today,
+      deadline: '2026-12-28',
+      repoUrl: 'https://github.com/swannexa-sandbox/sample-project-alpha',
+      liveUrl: 'https://demo.swanexa.ai/projects/alpha',
+      status: 'DEVELOPMENT',
+      score: 92,
+      feedback: 'Clean architecture and thorough API test coverage.',
+    },
+    {
+      id: `${tenant.id}-proj-2`,
+      title:
+        tenant.educationType === 'ACADEMY'
+          ? 'Modular Design System & Brand Prototype Kit'
+          : 'Predictive Exam Readiness & Timetable Optimizer',
+      description: `Secondary capstone sample project showcasing trainer evaluation, student collaboration, and exportable deliverables.`,
+      studentId: students[1].id,
+      instructorId: trainerId,
+      semesterId,
+      startDate: today,
+      deadline: '2027-01-15',
+      repoUrl: 'https://github.com/swannexa-sandbox/sample-project-beta',
+      status: 'REVIEW',
+      score: 88,
+      feedback: 'Ready for final jury walkthrough.',
+    },
+  ];
+
   return {
     settings,
     frontPageConfig,
@@ -754,7 +897,18 @@ export function buildIsolatedTenantSeed(tenant: Tenant): Record<string, any> {
     subjects,
     lessons,
     batches,
-    users: [adminUser, principalUser, hodUser, facultyUser, trainerUser, studentUser1, studentUser2, parentUser, financeUser],
+    users: [
+      adminUser,
+      principalUser,
+      mdUser,
+      hodUser,
+      facultyUser,
+      trainerUser,
+      studentUser1,
+      studentUser2,
+      parentUser,
+      financeUser,
+    ],
     instructors,
     students,
     classes,
@@ -763,7 +917,7 @@ export function buildIsolatedTenantSeed(tenant: Tenant): Record<string, any> {
     submissions: [],
     exams: [],
     results: [],
-    projects: [],
+    projects,
     hackathons: [],
     hackathonRegistrations: [],
     certificates: [],

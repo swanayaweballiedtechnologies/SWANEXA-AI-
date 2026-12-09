@@ -76,13 +76,18 @@ function intervalsOverlap(startA: number, endA: number, startB: number, endB: nu
   return startA < endB && startB < endA;
 }
 
+const SANDBOX_TENANT_IDS = new Set(['ten-early-college', 'ten-early-academy', 'ten-demo-sandbox']);
+
 function resolveScope(institutionId?: string, requestedEnv?: string): {
   environment: EnvironmentScope;
   institutionId: string;
 } {
   const cleanId = (institutionId || '').trim();
-  if (requestedEnv === 'DEMO' || cleanId === 'ten-demo-sandbox') {
-    return { environment: 'DEMO', institutionId: 'ten-demo-sandbox' };
+  if (SANDBOX_TENANT_IDS.has(cleanId) || requestedEnv === 'DEMO') {
+    return {
+      environment: 'DEMO',
+      institutionId: SANDBOX_TENANT_IDS.has(cleanId) ? cleanId : 'ten-demo-sandbox',
+    };
   }
   return {
     environment: 'PRODUCTION',
@@ -905,12 +910,16 @@ function writeFullStore(store: CourseTimetableStoreFile) {
   }
 }
 
-function ensureProductionTenantSeeded(store: CourseTimetableStoreFile, institutionId: string) {
-  const bucket = store.production;
+function ensureBucketTenantSeeded(
+  store: CourseTimetableStoreFile,
+  bucket: RelationalBucket,
+  institutionId: string,
+  isSimulated: boolean
+) {
   const exists = bucket.academic_programmes.some((p) => p.institution_id === institutionId);
   if (!exists) {
-    const seeded = buildSeedBucket(institutionId, false);
-    const idPrefix = institutionId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 12);
+    const seeded = buildSeedBucket(institutionId, isSimulated);
+    const idPrefix = institutionId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 14);
     const cloneWithPrefix = <T extends { id: string }>(arr: T[]): T[] =>
       arr.map((item) => ({ ...item, id: `${idPrefix}-${item.id}` }));
 
@@ -975,6 +984,45 @@ function ensureProductionTenantSeeded(store: CourseTimetableStoreFile, instituti
   }
 }
 
+function ensureProductionTenantSeeded(store: CourseTimetableStoreFile, institutionId: string) {
+  ensureBucketTenantSeeded(store, store.production, institutionId, false);
+}
+
+export function resetDemoTimetableWorkspace(institutionId?: string) {
+  const store = readFullStore();
+  if (institutionId && !SANDBOX_TENANT_IDS.has(institutionId)) {
+    throw new Error('Forbidden: Reset is restricted exclusively to isolated Demo / Early Access sandboxes.');
+  }
+  if (institutionId) {
+    const filterKeepOther = <T extends { institution_id: string }>(arr: T[]) =>
+      arr.filter((item) => item.institution_id !== institutionId);
+    store.demo = {
+      academic_programmes: filterKeepOther(store.demo.academic_programmes),
+      courses: filterKeepOther(store.demo.courses),
+      semesters: filterKeepOther(store.demo.semesters),
+      subjects: filterKeepOther(store.demo.subjects),
+      batches: filterKeepOther(store.demo.batches),
+      faculty: filterKeepOther(store.demo.faculty),
+      trainers: filterKeepOther(store.demo.trainers),
+      classrooms: filterKeepOther(store.demo.classrooms),
+      timetable_templates: filterKeepOther(store.demo.timetable_templates),
+      timetable_entries: filterKeepOther(store.demo.timetable_entries),
+      faculty_availability: filterKeepOther(store.demo.faculty_availability),
+      room_availability: filterKeepOther(store.demo.room_availability),
+      timetable_changes: filterKeepOther(store.demo.timetable_changes),
+      class_sessions: filterKeepOther(store.demo.class_sessions),
+      attendance: filterKeepOther(store.demo.attendance),
+      schedule_notifications: filterKeepOther(store.demo.schedule_notifications),
+    };
+    ensureBucketTenantSeeded(store, store.demo, institutionId, true);
+  } else {
+    store.demo = buildSeedBucket('ten-demo-sandbox', true);
+    ensureBucketTenantSeeded(store, store.demo, 'ten-early-college', true);
+    ensureBucketTenantSeeded(store, store.demo, 'ten-early-academy', true);
+  }
+  writeFullStore(store);
+}
+
 export function getWorkspaceData(params: {
   institutionId?: string;
   environment?: string;
@@ -985,6 +1033,8 @@ export function getWorkspaceData(params: {
 
   if (environment === 'PRODUCTION') {
     ensureProductionTenantSeeded(store, institutionId);
+  } else {
+    ensureBucketTenantSeeded(store, store.demo, institutionId, true);
   }
 
   const bucket = environment === 'DEMO' ? store.demo : store.production;

@@ -338,6 +338,89 @@ export function getTenantFeesOverview(tenantId: string): {
     mutated = true;
   }
 
+  const isSandboxTenant =
+    safeTenantId === 'ten-early-college' ||
+    safeTenantId === 'ten-early-academy' ||
+    safeTenantId === 'ten-demo-sandbox';
+
+  if (isSandboxTenant && !store.invoices.some((i) => i.tenantId === safeTenantId)) {
+    const today = new Date().toISOString().split('T')[0];
+    const nextMonth = new Date(Date.now() + 25 * 86400000).toISOString().split('T')[0];
+    const seedInvoices: FeeInvoiceRecord[] = [
+      {
+        id: `inv-${safeTenantId}-1`,
+        tenantId: safeTenantId,
+        invoiceNo: `SWAN-INV-EA-101`,
+        studentId: `${safeTenantId}-stu1`,
+        studentName: safeTenantId === 'ten-early-academy' ? 'Meera Menon (Sandbox)' : 'Aarav Menon (Sandbox)',
+        courseId: `${safeTenantId}-c1`,
+        category: 'TUITION',
+        feeHeadTitle: safeTenantId === 'ten-early-academy' ? 'Diploma Tuition Installment 1' : 'Academic Semester Tuition Fee',
+        amount: 45000,
+        discountAmount: 0,
+        dueDate: nextMonth,
+        status: 'PARTIAL',
+        paidAmount: 25000,
+        createdAt: today,
+        payments: [
+          {
+            id: `pay-${safeTenantId}-1`,
+            invoiceId: `inv-${safeTenantId}-1`,
+            studentId: `${safeTenantId}-stu1`,
+            studentName: safeTenantId === 'ten-early-academy' ? 'Meera Menon (Sandbox)' : 'Aarav Menon (Sandbox)',
+            courseId: `${safeTenantId}-c1`,
+            feeHeadTitle: safeTenantId === 'ten-early-academy' ? 'Diploma Tuition Installment 1' : 'Academic Semester Tuition Fee',
+            category: 'TUITION',
+            status: 'PARTIAL',
+            amount: 25000,
+            date: today,
+            method: 'UPI / Online Transfer',
+            receiptNo: 'SWAN-REC-2026-88101',
+            referenceNo: 'UTR-EA-55219',
+            recordedBy: 'Early Access Finance Desk',
+            notes: 'Sandbox sample partial installment',
+          },
+        ],
+      },
+      {
+        id: `inv-${safeTenantId}-2`,
+        tenantId: safeTenantId,
+        invoiceNo: `SWAN-INV-EA-102`,
+        studentId: `${safeTenantId}-stu2`,
+        studentName: safeTenantId === 'ten-early-academy' ? 'Karthik Nair (Sandbox)' : 'Nandini Nair (Sandbox)',
+        courseId: `${safeTenantId}-c2`,
+        category: 'EXAMINATION',
+        feeHeadTitle: 'Semester Examination & Lab Fee',
+        amount: 3500,
+        discountAmount: 0,
+        dueDate: nextMonth,
+        status: 'PAID',
+        paidAmount: 3500,
+        createdAt: today,
+        payments: [
+          {
+            id: `pay-${safeTenantId}-2`,
+            invoiceId: `inv-${safeTenantId}-2`,
+            studentId: `${safeTenantId}-stu2`,
+            studentName: safeTenantId === 'ten-early-academy' ? 'Karthik Nair (Sandbox)' : 'Nandini Nair (Sandbox)',
+            courseId: `${safeTenantId}-c2`,
+            feeHeadTitle: 'Semester Examination & Lab Fee',
+            category: 'EXAMINATION',
+            status: 'PAID',
+            amount: 3500,
+            date: today,
+            method: 'Bank NEFT / IMPS',
+            receiptNo: 'SWAN-REC-2026-88102',
+            referenceNo: 'NEFT-EA-10934',
+            recordedBy: 'Early Access Finance Desk',
+          },
+        ],
+      },
+    ];
+    store.invoices.unshift(...seedInvoices);
+    mutated = true;
+  }
+
   if (mutated) {
     writeFeesStore(store);
   }
@@ -1221,3 +1304,49 @@ export function deletePdfDocument(tenantId: string, docId: string): boolean {
   writeFeesStore(store);
   return true;
 }
+
+const FEE_SANDBOX_TENANTS = new Set(['ten-early-college', 'ten-early-academy', 'ten-demo-sandbox']);
+
+export function resetSandboxFeesWorkspace(tenantId?: string): void {
+  const targetIds = tenantId
+    ? FEE_SANDBOX_TENANTS.has(tenantId)
+      ? [tenantId]
+      : []
+    : Array.from(FEE_SANDBOX_TENANTS);
+
+  if (tenantId && targetIds.length === 0) {
+    throw new Error('Forbidden: Fees workspace reset is strictly limited to isolated demo/early-access sandboxes.');
+  }
+
+  const store = readFeesStore();
+  const removeSet = new Set(targetIds);
+
+  // Remove any sandbox PDFs on disk safely
+  store.documents
+    .filter((d) => removeSet.has(d.tenantId))
+    .forEach((doc) => {
+      const resolved = path.resolve(DOCS_DIR, doc.storedFileName);
+      if (resolved.startsWith(DOCS_DIR + path.sep) && fs.existsSync(resolved)) {
+        try {
+          fs.unlinkSync(resolved);
+        } catch {
+          // ignore cleanup hiccup
+        }
+      }
+    });
+
+  store.feeStructures = store.feeStructures.filter((s) => !removeSet.has(s.tenantId));
+  store.invoices = store.invoices.filter((i) => !removeSet.has(i.tenantId));
+  store.condonationPolicies = store.condonationPolicies.filter((p) => !removeSet.has(p.tenantId));
+  store.fines = store.fines.filter((f) => !removeSet.has(f.tenantId));
+  store.condonationRequests = store.condonationRequests.filter((r) => !removeSet.has(r.tenantId));
+  store.documents = store.documents.filter((d) => !removeSet.has(d.tenantId));
+
+  writeFeesStore(store);
+
+  // Re-seed default structures & sample ledger entries cleanly for each reset sandbox
+  targetIds.forEach((id) => {
+    getTenantFeesOverview(id);
+  });
+}
+

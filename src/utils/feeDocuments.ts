@@ -124,7 +124,10 @@ export async function fetchAuthenticatedPdfPreview(
   }
 
   const token = getAuthToken();
-  const isDemo = tenantId === 'ten-demo-sandbox';
+  const isDemo =
+    tenantId === 'ten-demo-sandbox' ||
+    tenantId === 'ten-early-college' ||
+    tenantId === 'ten-early-academy';
   const res = await fetch(
     `/api/fees/documents/${encodeURIComponent(doc.id)}/download?tenantId=${encodeURIComponent(tenantId)}${
       isDemo ? '&environment=DEMO' : ''
