@@ -1,0 +1,889 @@
+{
+  "scopes": {
+    "ten-demo-sandbox::DEMO": {
+      "institutionId": "ten-demo-sandbox",
+      "environment": "DEMO",
+      "academicYear": "2026-2027",
+      "departments": [
+        {
+          "id": "dept-ten-demo-sandbox-cs",
+          "institutionId": "ten-demo-sandbox",
+          "campusName": "Main Academic Block",
+          "code": "CSE",
+          "name": "Computer Science & AI Engineering",
+          "hodFacultyId": "fac-ten-demo-sandbox-1",
+          "hodName": "Prof. Arjun Menon",
+          "programmes": [
+            "B.Tech CSE",
+            "M.Tech AI & Data Science"
+          ],
+          "classroomsCount": 8,
+          "announcements": [
+            "Mid-semester QR attendance compliance audit scheduled.",
+            "AI Research Colloquium registrations open for Sem 4 & 6."
+          ],
+          "status": "ACTIVE",
+          "createdAt": "2026-12-11T14:17:38.018Z",
+          "updatedAt": "2026-12-11T14:17:38.018Z"
+        },
+        {
+          "id": "dept-ten-demo-sandbox-media",
+          "institutionId": "ten-demo-sandbox",
+          "campusName": "Media & Design Wing",
+          "code": "DMS",
+          "name": "Digital Media & Communication",
+          "hodFacultyId": "fac-ten-demo-sandbox-2",
+          "hodName": "Dr. Meera Krishnan",
+          "programmes": [
+            "B.Sc Visual Communication",
+            "MA Digital Journalism"
+          ],
+          "classroomsCount": 5,
+          "announcements": [
+            "Broadcast Studio acoustic upgrades completed."
+          ],
+          "status": "ACTIVE",
+          "createdAt": "2026-12-11T14:17:38.018Z",
+          "updatedAt": "2026-12-11T14:17:38.018Z"
+        },
+        {
+          "id": "dept-ten-demo-sandbox-mgmt",
+          "institutionId": "ten-demo-sandbox",
+          "campusName": "Executive Annex",
+          "code": "MBA",
+          "name": "Institutional Management & Commerce",
+          "hodFacultyId": "fac-ten-demo-sandbox-3",
+          "hodName": "Dr. Vikram Sethi",
+          "programmes": [
+            "MBA EdTech & Ops",
+            "BBA Analytics"
+          ],
+          "classroomsCount": 6,
+          "announcements": [
+            "Case-study symposium timetable synced with FacultyOS."
+          ],
+          "status": "ACTIVE",
+          "createdAt": "2026-12-11T14:17:38.018Z",
+          "updatedAt": "2026-12-11T14:17:38.018Z"
+        }
+      ],
+      "faculty": [
+        {
+          "id": "fac-ten-demo-sandbox-1",
+          "institutionId": "ten-demo-sandbox",
+          "employeeId": "FAC-2026-001",
+          "userId": "usr-hod",
+          "name": "Prof. Arjun Menon",
+          "email": "arjun.menon@swanexa.edu",
+          "phone": "+91 98470 11201",
+          "designation": "Professor & HOD",
+          "qualification": "Ph.D. Computer Systems",
+          "specialisation": "Distributed AI & Cloud Architecture",
+          "experienceYears": 14,
+          "primaryDepartmentId": "dept-ten-demo-sandbox-cs",
+          "secondaryDepartmentIds": [
+            "dept-ten-demo-sandbox-media"
+          ],
+          "campusName": "Main Academic Block",
+          "subjectsAssigned": [
+            "CS401 - Distributed AI Systems",
+            "CS409 - Institutional Cloud Lab"
+          ],
+          "weeklyTargetHours": 14,
+          "employmentStatus": "ACTIVE",
+          "joiningDate": "2018-07-12",
+          "qrBadgeCode": "SWNX-FAC-DBOX-001",
+          "documents": [
+            {
+              "id": "doc-f1",
+              "title": "Ph.D. Degree Certificate",
+              "category": "QUALIFICATION",
+              "fileName": "arjun_phd_cert.pdf",
+              "uploadedAt": "2025-08-10"
+            }
+          ],
+          "createdAt": "2026-12-11T14:17:38.018Z",
+          "updatedAt": "2026-12-11T14:17:38.018Z"
+        },
+        {
+          "id": "fac-ten-demo-sandbox-2",
+          "institutionId": "ten-demo-sandbox",
+          "employeeId": "FAC-2026-002",
+          "userId": "usr-inst",
+          "name": "Dr. Meera Krishnan",
+          "email": "meera.krishnan@swanexa.edu",
+          "phone": "+91 98470 22408",
+          "designation": "Associate Professor",
+          "qualification": "Ph.D. Media Computing",
+          "specialisation": "Data Engineering & Visual Analytics",
+          "experienceYears": 9.5,
+          "primaryDepartmentId": "dept-ten-demo-sandbox-media",
+          "secondaryDepartmentIds": [
+            "dept-ten-demo-sandbox-cs"
+          ],
+          "campusName": "Media & Design Wing",
+          "subjectsAssigned": [
+            "DM302 - Broadcast Pipeline",
+            "CS405 - Applied Machine Learning"
+          ],
+          "weeklyTargetHours": 16,
+          "employmentStatus": "ACTIVE",
+          "joiningDate": "2020-01-15",
+          "qrBadgeCode": "SWNX-FAC-DBOX-002",
+          "documents": [
+            {
+              "id": "doc-f2",
+              "title": "Appointment Order",
+              "category": "APPOINTMENT",
+              "fileName": "meera_appointment.pdf",
+              "uploadedAt": "2025-08-14"
+            }
+          ],
+          "createdAt": "2026-12-11T14:17:38.018Z",
+          "updatedAt": "2026-12-11T14:17:38.018Z"
+        },
+        {
+          "id": "fac-ten-demo-sandbox-3",
+          "institutionId": "ten-demo-sandbox",
+          "employeeId": "FAC-2026-003",
+          "userId": "demo-instructor",
+          "name": "Dr. Vikram Sethi",
+          "email": "vikram.sethi@swanexa.edu",
+          "phone": "+91 98470 33915",
+          "designation": "Assistant Professor",
+          "qualification": "M.Tech, Ph.D. Operations",
+          "specialisation": "Quantitative Governance & EdTech Analytics",
+          "experienceYears": 7,
+          "primaryDepartmentId": "dept-ten-demo-sandbox-mgmt",
+          "secondaryDepartmentIds": [],
+          "campusName": "Executive Annex",
+          "subjectsAssigned": [
+            "MG204 - Operations Research",
+            "CS308 - Database Internals"
+          ],
+          "weeklyTargetHours": 16,
+          "employmentStatus": "ACTIVE",
+          "joiningDate": "2022-06-01",
+          "qrBadgeCode": "SWNX-FAC-DBOX-003",
+          "documents": [],
+          "createdAt": "2026-12-11T14:17:38.018Z",
+          "updatedAt": "2026-12-11T14:17:38.018Z"
+        },
+        {
+          "id": "fac-ten-demo-sandbox-4",
+          "institutionId": "ten-demo-sandbox",
+          "employeeId": "FAC-2026-004",
+          "userId": "demo-trainer",
+          "name": "Ananya Deshmukh",
+          "email": "ananya.deshmukh@swanexa.edu",
+          "phone": "+91 98470 44812",
+          "designation": "Senior Lecturer & Studio Mentor",
+          "qualification": "M.Sc. Computer Vision",
+          "specialisation": "Interactive Web & UX Engineering",
+          "experienceYears": 5.5,
+          "primaryDepartmentId": "dept-ten-demo-sandbox-cs",
+          "secondaryDepartmentIds": [],
+          "campusName": "Main Academic Block",
+          "subjectsAssigned": [
+            "CS403 - Full-Stack Systems Lab"
+          ],
+          "weeklyTargetHours": 16,
+          "employmentStatus": "ACTIVE",
+          "joiningDate": "2023-08-20",
+          "qrBadgeCode": "SWNX-FAC-DBOX-004",
+          "documents": [],
+          "createdAt": "2026-12-11T14:17:38.018Z",
+          "updatedAt": "2026-12-11T14:17:38.018Z"
+        }
+      ],
+      "staff": [
+        {
+          "id": "stf-ten-demo-sandbox-1",
+          "institutionId": "ten-demo-sandbox",
+          "employeeId": "STF-2026-101",
+          "userId": "usr-office",
+          "name": "Ramesh Nair",
+          "email": "ramesh.nair@swanexa.edu",
+          "phone": "+91 98950 77102",
+          "designation": "Senior Academic Office Superintendent",
+          "departmentId": "dept-ten-demo-sandbox-cs",
+          "campusName": "Main Academic Block",
+          "shiftName": "Morning Admin Shift",
+          "shiftStart": "08:30",
+          "shiftEnd": "17:00",
+          "employmentStatus": "ACTIVE",
+          "joiningDate": "2019-03-04",
+          "qrBadgeCode": "SWNX-STF-DBOX-101",
+          "createdAt": "2026-12-11T14:17:38.018Z",
+          "updatedAt": "2026-12-11T14:17:38.018Z"
+        },
+        {
+          "id": "stf-ten-demo-sandbox-2",
+          "institutionId": "ten-demo-sandbox",
+          "employeeId": "STF-2026-102",
+          "name": "Divya Thomas",
+          "email": "divya.thomas@swanexa.edu",
+          "phone": "+91 98950 77188",
+          "designation": "Laboratory & Equipment Technician",
+          "departmentId": "dept-ten-demo-sandbox-media",
+          "campusName": "Media & Design Wing",
+          "shiftName": "Lab Ops Shift",
+          "shiftStart": "09:00",
+          "shiftEnd": "17:30",
+          "employmentStatus": "ACTIVE",
+          "joiningDate": "2021-11-18",
+          "qrBadgeCode": "SWNX-STF-DBOX-102",
+          "createdAt": "2026-12-11T14:17:38.018Z",
+          "updatedAt": "2026-12-11T14:17:38.018Z"
+        }
+      ],
+      "classrooms": [
+        {
+          "id": "cls-ten-demo-sandbox-1",
+          "institutionId": "ten-demo-sandbox",
+          "campusName": "Main Academic Block",
+          "roomCode": "A-201",
+          "roomName": "Turing Lecture Theatre A-201",
+          "departmentId": "dept-ten-demo-sandbox-cs",
+          "capacity": 65,
+          "roomType": "LECTURE_HALL"
+        },
+        {
+          "id": "cls-ten-demo-sandbox-2",
+          "institutionId": "ten-demo-sandbox",
+          "campusName": "Main Academic Block",
+          "roomCode": "LAB-04",
+          "roomName": "AI & Systems Lab 04",
+          "departmentId": "dept-ten-demo-sandbox-cs",
+          "capacity": 40,
+          "roomType": "LAB"
+        },
+        {
+          "id": "cls-ten-demo-sandbox-3",
+          "institutionId": "ten-demo-sandbox",
+          "campusName": "Media & Design Wing",
+          "roomCode": "ST-102",
+          "roomName": "Broadcast & Media Studio 102",
+          "departmentId": "dept-ten-demo-sandbox-media",
+          "capacity": 35,
+          "roomType": "STUDIO"
+        }
+      ],
+      "subjects": [
+        {
+          "id": "sub-ten-demo-sandbox-1",
+          "institutionId": "ten-demo-sandbox",
+          "departmentId": "dept-ten-demo-sandbox-cs",
+          "programme": "B.Tech CSE",
+          "semester": "Sem 4",
+          "subjectCode": "CS401",
+          "subjectName": "Distributed AI Systems",
+          "facultyId": "fac-ten-demo-sandbox-1",
+          "weeklyHours": 4
+        },
+        {
+          "id": "sub-ten-demo-sandbox-2",
+          "institutionId": "ten-demo-sandbox",
+          "departmentId": "dept-ten-demo-sandbox-cs",
+          "programme": "B.Tech CSE",
+          "semester": "Sem 4",
+          "subjectCode": "CS403",
+          "subjectName": "Full-Stack Systems Lab",
+          "facultyId": "fac-ten-demo-sandbox-4",
+          "weeklyHours": 4
+        },
+        {
+          "id": "sub-ten-demo-sandbox-3",
+          "institutionId": "ten-demo-sandbox",
+          "departmentId": "dept-ten-demo-sandbox-media",
+          "programme": "B.Sc Visual Communication",
+          "semester": "Sem 4",
+          "subjectCode": "DM302",
+          "subjectName": "Broadcast Pipeline & Editing",
+          "facultyId": "fac-ten-demo-sandbox-2",
+          "weeklyHours": 4
+        },
+        {
+          "id": "sub-ten-demo-sandbox-4",
+          "institutionId": "ten-demo-sandbox",
+          "departmentId": "dept-ten-demo-sandbox-mgmt",
+          "programme": "MBA EdTech & Ops",
+          "semester": "Sem 2",
+          "subjectCode": "MG204",
+          "subjectName": "Operations & Analytics",
+          "facultyId": "fac-ten-demo-sandbox-3",
+          "weeklyHours": 3
+        }
+      ],
+      "timetablePeriods": [
+        {
+          "id": "tt-ten-demo-sandbox-1",
+          "institutionId": "ten-demo-sandbox",
+          "departmentId": "dept-ten-demo-sandbox-cs",
+          "academicYear": "2026-2027",
+          "programme": "B.Tech CSE",
+          "semester": "Sem 4",
+          "sectionName": "A",
+          "dayOfWeek": "MON",
+          "periodNumber": 1,
+          "startTime": "09:00",
+          "endTime": "10:00",
+          "subjectCode": "CS401",
+          "subjectName": "Distributed AI Systems",
+          "facultyId": "fac-ten-demo-sandbox-1",
+          "classroomId": "cls-ten-demo-sandbox-1",
+          "periodStatus": "SCHEDULED",
+          "updatedAt": "2026-12-11T14:17:38.018Z"
+        },
+        {
+          "id": "tt-ten-demo-sandbox-2",
+          "institutionId": "ten-demo-sandbox",
+          "departmentId": "dept-ten-demo-sandbox-cs",
+          "academicYear": "2026-2027",
+          "programme": "B.Tech CSE",
+          "semester": "Sem 4",
+          "sectionName": "A",
+          "dayOfWeek": "MON",
+          "periodNumber": 2,
+          "startTime": "10:05",
+          "endTime": "11:05",
+          "subjectCode": "CS403",
+          "subjectName": "Full-Stack Systems Lab",
+          "facultyId": "fac-ten-demo-sandbox-4",
+          "classroomId": "cls-ten-demo-sandbox-2",
+          "periodStatus": "SCHEDULED",
+          "updatedAt": "2026-12-11T14:17:38.018Z"
+        },
+        {
+          "id": "tt-ten-demo-sandbox-3",
+          "institutionId": "ten-demo-sandbox",
+          "departmentId": "dept-ten-demo-sandbox-media",
+          "academicYear": "2026-2027",
+          "programme": "B.Sc Visual Communication",
+          "semester": "Sem 4",
+          "sectionName": "A",
+          "dayOfWeek": "TUE",
+          "periodNumber": 1,
+          "startTime": "09:00",
+          "endTime": "10:00",
+          "subjectCode": "DM302",
+          "subjectName": "Broadcast Pipeline & Editing",
+          "facultyId": "fac-ten-demo-sandbox-2",
+          "classroomId": "cls-ten-demo-sandbox-3",
+          "periodStatus": "SCHEDULED",
+          "updatedAt": "2026-12-11T14:17:38.018Z"
+        },
+        {
+          "id": "tt-ten-demo-sandbox-4",
+          "institutionId": "ten-demo-sandbox",
+          "departmentId": "dept-ten-demo-sandbox-cs",
+          "academicYear": "2026-2027",
+          "programme": "B.Tech CSE",
+          "semester": "Sem 4",
+          "sectionName": "A",
+          "dayOfWeek": "WED",
+          "periodNumber": 3,
+          "startTime": "11:15",
+          "endTime": "12:15",
+          "subjectCode": "CS401",
+          "subjectName": "Distributed AI Systems",
+          "facultyId": "fac-ten-demo-sandbox-1",
+          "classroomId": "cls-ten-demo-sandbox-1",
+          "periodStatus": "SCHEDULED",
+          "updatedAt": "2026-12-11T14:17:38.018Z"
+        },
+        {
+          "id": "tt-ten-demo-sandbox-5",
+          "institutionId": "ten-demo-sandbox",
+          "departmentId": "dept-ten-demo-sandbox-mgmt",
+          "academicYear": "2026-2027",
+          "programme": "MBA EdTech & Ops",
+          "semester": "Sem 2",
+          "sectionName": "A",
+          "dayOfWeek": "THU",
+          "periodNumber": 2,
+          "startTime": "10:05",
+          "endTime": "11:05",
+          "subjectCode": "MG204",
+          "subjectName": "Operations & Analytics",
+          "facultyId": "fac-ten-demo-sandbox-3",
+          "classroomId": "cls-ten-demo-sandbox-1",
+          "periodStatus": "SCHEDULED",
+          "updatedAt": "2026-12-11T14:17:38.018Z"
+        }
+      ],
+      "students": [
+        {
+          "id": "stu-101",
+          "registerNumber": "REG26CS101",
+          "name": "Aarav Sharma",
+          "departmentId": "dept-ten-demo-sandbox-cs",
+          "programme": "B.Tech CSE",
+          "semester": "Sem 4",
+          "sectionName": "A",
+          "qrIdCode": "SWNX-STU-DBOX-101",
+          "email": "aarav.sharma@student.swanexa.edu"
+        },
+        {
+          "id": "stu-102",
+          "registerNumber": "REG26CS102",
+          "name": "Neha Varghese",
+          "departmentId": "dept-ten-demo-sandbox-cs",
+          "programme": "B.Tech CSE",
+          "semester": "Sem 4",
+          "sectionName": "A",
+          "qrIdCode": "SWNX-STU-DBOX-102",
+          "email": "neha.varghese@student.swanexa.edu"
+        },
+        {
+          "id": "stu-103",
+          "registerNumber": "REG26CS103",
+          "name": "Karthik Rao",
+          "departmentId": "dept-ten-demo-sandbox-cs",
+          "programme": "B.Tech CSE",
+          "semester": "Sem 4",
+          "sectionName": "A",
+          "qrIdCode": "SWNX-STU-DBOX-103",
+          "email": "karthik.rao@student.swanexa.edu"
+        },
+        {
+          "id": "stu-104",
+          "registerNumber": "REG26CS104",
+          "name": "Zoya Khan",
+          "departmentId": "dept-ten-demo-sandbox-cs",
+          "programme": "B.Tech CSE",
+          "semester": "Sem 4",
+          "sectionName": "A",
+          "qrIdCode": "SWNX-STU-DBOX-104",
+          "email": "zoya.khan@student.swanexa.edu"
+        }
+      ],
+      "sessions": [
+        {
+          "id": "ses-ten-demo-sandbox-live",
+          "institutionId": "ten-demo-sandbox",
+          "departmentId": "dept-ten-demo-sandbox-cs",
+          "facultyId": "fac-ten-demo-sandbox-1",
+          "facultyName": "Prof. Arjun Menon",
+          "timetablePeriodId": "tt-ten-demo-sandbox-4",
+          "programme": "B.Tech CSE",
+          "semester": "Sem 4",
+          "sectionName": "A",
+          "subjectCode": "CS401",
+          "subjectName": "Distributed AI Systems",
+          "sessionDate": "2026-12-11",
+          "periodLabel": "Period 2 (10:05 - 11:05)",
+          "locationNote": "Turing Lecture Theatre A-201 · Wing B",
+          "qrWindowSeconds": 30,
+          "status": "OPEN",
+          "openedAt": "2026-12-11T14:17:38.018Z",
+          "activeQrToken": {
+            "id": "qrt-2C3BE657AE7F",
+            "sessionId": "ses-ten-demo-sandbox-live",
+            "nonce": "2C3BE657AE7F",
+            "tokenString": "SWXQR1.eyJ0aWQiOiJ0ZW4tZGVtby1zYW5kYm94Iiwic2lkIjoic2VzLXRlbi1kZW1vLXNhbmRib3gtbGl2ZSIsIm5vbmNlIjoiMkMzQkU2NTdBRTdGIiwiZXhwIjoxNzk2OTk4Njg4MDE4LCJzdWIiOiJDUzQwMSJ9.3sn8QdGTQHRC3H86gNdJlwShcIo5YPI0K2Xwpn877KU",
+            "issuedAt": "2026-12-11T14:17:38.018Z",
+            "expiresAt": "2026-12-11T14:18:08.018Z",
+            "windowSeconds": 30
+          }
+        },
+        {
+          "id": "ses-ten-demo-sandbox-prev",
+          "institutionId": "ten-demo-sandbox",
+          "departmentId": "dept-ten-demo-sandbox-cs",
+          "facultyId": "fac-ten-demo-sandbox-1",
+          "facultyName": "Prof. Arjun Menon",
+          "timetablePeriodId": "tt-ten-demo-sandbox-1",
+          "programme": "B.Tech CSE",
+          "semester": "Sem 4",
+          "sectionName": "A",
+          "subjectCode": "CS401",
+          "subjectName": "Distributed AI Systems",
+          "sessionDate": "2026-12-10",
+          "periodLabel": "Period 1 (09:00 - 10:00)",
+          "locationNote": "Turing Lecture Theatre A-201",
+          "qrWindowSeconds": 25,
+          "status": "CLOSED",
+          "openedAt": "2026-12-10T09:00:00.000Z",
+          "closedAt": "2026-12-10T09:58:00.000Z"
+        }
+      ],
+      "attendanceRecords": [
+        {
+          "id": "att-ten-demo-sandbox-1",
+          "institutionId": "ten-demo-sandbox",
+          "sessionId": "ses-ten-demo-sandbox-prev",
+          "studentId": "stu-101",
+          "registerNumber": "REG26CS101",
+          "studentName": "Aarav Sharma",
+          "departmentId": "dept-ten-demo-sandbox-cs",
+          "subjectCode": "CS401",
+          "subjectName": "Distributed AI Systems",
+          "semester": "Sem 4",
+          "sessionDate": "2026-12-10",
+          "status": "PRESENT",
+          "verificationMethod": "QR_SCAN",
+          "markedBy": "QR Self Scan",
+          "markedAt": "2026-12-10T09:03:12.000Z",
+          "correctionCount": 0
+        },
+        {
+          "id": "att-ten-demo-sandbox-2",
+          "institutionId": "ten-demo-sandbox",
+          "sessionId": "ses-ten-demo-sandbox-prev",
+          "studentId": "stu-102",
+          "registerNumber": "REG26CS102",
+          "studentName": "Neha Varghese",
+          "departmentId": "dept-ten-demo-sandbox-cs",
+          "subjectCode": "CS401",
+          "subjectName": "Distributed AI Systems",
+          "semester": "Sem 4",
+          "sessionDate": "2026-12-10",
+          "status": "PRESENT",
+          "verificationMethod": "QR_SCAN",
+          "markedBy": "QR Self Scan",
+          "markedAt": "2026-12-10T09:04:01.000Z",
+          "correctionCount": 0
+        },
+        {
+          "id": "att-ten-demo-sandbox-3",
+          "institutionId": "ten-demo-sandbox",
+          "sessionId": "ses-ten-demo-sandbox-prev",
+          "studentId": "stu-103",
+          "registerNumber": "REG26CS103",
+          "studentName": "Karthik Rao",
+          "departmentId": "dept-ten-demo-sandbox-cs",
+          "subjectCode": "CS401",
+          "subjectName": "Distributed AI Systems",
+          "semester": "Sem 4",
+          "sessionDate": "2026-12-10",
+          "status": "ABSENT",
+          "verificationMethod": "MANUAL",
+          "markedBy": "Prof. Arjun Menon",
+          "markedAt": "2026-12-10T09:57:00.000Z",
+          "correctionCount": 0
+        },
+        {
+          "id": "att-ten-demo-sandbox-4",
+          "institutionId": "ten-demo-sandbox",
+          "sessionId": "ses-ten-demo-sandbox-prev",
+          "studentId": "stu-104",
+          "registerNumber": "REG26CS104",
+          "studentName": "Zoya Khan",
+          "departmentId": "dept-ten-demo-sandbox-cs",
+          "subjectCode": "CS401",
+          "subjectName": "Distributed AI Systems",
+          "semester": "Sem 4",
+          "sessionDate": "2026-12-10",
+          "status": "LATE",
+          "verificationMethod": "MANUAL",
+          "markedBy": "Prof. Arjun Menon",
+          "markedAt": "2026-12-10T09:18:44.000Z",
+          "correctionCount": 1,
+          "latestOriginalStatus": "ABSENT"
+        },
+        {
+          "id": "att-ten-demo-sandbox-5",
+          "institutionId": "ten-demo-sandbox",
+          "sessionId": "ses-ten-demo-sandbox-live",
+          "studentId": "stu-102",
+          "registerNumber": "REG26CS102",
+          "studentName": "Neha Varghese",
+          "departmentId": "dept-ten-demo-sandbox-cs",
+          "subjectCode": "CS401",
+          "subjectName": "Distributed AI Systems",
+          "semester": "Sem 4",
+          "sessionDate": "2026-12-11",
+          "status": "PRESENT",
+          "verificationMethod": "QR_SCAN",
+          "markedBy": "QR Self Scan",
+          "markedAt": "2026-12-11T14:17:38.018Z",
+          "correctionCount": 0
+        }
+      ],
+      "corrections": [
+        {
+          "id": "cor-ten-demo-sandbox-1",
+          "institutionId": "ten-demo-sandbox",
+          "attendanceRecordId": "att-ten-demo-sandbox-4",
+          "sessionId": "ses-ten-demo-sandbox-prev",
+          "studentId": "stu-104",
+          "studentName": "Zoya Khan",
+          "registerNumber": "REG26CS104",
+          "subjectName": "Distributed AI Systems",
+          "originalStatus": "ABSENT",
+          "correctedStatus": "LATE",
+          "reason": "Student bus delayed due to traffic diversion; arrived 15 min after roll close.",
+          "requestedBy": "Prof. Arjun Menon",
+          "requestedByRole": "HOD",
+          "correctionStatus": "APPROVED",
+          "reviewedBy": "Dr. Kavitha Nair (Principal)",
+          "reviewedAt": "2026-12-10T11:20:00.000Z",
+          "createdAt": "2026-12-10T10:30:00.000Z"
+        },
+        {
+          "id": "cor-ten-demo-sandbox-2",
+          "institutionId": "ten-demo-sandbox",
+          "attendanceRecordId": "att-ten-demo-sandbox-3",
+          "sessionId": "ses-ten-demo-sandbox-prev",
+          "studentId": "stu-103",
+          "studentName": "Karthik Rao",
+          "registerNumber": "REG26CS103",
+          "subjectName": "Distributed AI Systems",
+          "originalStatus": "ABSENT",
+          "correctedStatus": "ON_DUTY",
+          "reason": "Represented college at Inter-University AI Hackathon (Dept OD Slip #412).",
+          "requestedBy": "Karthik Rao",
+          "requestedByRole": "STUDENT",
+          "correctionStatus": "PENDING",
+          "createdAt": "2026-12-10T15:10:00.000Z"
+        }
+      ],
+      "facultyAttendance": [
+        {
+          "id": "fatt-ten-demo-sandbox-1",
+          "institutionId": "ten-demo-sandbox",
+          "facultyId": "fac-ten-demo-sandbox-1",
+          "employeeId": "FAC-2026-001",
+          "facultyName": "Prof. Arjun Menon",
+          "departmentId": "dept-ten-demo-sandbox-cs",
+          "attendanceDate": "2026-12-10",
+          "checkInAt": "2026-12-10T08:52:00.000Z",
+          "checkOutAt": "2026-12-10T17:18:00.000Z",
+          "lateArrival": false,
+          "earlyDeparture": false,
+          "workingMinutes": 506,
+          "status": "PRESENT",
+          "method": "QR_ID_SCAN"
+        },
+        {
+          "id": "fatt-ten-demo-sandbox-2",
+          "institutionId": "ten-demo-sandbox",
+          "facultyId": "fac-ten-demo-sandbox-2",
+          "employeeId": "FAC-2026-002",
+          "facultyName": "Dr. Meera Krishnan",
+          "departmentId": "dept-ten-demo-sandbox-media",
+          "attendanceDate": "2026-12-10",
+          "checkInAt": "2026-12-10T09:24:00.000Z",
+          "checkOutAt": "2026-12-10T17:12:00.000Z",
+          "lateArrival": true,
+          "earlyDeparture": false,
+          "workingMinutes": 468,
+          "status": "LATE",
+          "method": "QR_ID_SCAN"
+        },
+        {
+          "id": "fatt-ten-demo-sandbox-3",
+          "institutionId": "ten-demo-sandbox",
+          "facultyId": "fac-ten-demo-sandbox-1",
+          "employeeId": "FAC-2026-001",
+          "facultyName": "Prof. Arjun Menon",
+          "departmentId": "dept-ten-demo-sandbox-cs",
+          "attendanceDate": "2026-12-11",
+          "checkInAt": "2026-12-11T08:55:00.000Z",
+          "lateArrival": false,
+          "earlyDeparture": false,
+          "workingMinutes": 0,
+          "status": "PRESENT",
+          "method": "QR_ID_SCAN"
+        }
+      ],
+      "staffAttendance": [
+        {
+          "id": "satt-ten-demo-sandbox-1",
+          "institutionId": "ten-demo-sandbox",
+          "staffId": "stf-ten-demo-sandbox-1",
+          "employeeId": "STF-2026-101",
+          "staffName": "Ramesh Nair",
+          "departmentId": "dept-ten-demo-sandbox-cs",
+          "shiftName": "Morning Admin Shift",
+          "attendanceDate": "2026-12-10",
+          "checkInAt": "2026-12-10T08:27:00.000Z",
+          "checkOutAt": "2026-12-10T17:04:00.000Z",
+          "lateArrival": false,
+          "earlyDeparture": false,
+          "workingMinutes": 517,
+          "status": "PRESENT",
+          "method": "QR_ID_SCAN"
+        },
+        {
+          "id": "satt-ten-demo-sandbox-2",
+          "institutionId": "ten-demo-sandbox",
+          "staffId": "stf-ten-demo-sandbox-2",
+          "employeeId": "STF-2026-102",
+          "staffName": "Divya Thomas",
+          "departmentId": "dept-ten-demo-sandbox-media",
+          "shiftName": "Lab Ops Shift",
+          "attendanceDate": "2026-12-09",
+          "checkInAt": "2026-12-09T09:20:00.000Z",
+          "checkOutAt": "2026-12-09T17:35:00.000Z",
+          "lateArrival": true,
+          "earlyDeparture": false,
+          "workingMinutes": 495,
+          "status": "LATE",
+          "method": "QR_ID_SCAN"
+        }
+      ],
+      "leaveBalances": [
+        {
+          "applicantId": "fac-ten-demo-sandbox-1",
+          "applicantType": "FACULTY",
+          "academicYear": "2026-2027",
+          "casualRemaining": 10,
+          "earnedRemaining": 14,
+          "medicalRemaining": 8,
+          "onDutyRemaining": 10
+        },
+        {
+          "applicantId": "fac-ten-demo-sandbox-2",
+          "applicantType": "FACULTY",
+          "academicYear": "2026-2027",
+          "casualRemaining": 10,
+          "earnedRemaining": 14,
+          "medicalRemaining": 8,
+          "onDutyRemaining": 10
+        },
+        {
+          "applicantId": "fac-ten-demo-sandbox-3",
+          "applicantType": "FACULTY",
+          "academicYear": "2026-2027",
+          "casualRemaining": 10,
+          "earnedRemaining": 14,
+          "medicalRemaining": 8,
+          "onDutyRemaining": 10
+        },
+        {
+          "applicantId": "fac-ten-demo-sandbox-4",
+          "applicantType": "FACULTY",
+          "academicYear": "2026-2027",
+          "casualRemaining": 10,
+          "earnedRemaining": 14,
+          "medicalRemaining": 8,
+          "onDutyRemaining": 10
+        },
+        {
+          "applicantId": "stf-ten-demo-sandbox-1",
+          "applicantType": "STAFF",
+          "academicYear": "2026-2027",
+          "casualRemaining": 12,
+          "earnedRemaining": 15,
+          "medicalRemaining": 10,
+          "onDutyRemaining": 6
+        },
+        {
+          "applicantId": "stf-ten-demo-sandbox-2",
+          "applicantType": "STAFF",
+          "academicYear": "2026-2027",
+          "casualRemaining": 12,
+          "earnedRemaining": 15,
+          "medicalRemaining": 10,
+          "onDutyRemaining": 6
+        }
+      ],
+      "leaveRequests": [
+        {
+          "id": "lv-ten-demo-sandbox-1",
+          "institutionId": "ten-demo-sandbox",
+          "applicantId": "fac-ten-demo-sandbox-4",
+          "applicantType": "FACULTY",
+          "applicantName": "Ananya Deshmukh",
+          "employeeId": "FAC-2026-004",
+          "departmentId": "dept-ten-demo-sandbox-cs",
+          "leaveType": "ON_DUTY",
+          "startDate": "2026-12-14",
+          "endDate": "2026-12-15",
+          "totalDays": 2,
+          "reason": "Invited speaker at National EdTech & AI Engineering Summit (Syllabus coverage arranged).",
+          "attachmentName": "summit_invitation_2026.pdf",
+          "workflowStatus": "HOD_APPROVED",
+          "hodReviewedBy": "Prof. Arjun Menon",
+          "hodReviewedAt": "2026-12-11T14:17:38.018Z",
+          "createdAt": "2026-12-10",
+          "updatedAt": "2026-12-11T14:17:38.018Z"
+        },
+        {
+          "id": "lv-ten-demo-sandbox-2",
+          "institutionId": "ten-demo-sandbox",
+          "applicantId": "stf-ten-demo-sandbox-2",
+          "applicantType": "STAFF",
+          "applicantName": "Divya Thomas",
+          "employeeId": "STF-2026-102",
+          "departmentId": "dept-ten-demo-sandbox-media",
+          "leaveType": "CASUAL",
+          "startDate": "2026-12-17",
+          "endDate": "2026-12-17",
+          "totalDays": 1,
+          "reason": "Family personal obligation; handoff completed with Lab Coordinator.",
+          "workflowStatus": "SUBMITTED",
+          "createdAt": "2026-12-11T14:17:38.018Z",
+          "updatedAt": "2026-12-11T14:17:38.018Z"
+        }
+      ],
+      "notifications": [
+        {
+          "id": "fnot-ten-demo-sandbox-1",
+          "institutionId": "ten-demo-sandbox",
+          "recipientRole": "ALL",
+          "category": "ATTENDANCE_SESSION",
+          "title": "Live QR Attendance Session Open",
+          "message": "Prof. Arjun Menon opened QR attendance for CS401 · Distributed AI Systems (Period 2 (10:05 - 11:05)).",
+          "read": false,
+          "createdAt": "2026-12-11T14:17:38.018Z"
+        },
+        {
+          "id": "fnot-ten-demo-sandbox-2",
+          "institutionId": "ten-demo-sandbox",
+          "recipientRole": "HOD",
+          "category": "SHORTAGE_ALERT",
+          "title": "Attendance Shortage Warning (<75%)",
+          "message": "Karthik Rao (REG26CS103) dropped to 0% in CS401 due to 1 unverified absence.",
+          "read": false,
+          "createdAt": "2026-12-11T14:17:38.018Z"
+        },
+        {
+          "id": "fnot-ten-demo-sandbox-3",
+          "institutionId": "ten-demo-sandbox",
+          "recipientRole": "PRINCIPAL",
+          "category": "LEAVE_UPDATE",
+          "title": "Leave Request Awaiting Final Approval",
+          "message": "Ananya Deshmukh (ON_DUTY · 2 days) approved by HOD and pending Principal sign-off.",
+          "read": false,
+          "createdAt": "2026-12-11T14:17:38.018Z"
+        }
+      ],
+      "timeline": [
+        {
+          "id": "tl-ten-demo-sandbox-1",
+          "institutionId": "ten-demo-sandbox",
+          "departmentId": "dept-ten-demo-sandbox-cs",
+          "actorName": "Prof. Arjun Menon",
+          "actorRole": "HOD",
+          "eventType": "QR_SESSION_OPENED",
+          "summary": "Opened rotating QR attendance window (30s) for CS401 · Sem 4 Section A.",
+          "timestamp": "2026-12-11T14:17:38.018Z"
+        },
+        {
+          "id": "tl-ten-demo-sandbox-2",
+          "institutionId": "ten-demo-sandbox",
+          "departmentId": "dept-ten-demo-sandbox-cs",
+          "actorName": "Prof. Arjun Menon",
+          "actorRole": "HOD",
+          "eventType": "LEAVE_HOD_APPROVED",
+          "summary": "Endorsed 2-day On-Duty leave request for Ananya Deshmukh.",
+          "timestamp": "2026-12-10T16:40:00.000Z"
+        },
+        {
+          "id": "tl-ten-demo-sandbox-3",
+          "institutionId": "ten-demo-sandbox",
+          "departmentId": "dept-ten-demo-sandbox-media",
+          "actorName": "Dr. Meera Krishnan",
+          "actorRole": "INSTRUCTOR",
+          "eventType": "TIMETABLE_SYNCED",
+          "summary": "Confirmed weekly studio lab timetable for DM302 in Broadcast Studio 102.",
+          "timestamp": "2026-12-09T11:15:00.000Z"
+        }
+      ],
+      "usedTokenBindings": {}
+    }
+  }
+}

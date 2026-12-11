@@ -21,7 +21,21 @@
       "restrictedPermissions": false,
       "sampleDataSeeded": true,
       "createdAt": "2026-01-01T00:00:00.000Z",
-      "updatedAt": "2026-11-14T17:21:32.655Z"
+      "updatedAt": "2026-11-14T17:21:32.655Z",
+      "addon3dNavigation": true,
+      "addon3dModelingStatus": "ACTIVE",
+      "addonVirtualTourVideo": true,
+      "campusNavActivated": true,
+      "campusNavSummary": {
+        "campusName": "Swanaya Media & AI Heritage Campus",
+        "buildingCount": 3,
+        "floorCount": 6,
+        "hallCount": 3,
+        "qrPrefix": "SMA-NAV",
+        "hasCustomMap": true,
+        "has3dModel": true,
+        "hasWalkthroughVideo": true
+      }
     },
     {
       "id": "ten-st-thomas-tech",
@@ -46,7 +60,21 @@
       "restrictedPermissions": true,
       "sampleDataSeeded": true,
       "createdAt": "2026-11-14T17:21:32.655Z",
-      "updatedAt": "2026-11-14T17:21:32.655Z"
+      "updatedAt": "2026-11-14T17:21:32.655Z",
+      "addon3dNavigation": false,
+      "addon3dModelingStatus": "PREVIEW",
+      "addonVirtualTourVideo": false,
+      "campusNavActivated": true,
+      "campusNavSummary": {
+        "campusName": "St. Thomas Main Academic Complex",
+        "buildingCount": 2,
+        "floorCount": 4,
+        "hallCount": 2,
+        "qrPrefix": "STIMT-NAV",
+        "hasCustomMap": true,
+        "has3dModel": false,
+        "hasWalkthroughVideo": false
+      }
     }
   ],
   "trialRequests": [
@@ -102,5 +130,91 @@
       "status": "SENT",
       "sentAt": "2026-11-14T17:21:32.655Z"
     }
-  ]
+  ],
+  "sandboxCampusConfigs": {
+    "ten-early-college": {
+      "id": "ten-early-college",
+      "slug": "swannexa-early-college",
+      "institutionName": "SWANNEXA Early Access College (Sandbox)",
+      "institutionCode": "EA-COL-2026",
+      "institutionType": "COLLEGE",
+      "educationType": "COLLEGE",
+      "packageType": "COMPLETE",
+      "status": "EARLY_ACCESS_SANDBOX",
+      "officialEmail": "early-college@swanexa.edu",
+      "contactPerson": "Dr. Kavitha Nair (Principal Desk)",
+      "phone": "+91 8289900297",
+      "websiteDomain": "early-college.swanexa.ai",
+      "tagline": "Early Access College ERP · Isolated Preview Workspace",
+      "city": "Kochi, Kerala",
+      "adminUsername": "ea.college.admin",
+      "accessCode": "EA-COLLEGE-2026",
+      "subscriptionPlan": "CAMPUS_COMPLETE",
+      "maxStudentsLimit": 1200,
+      "restrictedPermissions": false,
+      "sampleDataSeeded": true,
+      "addon3dNavigation": true,
+      "addon3dModelingStatus": "ACTIVE",
+      "addonVirtualTourVideo": true,
+      "campusNavActivated": true,
+      "createdAt": "2026-02-01T00:00:00.000Z",
+      "updatedAt": "2026-12-11T08:45:19.867Z"
+    },
+    "ten-early-academy": {
+      "id": "ten-early-academy",
+      "slug": "swannexa-early-academy",
+      "institutionName": "SWANNEXA Early Access Academy (Sandbox)",
+      "institutionCode": "EA-ACA-2026",
+      "institutionType": "MEDIA_ACADEMY",
+      "educationType": "ACADEMY",
+      "packageType": "COMPLETE",
+      "status": "EARLY_ACCESS_SANDBOX",
+      "officialEmail": "early-academy@swanexa.edu",
+      "contactPerson": "Rohan Varma (Academy Director)",
+      "phone": "+91 8289900297",
+      "websiteDomain": "early-academy.swanexa.ai",
+      "tagline": "Early Access Academy ERP & LMS · Isolated Preview Workspace",
+      "city": "Thiruvananthapuram, Kerala",
+      "adminUsername": "ea.academy.admin",
+      "accessCode": "EA-ACADEMY-2026",
+      "subscriptionPlan": "CAMPUS_COMPLETE",
+      "maxStudentsLimit": 600,
+      "restrictedPermissions": false,
+      "sampleDataSeeded": true,
+      "addon3dNavigation": true,
+      "addon3dModelingStatus": "ACTIVE",
+      "addonVirtualTourVideo": true,
+      "campusNavActivated": true,
+      "createdAt": "2026-02-01T00:00:00.000Z",
+      "updatedAt": "2026-12-11T08:45:19.887Z"
+    },
+    "ten-demo-sandbox": {
+      "id": "ten-demo-sandbox",
+      "slug": "swanexa-demo-university",
+      "institutionName": "SWANNEXA Demo University (Synthetic Sandbox)",
+      "institutionCode": "DEMO-2026",
+      "institutionType": "UNIVERSITY",
+      "educationType": "COLLEGE",
+      "packageType": "COMPLETE",
+      "status": "TRIAL_ACTIVE",
+      "officialEmail": "demo@swanexa.edu",
+      "contactPerson": "Dr. Kavitha Nair (Demo Principal)",
+      "phone": "+91 94460 99000",
+      "websiteDomain": "demo.swanexa.ai",
+      "tagline": "Isolated Synthetic Product Demonstration Environment",
+      "city": "Bengaluru, Karnataka",
+      "adminUsername": "demo.admin",
+      "accessCode": "DEMO-2026",
+      "subscriptionPlan": "CAMPUS_COMPLETE",
+      "maxStudentsLimit": 500,
+      "restrictedPermissions": false,
+      "sampleDataSeeded": true,
+      "addon3dNavigation": true,
+      "addon3dModelingStatus": "ACTIVE",
+      "addonVirtualTourVideo": true,
+      "campusNavActivated": true,
+      "createdAt": "2026-01-15T00:00:00.000Z",
+      "updatedAt": "2026-12-11T08:45:19.910Z"
+    }
+  }
 }

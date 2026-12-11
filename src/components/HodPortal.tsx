@@ -354,6 +354,27 @@ export default function HodPortal({
             <>
               <button
                 type="button"
+                onClick={() => onNavigate('events-venues')}
+                className="px-4 py-2 bg-[#060b1d] hover:bg-slate-800 border border-amber-500/40 text-amber-200 rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap"
+              >
+                Dept Notices &amp; IV/LLL
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('course-syllabus-creator')}
+                className="px-4 py-2 bg-[#060b1d] hover:bg-slate-800 border border-blue-500/40 text-blue-200 rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap"
+              >
+                Courses &amp; Syllabi
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('bonafide-letters')}
+                className="px-4 py-2 bg-[#060b1d] hover:bg-slate-800 border border-emerald-500/40 text-emerald-200 rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap"
+              >
+                Letters &amp; Approvals
+              </button>
+              <button
+                type="button"
                 onClick={() => onNavigate('course-timetable')}
                 className="px-4 py-2 bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 text-white rounded-xl text-xs font-semibold cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
               >

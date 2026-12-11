@@ -189,6 +189,24 @@ export const COLLEGE_CORE_MODULES: ModuleSpec[] = [
     defaultRoles: ['PRINCIPAL', 'MD', 'ADMIN'],
     enabled: true,
   },
+  {
+    id: 'exam-navigation',
+    name: 'Exam Control & Campus Nav',
+    description: 'Exam seat allocation, multi-format PDF exports, 2D interactive wayfinding, QR navigation, and optional 3D/4D campus visualization.',
+    iconName: 'MapPin',
+    category: 'OPERATIONS',
+    defaultRoles: ['PRINCIPAL', 'EXAM_CONTROLLER', 'ADMIN', 'HOD', 'INSTRUCTOR', 'STUDENT'],
+    enabled: true,
+  },
+  {
+    id: 'facultyos',
+    name: 'FacultyOS & QR Attendance',
+    description: 'Multi-campus faculty & non-teaching staff directory, rotating QR attendance, conflict-free timetables, leaves & reports.',
+    iconName: 'QrCode',
+    category: 'OPERATIONS',
+    defaultRoles: ['SUPER_ADMIN', 'MD', 'PRINCIPAL', 'ADMIN', 'HOD', 'INSTRUCTOR', 'TUTOR', 'OFFICE_STAFF', 'STUDENT'],
+    enabled: true,
+  },
 ];
 
 export const ACADEMY_CORE_MODULES: ModuleSpec[] = [
@@ -336,7 +354,36 @@ export const ACADEMY_CORE_MODULES: ModuleSpec[] = [
     defaultRoles: ['MD', 'ADMIN', 'FINANCE'],
     enabled: true,
   },
+  {
+    id: 'exam-navigation',
+    name: 'Exam Control & Campus Nav',
+    description: 'Jury/exam room seat allocation, PDF exports, QR smart navigation, 2D floorplans, and optional 3D campus tours.',
+    iconName: 'MapPin',
+    category: 'OPERATIONS',
+    defaultRoles: ['MD', 'EXAM_CONTROLLER', 'ADMIN', 'TRAINER', 'STUDENT'],
+    enabled: true,
+  },
+  {
+    id: 'facultyos',
+    name: 'FacultyOS & QR Attendance',
+    description: 'Trainer & staff directory, rotating QR studio attendance, conflict-free schedules, multi-step leaves & reports.',
+    iconName: 'QrCode',
+    category: 'OPERATIONS',
+    defaultRoles: ['SUPER_ADMIN', 'MD', 'PRINCIPAL', 'ADMIN', 'HOD', 'TRAINER', 'OFFICE_STAFF', 'STUDENT'],
+    enabled: true,
+  },
 ];
+
+export interface CampusOnboardingSummary {
+  campusName?: string;
+  buildingCount?: number;
+  floorCount?: number;
+  hallCount?: number;
+  qrPrefix?: string;
+  hasCustomMap?: boolean;
+  has3dModel?: boolean;
+  hasWalkthroughVideo?: boolean;
+}
 
 export interface Tenant {
   id: string;
@@ -365,6 +412,11 @@ export interface Tenant {
   sampleDataSeeded: boolean;
   activatedModules?: string[];
   moduleConfig?: Record<string, { enabled: boolean; assignedDepartments?: string[]; minRole?: string }>;
+  addon3dNavigation?: boolean;
+  addon3dModelingStatus?: 'NONE' | 'PREVIEW' | 'ACTIVE';
+  addonVirtualTourVideo?: boolean;
+  campusNavActivated?: boolean;
+  campusNavSummary?: CampusOnboardingSummary;
   createdAt: string;
   updatedAt: string;
 }
@@ -444,4 +496,9 @@ export interface PublicTenantSummary {
   restrictedPermissions: boolean;
   maxStudentsLimit: number;
   activatedModules?: string[];
+  addon3dNavigation?: boolean;
+  addon3dModelingStatus?: 'NONE' | 'PREVIEW' | 'ACTIVE';
+  addonVirtualTourVideo?: boolean;
+  campusNavActivated?: boolean;
+  campusNavSummary?: CampusOnboardingSummary;
 }

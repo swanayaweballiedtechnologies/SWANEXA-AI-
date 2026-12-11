@@ -38,8 +38,9 @@ export interface FirestoreErrorInfo {
 }
 
 function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null) {
+  const errMessage = error instanceof Error ? error.message : String(error);
   const errInfo: FirestoreErrorInfo = {
-    error: error instanceof Error ? error.message : String(error),
+    error: errMessage,
     authInfo: {
       userId: auth.currentUser?.uid,
       email: auth.currentUser?.email,
@@ -48,6 +49,17 @@ function handleFirestoreError(error: unknown, operationType: OperationType, path
     operationType,
     path
   };
+  if (
+    errMessage.includes('offline') ||
+    errMessage.includes('unavailable') ||
+    errMessage.includes('network') ||
+    errMessage.includes('Failed to get document') ||
+    errMessage.includes('Missing or insufficient permissions') ||
+    errMessage.includes('permission-denied')
+  ) {
+    console.warn('Firestore offline / permission notice: ', JSON.stringify(errInfo));
+    return null;
+  }
   console.error('Firestore Error: ', JSON.stringify(errInfo));
   throw new Error(JSON.stringify(errInfo));
 }

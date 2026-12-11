@@ -290,6 +290,38 @@ export default function PrincipalDashboard({
             <>
               <button
                 type="button"
+                onClick={() => onNavigate('approval-center')}
+                className="px-3.5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1.5"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>Approval Centre</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('exam-seat-locator')}
+                className="px-3.5 py-2 bg-[#060b1d] border border-blue-500/40 text-blue-200 hover:bg-blue-950/40 rounded-xl text-xs font-semibold cursor-pointer flex items-center gap-1.5"
+              >
+                <ClipboardCheck className="w-3.5 h-3.5" />
+                <span>Seat Locator</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('events-venues')}
+                className="px-3.5 py-2 bg-[#060b1d] border border-violet-500/40 text-violet-200 hover:bg-violet-950/40 rounded-xl text-xs font-semibold cursor-pointer flex items-center gap-1.5"
+              >
+                <Megaphone className="w-3.5 h-3.5" />
+                <span>Events, IV &amp; LLL</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('system-optimisation')}
+                className="px-3.5 py-2 bg-[#060b1d] border border-emerald-500/40 text-emerald-200 hover:bg-emerald-950/40 rounded-xl text-xs font-semibold cursor-pointer flex items-center gap-1.5"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>System Optimisation</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => onNavigate('finance')}
                 className="px-3.5 py-2 bg-[#060b1d] border border-emerald-500/40 text-emerald-200 hover:bg-emerald-950/40 rounded-xl text-xs font-semibold cursor-pointer flex items-center gap-1.5"
               >

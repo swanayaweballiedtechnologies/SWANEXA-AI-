@@ -25,7 +25,95 @@ interface SaasStore {
   trialRequests: TrialRequest[];
   quoteEnquiries: QuoteEnquiry[];
   emailLogs: EmailLog[];
+  sandboxCampusConfigs?: Record<string, Partial<Tenant>>;
 }
+
+const SANDBOX_TENANT_FALLBACKS: Record<string, Tenant> = {
+  'ten-demo-sandbox': {
+    id: 'ten-demo-sandbox',
+    slug: 'swanexa-demo-university',
+    institutionName: 'SWANNEXA Demo University (Synthetic Sandbox)',
+    institutionCode: 'DEMO-2026',
+    institutionType: 'UNIVERSITY',
+    educationType: 'COLLEGE',
+    packageType: 'COMPLETE',
+    status: 'TRIAL_ACTIVE',
+    officialEmail: 'demo@swanexa.edu',
+    contactPerson: 'Dr. Kavitha Nair (Demo Principal)',
+    phone: '+91 94460 99000',
+    websiteDomain: 'demo.swanexa.ai',
+    tagline: 'Isolated Synthetic Product Demonstration Environment',
+    city: 'Bengaluru, Karnataka',
+    adminUsername: 'demo.admin',
+    accessCode: 'DEMO-2026',
+    subscriptionPlan: 'CAMPUS_COMPLETE',
+    maxStudentsLimit: 500,
+    restrictedPermissions: false,
+    sampleDataSeeded: true,
+    addon3dNavigation: true,
+    addon3dModelingStatus: 'ACTIVE',
+    addonVirtualTourVideo: true,
+    campusNavActivated: true,
+    createdAt: '2026-01-15T00:00:00.000Z',
+    updatedAt: new Date().toISOString(),
+  },
+  'ten-early-college': {
+    id: 'ten-early-college',
+    slug: 'swannexa-early-college',
+    institutionName: 'SWANNEXA Early Access College (Sandbox)',
+    institutionCode: 'EA-COL-2026',
+    institutionType: 'COLLEGE',
+    educationType: 'COLLEGE',
+    packageType: 'COMPLETE',
+    status: 'EARLY_ACCESS_SANDBOX',
+    officialEmail: 'early-college@swanexa.edu',
+    contactPerson: 'Dr. Kavitha Nair (Principal Desk)',
+    phone: '+91 8289900297',
+    websiteDomain: 'early-college.swanexa.ai',
+    tagline: 'Early Access College ERP · Isolated Preview Workspace',
+    city: 'Kochi, Kerala',
+    adminUsername: 'ea.college.admin',
+    accessCode: 'EA-COLLEGE-2026',
+    subscriptionPlan: 'CAMPUS_COMPLETE',
+    maxStudentsLimit: 1200,
+    restrictedPermissions: false,
+    sampleDataSeeded: true,
+    addon3dNavigation: true,
+    addon3dModelingStatus: 'ACTIVE',
+    addonVirtualTourVideo: true,
+    campusNavActivated: true,
+    createdAt: '2026-02-01T00:00:00.000Z',
+    updatedAt: new Date().toISOString(),
+  },
+  'ten-early-academy': {
+    id: 'ten-early-academy',
+    slug: 'swannexa-early-academy',
+    institutionName: 'SWANNEXA Early Access Academy (Sandbox)',
+    institutionCode: 'EA-ACA-2026',
+    institutionType: 'MEDIA_ACADEMY',
+    educationType: 'ACADEMY',
+    packageType: 'COMPLETE',
+    status: 'EARLY_ACCESS_SANDBOX',
+    officialEmail: 'early-academy@swanexa.edu',
+    contactPerson: 'Rohan Varma (Academy Director)',
+    phone: '+91 8289900297',
+    websiteDomain: 'early-academy.swanexa.ai',
+    tagline: 'Early Access Academy ERP & LMS · Isolated Preview Workspace',
+    city: 'Thiruvananthapuram, Kerala',
+    adminUsername: 'ea.academy.admin',
+    accessCode: 'EA-ACADEMY-2026',
+    subscriptionPlan: 'CAMPUS_COMPLETE',
+    maxStudentsLimit: 600,
+    restrictedPermissions: false,
+    sampleDataSeeded: true,
+    addon3dNavigation: true,
+    addon3dModelingStatus: 'ACTIVE',
+    addonVirtualTourVideo: true,
+    campusNavActivated: true,
+    createdAt: '2026-02-01T00:00:00.000Z',
+    updatedAt: new Date().toISOString(),
+  },
+};
 
 const DATA_DIR = path.resolve(process.cwd(), '.swanexa-data');
 const STORE_PATH = path.join(DATA_DIR, 'saas_store.json');
@@ -68,6 +156,20 @@ function buildInitialStore(): SaasStore {
         maxStudentsLimit: 5000,
         restrictedPermissions: false,
         sampleDataSeeded: true,
+        addon3dNavigation: true,
+        addon3dModelingStatus: 'ACTIVE',
+        addonVirtualTourVideo: true,
+        campusNavActivated: true,
+        campusNavSummary: {
+          campusName: 'Swanaya Media & AI Heritage Campus',
+          buildingCount: 3,
+          floorCount: 6,
+          hallCount: 3,
+          qrPrefix: 'SMA-NAV',
+          hasCustomMap: true,
+          has3dModel: true,
+          hasWalkthroughVideo: true,
+        },
         createdAt: '2026-01-01T00:00:00.000Z',
         updatedAt: now,
       },
@@ -93,6 +195,20 @@ function buildInitialStore(): SaasStore {
         maxStudentsLimit: 50,
         restrictedPermissions: true,
         sampleDataSeeded: true,
+        addon3dNavigation: false,
+        addon3dModelingStatus: 'PREVIEW',
+        addonVirtualTourVideo: false,
+        campusNavActivated: true,
+        campusNavSummary: {
+          campusName: 'St. Thomas Main Academic Complex',
+          buildingCount: 2,
+          floorCount: 4,
+          hallCount: 2,
+          qrPrefix: 'STIMT-NAV',
+          hasCustomMap: true,
+          has3dModel: false,
+          hasWalkthroughVideo: false,
+        },
         createdAt: now,
         updatedAt: now,
       },
@@ -161,11 +277,31 @@ function readStore(): SaasStore {
     }
     const raw = fs.readFileSync(STORE_PATH, 'utf8');
     const parsed = JSON.parse(raw);
+    const seedTenants = buildInitialStore().tenants;
+    const rawTenants: Tenant[] = Array.isArray(parsed.tenants) ? parsed.tenants : [];
+    const hydratedTenants = rawTenants.map((t) => {
+      const seedMatch = seedTenants.find((s) => s.id === t.id);
+      if (seedMatch && t.campusNavActivated === undefined) {
+        return {
+          ...t,
+          addon3dNavigation: seedMatch.addon3dNavigation,
+          addon3dModelingStatus: seedMatch.addon3dModelingStatus,
+          addonVirtualTourVideo: seedMatch.addonVirtualTourVideo,
+          campusNavActivated: seedMatch.campusNavActivated,
+          campusNavSummary: t.campusNavSummary || seedMatch.campusNavSummary,
+        };
+      }
+      return t;
+    });
     return {
-      tenants: Array.isArray(parsed.tenants) ? parsed.tenants : [],
+      tenants: hydratedTenants,
       trialRequests: Array.isArray(parsed.trialRequests) ? parsed.trialRequests : [],
       quoteEnquiries: Array.isArray(parsed.quoteEnquiries) ? parsed.quoteEnquiries : [],
       emailLogs: Array.isArray(parsed.emailLogs) ? parsed.emailLogs : [],
+      sandboxCampusConfigs:
+        parsed.sandboxCampusConfigs && typeof parsed.sandboxCampusConfigs === 'object'
+          ? parsed.sandboxCampusConfigs
+          : {},
     };
   } catch (err) {
     console.warn('[SaaS Store] Falling back to in-memory seed:', err);
@@ -252,6 +388,11 @@ export function getPublicTenants(): PublicTenantSummary[] {
       restrictedPermissions: t.restrictedPermissions,
       maxStudentsLimit: t.maxStudentsLimit,
       activatedModules: t.activatedModules,
+      addon3dNavigation: Boolean(t.addon3dNavigation),
+      addon3dModelingStatus: t.addon3dModelingStatus || (t.addon3dNavigation ? 'ACTIVE' : 'PREVIEW'),
+      addonVirtualTourVideo: Boolean(t.addonVirtualTourVideo),
+      campusNavActivated: t.campusNavActivated ?? true,
+      campusNavSummary: t.campusNavSummary,
     }));
 }
 
@@ -550,6 +691,10 @@ export async function registerInstitutionOnboarding(
     adminPassword?: string;
     activatedModules?: string[];
     moduleConfig?: Record<string, { enabled: boolean; assignedDepartments?: string[]; minRole?: string }>;
+    addon3dNavigation?: boolean;
+    addonVirtualTourVideo?: boolean;
+    campusNavActivated?: boolean;
+    campusNavSummary?: Tenant['campusNavSummary'];
   }
 ) {
   const store = readStore();
@@ -616,6 +761,20 @@ export async function registerInstitutionOnboarding(
     sampleDataSeeded: true,
     activatedModules,
     moduleConfig: payload.moduleConfig || defaultModuleConfig,
+    addon3dNavigation: Boolean(payload.addon3dNavigation),
+    addon3dModelingStatus: payload.addon3dNavigation ? 'ACTIVE' : 'PREVIEW',
+    addonVirtualTourVideo: Boolean(payload.addonVirtualTourVideo),
+    campusNavActivated: payload.campusNavActivated ?? true,
+    campusNavSummary: payload.campusNavSummary || {
+      campusName: `${payload.institutionName.trim()} Campus`,
+      buildingCount: 1,
+      floorCount: 2,
+      hallCount: 2,
+      qrPrefix: `${codePrefix}-NAV`,
+      hasCustomMap: false,
+      has3dModel: Boolean(payload.addon3dNavigation),
+      hasWalkthroughVideo: Boolean(payload.addonVirtualTourVideo),
+    },
     createdAt: now,
     updatedAt: now,
   };
@@ -654,13 +813,87 @@ export async function updateTenantModules(
 ) {
   const store = readStore();
   const idx = store.tenants.findIndex((t) => t.id === tenantId);
-  if (idx === -1) throw new Error('Institution tenant not found.');
+  if (idx === -1) {
+    const sandboxBase = SANDBOX_TENANT_FALLBACKS[tenantId];
+    if (sandboxBase) {
+      const updatedSandbox: Tenant = {
+        ...sandboxBase,
+        ...(store.sandboxCampusConfigs?.[tenantId] || {}),
+        activatedModules: Array.isArray(activatedModules) ? activatedModules : sandboxBase.activatedModules,
+        moduleConfig: moduleConfig || sandboxBase.moduleConfig,
+        updatedAt: new Date().toISOString(),
+      };
+      store.sandboxCampusConfigs = { ...(store.sandboxCampusConfigs || {}), [tenantId]: updatedSandbox };
+      writeStore(store);
+      return updatedSandbox;
+    }
+    throw new Error('Institution tenant not found.');
+  }
 
   const current = store.tenants[idx];
   const updated: Tenant = {
     ...current,
     activatedModules: Array.isArray(activatedModules) ? activatedModules : current.activatedModules,
     moduleConfig: moduleConfig || current.moduleConfig,
+    updatedAt: new Date().toISOString(),
+  };
+
+  store.tenants[idx] = updated;
+  writeStore(store);
+  return updated;
+}
+
+export async function updateTenantCampusConfig(
+  tenantId: string,
+  updates: {
+    addon3dNavigation?: boolean;
+    addon3dModelingStatus?: Tenant['addon3dModelingStatus'];
+    addonVirtualTourVideo?: boolean;
+    campusNavActivated?: boolean;
+    campusNavSummary?: Tenant['campusNavSummary'];
+  }
+) {
+  const store = readStore();
+  const idx = store.tenants.findIndex(
+    (t) => t.id === tenantId || t.slug === tenantId || t.institutionCode === tenantId
+  );
+
+  if (idx === -1) {
+    const sandboxBase = SANDBOX_TENANT_FALLBACKS[tenantId];
+    if (sandboxBase) {
+      const prevSandbox = { ...sandboxBase, ...(store.sandboxCampusConfigs?.[tenantId] || {}) };
+      const next3d = updates.addon3dNavigation ?? prevSandbox.addon3dNavigation ?? true;
+      const updatedSandbox: Tenant = {
+        ...prevSandbox,
+        addon3dNavigation: next3d,
+        addon3dModelingStatus:
+          updates.addon3dModelingStatus || (next3d ? 'ACTIVE' : 'PREVIEW'),
+        addonVirtualTourVideo: updates.addonVirtualTourVideo ?? prevSandbox.addonVirtualTourVideo ?? false,
+        campusNavActivated: updates.campusNavActivated ?? prevSandbox.campusNavActivated ?? true,
+        campusNavSummary: updates.campusNavSummary
+          ? { ...(prevSandbox.campusNavSummary || {}), ...updates.campusNavSummary }
+          : prevSandbox.campusNavSummary,
+        updatedAt: new Date().toISOString(),
+      };
+      store.sandboxCampusConfigs = { ...(store.sandboxCampusConfigs || {}), [tenantId]: updatedSandbox };
+      writeStore(store);
+      return updatedSandbox;
+    }
+    throw new Error('Institution tenant not found.');
+  }
+
+  const current = store.tenants[idx];
+  const next3d = updates.addon3dNavigation ?? current.addon3dNavigation ?? false;
+  const updated: Tenant = {
+    ...current,
+    addon3dNavigation: next3d,
+    addon3dModelingStatus:
+      updates.addon3dModelingStatus || (next3d ? 'ACTIVE' : 'PREVIEW'),
+    addonVirtualTourVideo: updates.addonVirtualTourVideo ?? current.addonVirtualTourVideo ?? false,
+    campusNavActivated: updates.campusNavActivated ?? current.campusNavActivated ?? true,
+    campusNavSummary: updates.campusNavSummary
+      ? { ...(current.campusNavSummary || {}), ...updates.campusNavSummary }
+      : current.campusNavSummary,
     updatedAt: new Date().toISOString(),
   };
 
@@ -835,7 +1068,7 @@ export function authenticateTenantCode(params: {
   institutionCode?: string;
 }) {
   const store = readStore();
-  const found = store.tenants.find(
+  let found = store.tenants.find(
     (t) =>
       (params.tenantId && t.id === params.tenantId) ||
       (params.institutionCode &&
@@ -843,6 +1076,13 @@ export function authenticateTenantCode(params: {
       (params.institutionCode &&
         t.slug.toLowerCase() === params.institutionCode.trim().toLowerCase())
   );
+
+  if (!found && params.tenantId && SANDBOX_TENANT_FALLBACKS[params.tenantId]) {
+    found = {
+      ...SANDBOX_TENANT_FALLBACKS[params.tenantId],
+      ...(store.sandboxCampusConfigs?.[params.tenantId] || {}),
+    } as Tenant;
+  }
 
   if (!found) {
     return { ok: false as const, error: 'Institution not found. Check your Institution Code or start a Free Trial.' };

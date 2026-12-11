@@ -1,0 +1,880 @@
+# **SWANEXA AI — Final Product Blueprint**
+
+## **Multi-Institution Fees, Academy LMS, Attendance & Examination Centre Management**
+
+Product specification finalized
+
+Multi-tenant SaaS
+
+Full-stack ERP + LMS
+
+**Product owner:** Swanaya Media Enterprises\
+**Product:** SWANEXA AI\
+**Architecture:** Multi-institution, role-based, modular SaaS\
+**Primary users:** Colleges, universities, arts academies, professional academies, training centres and examination centres.
+
+The system will combine financial management, academic administration, learning management, attendance, physical centre management and examination operations in one platform.
+
+The Arts Academy LMS will be a dedicated academic module, not just another fee category. It will have its own courses, batches, tutors, attendance, learning materials, student progress and fee collection.
+
+The Examination Centre will also receive a dedicated login and operational dashboard, separate from the college administration login.
+
+# **1. Final platform architecture**
+
+# **SWANEXA AI**
+
+Unified Institutional Management Platform
+
+**SUPER ADMIN CONTROL**
+
+SaaS owner • Tenants • Billing • Security • System configuration
+
+**College ERP**
+
+Principal, HOD, faculty, students, examinations
+
+**Arts Academy LMS**
+
+Courses, tutors, batches, attendance, learning
+
+**Fees & Finance**
+
+Online, offline, instalments, receipts, accounts
+
+**Examination Centres**
+
+Centre login, seating, attendance, venue operations
+
+**Centre & Location Management**
+
+Campuses, branches, classrooms, maps and capacity
+
+**Reports & Analytics**
+
+Financial, academic and operational reporting
+
+## **2. User roles and dedicated logins**
+
+Each role must have an independent dashboard, permission scope and login routing.
+
+| Role                 | Dedicated access                  |
+| -------------------- | --------------------------------- |
+| Super Admin          | Complete SaaS management          |
+| Institution Admin    | Institution-level ERP             |
+| Principal / Director | Academic and financial oversight  |
+| Accounts Manager     | Fees and finance                  |
+| HOD                  | Department operations             |
+| Faculty / Tutor      | Courses, attendance and learning  |
+| Student              | Fees, LMS, attendance and results |
+| Parent               | Linked student records            |
+| Centre Manager       | Examination centre operations     |
+| Centre Supervisor    | Assigned examinations and rooms   |
+| Invigilator          | Assigned room and attendance      |
+| Finance Auditor      | Read-only financial audits        |
+
+**Important:** An examination centre must be treated as a separately authorized operational entity. A centre manager must not automatically access another institution's financial or student administration records.
+
+# **3. Fees Collection System**
+
+[Campus 24x7 | School & College ERP Software for India](https://images.openai.com/static-rsc-4/Eln8VCrkyo_-gOiwTf2-aNamA2MGiFiKloqROWlDPXDwY5XsIVMoEXwZaxXT8nESw4t5Ptxvdm89yjvbbbblC45nHvMWLc_ySp7Vj8suXyMy1KU_D6gyVaVsfMeyt15OQ7KgdpCOnSst5qNmMZbLNr1d97XHzeYfljMOjivvtGY?purpose=inline)
+
+[campus24x7.in](https://campus24x7.in/?utm_source=chatgpt.com)
+
+### **A. Fee structure creator**
+
+Support three billing models:
+
+| Billing model | Example                                |
+| ------------- | -------------------------------------- |
+| Monthly       | Monthly academy tuition                |
+| Semester      | College semester fees                  |
+| Annual        | Annual registration and programme fees |
+
+Additional configurations:
+
+- Admission and registration fees.
+- Course-specific tuition fees.
+- Examination fees.
+- Laboratory and library fees.
+- Hostel and transport fees.
+- Arts and practical workshop fees.
+- Certification fees.
+- Additional service charges.
+
+### **B. Fee assignment engine**
+
+Admin can assign fees using:
+
+- Institution.
+- Academic year.
+- Department.
+- Course.
+- Programme.
+- Semester.
+- Batch.
+- Individual student.
+- Admission category.
+
+The system must support both fixed fees and customised student fee structures.
+
+### **C. Student payment experience**
+
+[How to Assign Fees during Student Enrolment       |    Aorasoft HelpDesk](https://images.openai.com/static-rsc-4/LEd4imoro48czC4n7UQ9X7lJ7yCD6ptH4S2U4l4Xvw52wXPoGZgMPbLfLNvzQG4P_w05J2KpZBE-axTmggtXr2QJyISrkb8DkRHZgCcK9xp1y1OBGcghJGAvQhWqwduHO3pN_uEcPJYnbvVeTF_2cB5sQvmz9w-4wJ0vqoXtD-M?purpose=inline)
+
+[ticket.aorasoft.com](https://ticket.aorasoft.com/infixedu/student/fees/fees-module-d/how-to-assign-fees-during-student-enrolment?utm_source=chatgpt.com)
+
+Student dashboard:
+
+1. Total payable.
+2. Amount already paid.
+3. Remaining balance.
+4. Next due date.
+5. Instalment schedule.
+6. Payment history.
+7. Download receipt.
+8. Download fee statement.
+9. Apply for fee concession.
+10. Submit offline payment details.
+
+### **D. Online and offline collection**
+
+**Online**
+
+- UPI.
+- QR payments.
+- Debit and credit cards.
+- Net banking.
+- Razorpay / Cashfree integration.
+- Gateway webhook confirmation.
+
+**Offline**
+
+- Cash collection.
+- Bank transfer.
+- Cheque.
+- Institution-authorised manual entry.
+- Transaction reference verification.
+- Receipt generation.
+
+Offline transactions must include collector identity, transaction date, payment method, verification status and audit history.
+
+### **E. Fee automation**
+
+- Automated payment reminders.
+- Due-date notifications.
+- Overdue identification.
+- Instalment tracking.
+- Partial payment support.
+- Refund approval workflow.
+- Fee clearance verification.
+- Duplicate transaction protection.
+- Payment reconciliation.
+
+# **4. Arts Academy LMS — Dedicated Module**
+
+New integrated module
+
+[Student and Faculty Management Dashboard by AADITH ABHIMANYU S on Dribbble](https://images.openai.com/static-rsc-4/e9phkI8DgongRNm16DGPxCI0k6JfpY_MhsfIkL9WLK8EhDOQceMH-h-awkw7yy_0m4URw2rPxuXSxC05k_EC9HmXVgbwlDQgeSp9Y-UAp3fkXFGcFc7w1xudYcabx39qFMTnaLhB6Y8Sp7tHnfrvuAjiRUHN2mqya2RDRwbaGOc?purpose=inline)
+
+[Schoolism |Transforming Art Education with Secure Digital Innovation](https://images.openai.com/static-rsc-4/twJps-ckaigRL2Ain2JcVLQCop7VYcUC2ezE2v3iI5p0d7j_GouqRc0GjBdNfU2rT9jMt0LYJ_YiXsiyB8wRV9_3b_DRJ2mRTeq2zJMJXcDpRdbOv-_j0qE8-mXp7vDKQWeJjxvN57VKLxhFMH75cwIy9VbXJDQbV9u7vFc9lbY?purpose=inline)
+
+[Student and Faculty Management Dashboard by AADITH ABHIMANYU S on Dribbble](https://images.openai.com/static-rsc-4/UMUd3HSvltEstftpK47MEwg5qTr-BQF7G9p4n5aEJR9EhuiUnBu_UC9UhTxwIYn0thFOUl3K9suGHsy1FhIam_Ckd8T_PLMijJgzdRhyifToI0AklqsKS-hp4-bry8QMRnihSjClqhzjL7N2-nMB-dBrVmvn-DauwzYbRj5_5-c?purpose=inline)
+
+15
+
+The Arts Academy LMS should support creative education institutions, including music, dance, drawing, painting, theatre, photography and other practical arts programmes.
+
+### **A. Academy administration**
+
+- Academy profile and branding.
+- Branch and centre management.
+- Course creation.
+- Programme and batch creation.
+- Tutor assignment.
+- Student admission.
+- Academic calendar.
+- Timetable management.
+- Class scheduling.
+- Course fee configuration.
+
+### **B. Course and learning management**
+
+| Feature               | Function                             |
+| --------------------- | ------------------------------------ |
+| Course Creator        | Create arts programmes               |
+| Module Creator        | Divide courses into learning modules |
+| Video Lessons         | Upload and organise learning videos  |
+| Study Materials       | PDF, images and documents            |
+| Practical Assignments | Submit creative work                 |
+| Project Evaluation    | Tutor assessment                     |
+| Examination           | Online or offline assessments        |
+| Certification         | Course completion certificates       |
+| Progress Tracker      | Module-wise completion               |
+
+### **C. Attendance management**
+
+- QR-based attendance.
+- Tutor-marked attendance.
+- Student attendance history.
+- Batch-wise attendance.
+- Monthly attendance report.
+- Leave application and approval.
+- Late arrival tracking.
+- Class-wise attendance.
+- Attendance correction requests.
+
+**QR security:** Use time-limited, class-specific QR tokens, server-side validation and duplicate-scan prevention. A student must not be able to mark attendance for an unassigned class.
+
+### **D. Arts Academy dashboards**
+
+**Academy Director**
+
+- Student enrolment overview.
+- Fee collection overview.
+- Course performance.
+- Tutor performance.
+- Branch analytics.
+
+**Tutor**
+
+- Assigned batches.
+- Daily timetable.
+- Attendance register.
+- Learning material upload.
+- Assignment evaluation.
+
+**Student**
+
+- Enrolled courses.
+- Video lessons.
+- Attendance percentage.
+- Assignment submissions.
+- Fee balance.
+- Examination results.
+- Certificates.
+
+# **5. Centre & Location Management**
+
+This module manages the physical infrastructure of every institution and academy.
+
+[校园导航系统解决方案：智慧校园精准指引，提升校园服务质量-阿里云开发者社区](https://images.openai.com/static-rsc-4/pZ5iFcQpFxLDcgp8UbjDmDxrlMvd_WWODG4IFX1WWANX4_aGYTj5II9K0tmtFZxA5mTHo1DWDNdQEFO3z3YJ_WUEeIUJXG4vHHZbzTWPHsVfRONqvqAjw0Jysyzwji62mdwLERNjwmriIGSoucZd1kVUSc5Ex3G1kO077ZRwNfU?purpose=inline)
+
+[Frontiers | Showcasing a digital twin for higher educational buildings: developing the concept toward human centricity](https://images.openai.com/static-rsc-4/iMJ1PAJsboUhSH0zZqP8gCU0SGwSqtAXNEAcUrhCU3bBpGKBBIerSooYHy3YXlA4TCddw-fNpQls2lVp21vA2LFssHho7M03SuYKH2xGsWj43PE8Dms6UY8k9z1jMdLggjA3MuNN6d5kUzNu1zIWiHzASY5Je8iIy-NseXjkV0U?purpose=inline)
+
+[Best Concept3D alternatives for campus mapping | Mappedin](https://images.openai.com/static-rsc-4/HpQWdrfKIerG_4O3GbsMrcqMXl9UjsenU5I0-LwkOVFotgBdIqcz7jdw73kuXdW9KXyhl3FjyVdrk7iD2Ws2u0JWq_QJFZTGzpRP2Jn90cWbFalSjEnN9uBfodd3FdGZRCOOdO1ipRkvSX7m-O9RLi9y5XhHfZYaSMrmZXZ_eS8?purpose=inline)
+
+14
+
+### **Centre hierarchy**
+
+```
+Institution
+ ├── Main Campus
+ │    ├── Academic Block
+ │    │    ├── Floor 1
+ │    │    │    ├── Classroom 101
+ │    │    │    └── Classroom 102
+ │    │    └── Floor 2
+ │    ├── Examination Block
+ │    └── Arts Studio
+ ├── Branch Campus
+ └── External Examination Centre
+```
+
+### **Location management features**
+
+- Add multiple campuses and branches.
+- Register examination centres.
+- Add buildings, floors and rooms.
+- Define classroom capacity.
+- Add classroom photographs and videos.
+- Upload campus maps and floor plans.
+- Add GPS coordinates.
+- Create QR-coded location markers.
+- Assign rooms to courses and examinations.
+- Display accessible navigation instructions.
+- Track room availability and utilisation.
+
+### **3D campus navigation**
+
+Include a campus navigation interface with:
+
+- Interactive 2D campus map.
+- Optional 3D building models.
+- Floor-wise navigation.
+- Classroom and examination hall locator.
+- QR scanning at building entrances.
+- Directions to examination rooms.
+- Admin-uploaded campus walkthrough videos.
+
+A 3D campus model can be added through a separate viewer, using Three.js or another suitable rendering engine. It should not be a dependency for basic room navigation.
+
+# **6. Dedicated Examination Centre Portal**
+
+Separate login and dashboard
+
+[Exam Room Allocations — Centers, Rooms, Seat Plan · Inkwelly](https://images.openai.com/static-rsc-4/WLO0O9rjdOdmbLOqWKH4CaRPq488E6Py99huWYyYLSeXZzKPRUVpVh-fdBXMTyvdCTA5dM_LrsU5XnXpUHnkzL2IU0JA_ncfhhkTkUaAOcctSQiYIhHW9Bcf5kojzkkGOBPxSplIA7kAHZ3hs_hCVizvLmL4u2M9YGYjQcHrjKc?purpose=inline)
+
+[inkwelly.com](https://inkwelly.com/en/features/exam-room-allocations?utm_source=chatgpt.com)
+
+This is an independent portal for examination centres operating examinations on behalf of colleges, universities and other authorised institutions.
+
+### **A. Examination centre login**
+
+Dedicated route:
+
+`/exam-centre/login`
+
+After authentication:
+
+`/exam-centre/dashboard`
+
+Centre login credentials and permissions are managed by Super Admin or authorised institution administrators.
+
+### **B. Centre dashboard**
+
+**Examination Centre**
+
+Dashboard concept
+
+Assigned Exams
+
+# **08**
+
+Registered Students
+
+# **420**
+
+Available Rooms
+
+# **12**
+
+Seat Allocations
+
+# **385**
+
+**Centre operations**
+
+- Examination schedule
+- Student verification
+- Room and hall allocation
+- Seat allocation
+- Invigilator assignment
+- QR attendance
+- Incident and discrepancy reporting
+- Examination completion report
+
+All figures above are illustrative UI data.
+
+### **C. Examination seat allocation**
+
+The centre manager can:
+
+1. Receive examination schedules.
+2. Import eligible student lists.
+3. Define halls and room capacities.
+4. Generate seat allocation automatically.
+5. Manually modify authorised allocations.
+6. Prevent duplicate seat assignments.
+7. Allocate students by examination, subject and session.
+8. Generate room-wise student lists.
+9. Generate hall tickets and seating charts.
+10. Export allocation PDFs.
+
+### **D. QR-based examination attendance**
+
+Each examination session should have a unique QR verification process.
+
+- Scan student hall-ticket QR.
+- Verify student registration.
+- Verify assigned centre.
+- Verify assigned room and seat.
+- Record attendance.
+- Prevent duplicate attendance.
+- Flag invalid or unassigned candidates.
+- Generate examination attendance sheets.
+
+### **E. Centre Manager permissions**
+
+| Function             | Centre Manager       |
+| -------------------- | -------------------- |
+| Centre profile       | Edit                 |
+| Room management      | Edit                 |
+| Examination schedule | View                 |
+| Seat allocation      | Manage               |
+| Student list         | Assigned exams only  |
+| Attendance           | Manage               |
+| Invigilators         | Assign               |
+| Financial records    | No access by default |
+| Final results        | Restricted           |
+| Reports              | Centre-specific      |
+
+### **F. Examination control integration**
+
+The existing college Examination Control module should connect with the centre portal.
+
+**College Examination Control**
+
+Creates examination and authorises centre assignment
+
+Secure assignment and data exchange
+
+**Examination Centre Portal**
+
+Room configuration, seating and candidate verification
+
+**Examination Reports**
+
+Attendance, seat charts, discrepancies and completion status
+
+# **7. Database architecture**
+
+**Recommended stack**
+
+| Layer          | Technology                        |
+| -------------- | --------------------------------- |
+| Frontend       | React + TypeScript                |
+| UI             | Tailwind CSS                      |
+| Backend        | Node.js + Express                 |
+| Database       | PostgreSQL                        |
+| Authentication | SSO + RBAC                        |
+| File storage   | S3-compatible object storage      |
+| Payments       | Razorpay / Cashfree               |
+| PDF generation | Server-side PDF service           |
+| Notifications  | Email + WhatsApp integration      |
+| Hosting        | Netlify + Railway or equivalent   |
+| Campus maps    | MapLibre / compatible map service |
+| 3D navigation  | Three.js                          |
+
+### **Database design**
+
+Use a shared multi-tenant PostgreSQL database with strict institution-level data isolation. Each institution's operational records should carry a `tenant_id`.
+
+**A. Identity and institution tables**
+
+| Table          | Purpose                       |
+| -------------- | ----------------------------- |
+| tenants        | Registered institutions       |
+| campuses       | Main and branch campuses      |
+| departments    | Academic departments          |
+| users          | Central user accounts         |
+| roles          | Permission roles              |
+| permissions    | Fine-grained access           |
+| user_roles     | Role assignment               |
+| memberships    | User-institution relationship |
+| academic_years | Academic calendar             |
+
+**B. Fee collection tables**
+
+| Table                       | Purpose                                |
+| --------------------------- | -------------------------------------- |
+| fee_categories              | Tuition, admission, exam etc.          |
+| fee_structures              | Course and programme fee plans         |
+| fee_components              | Individual fee items                   |
+| student_fee_accounts        | Student fee account                    |
+| fee_invoices                | Payment demands                        |
+| invoice_items               | Invoice breakdown                      |
+| payment_schedules           | Monthly, semester and annual due dates |
+| payments                    | Payment transactions                   |
+| payment_allocations         | Payments allocated to invoices         |
+| payment_gateway_events      | Verified gateway events                |
+| offline_payment_submissions | Offline proof submissions              |
+| receipts                    | Receipt generation                     |
+| refunds                     | Refund requests and processing         |
+| scholarships                | Scholarship definitions                |
+| student_concessions         | Student concessions                    |
+| audit_logs                  | Financial audit history                |
+
+**C. Arts Academy LMS tables**
+
+| Table              | Purpose                |
+| ------------------ | ---------------------- |
+| academy_profiles   | Academy configuration  |
+| courses            | Arts programmes        |
+| course_modules     | Learning modules       |
+| lessons            | Video and text lessons |
+| batches            | Student batches        |
+| batch_enrolments   | Student registrations  |
+| tutor_assignments  | Tutor allocation       |
+| class_sessions     | Class timetable        |
+| attendance_records | Attendance history     |
+| assignments        | Practical assignments  |
+| submissions        | Student submissions    |
+| assessments        | Evaluation records     |
+| learning_resources | Course materials       |
+| certificates       | Course certificates    |
+
+**D. Centre and examination tables**
+
+| Table                   | Purpose                          |
+| ----------------------- | -------------------------------- |
+| centres                 | Examination and training centres |
+| buildings               | Building records                 |
+| floors                  | Floor records                    |
+| rooms                   | Classroom and hall records       |
+| room_assets             | Maps, images and videos          |
+| room_capacity           | Seating capacity                 |
+| examinations            | Examination schedules            |
+| exam_sessions           | Date and session configuration   |
+| exam_centre_assignments | Centre authorisation             |
+| exam_candidates         | Eligible student registrations   |
+| seating_plans           | Seat allocation plans            |
+| seat_assignments        | Candidate-to-seat mapping        |
+| invigilator_assignments | Invigilator allocation           |
+| exam_attendance         | QR-based examination attendance  |
+| exam_reports            | Centre reports                   |
+
+### **Example PostgreSQL schema**
+
+The following is the foundation, not the complete migration script.
+
+```
+
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+CREATE TABLE tenants (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL,
+  tenant_code TEXT UNIQUE NOT NULL,
+  institution_type TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'active',
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE campuses (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  name TEXT NOT NULL,
+  address TEXT,
+  latitude NUMERIC(10,7),
+  longitude NUMERIC(10,7),
+  status TEXT DEFAULT 'active',
+  UNIQUE (tenant_id, id)
+);
+
+CREATE TABLE fee_structures (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  name TEXT NOT NULL,
+  billing_cycle TEXT NOT NULL
+    CHECK (billing_cycle IN ('monthly','semester','annual')),
+  academic_year_id UUID,
+  amount NUMERIC(12,2) NOT NULL CHECK (amount >= 0),
+  currency CHAR(3) NOT NULL DEFAULT 'INR',
+  status TEXT DEFAULT 'active'
+);
+
+CREATE TABLE student_fee_accounts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  student_id UUID NOT NULL,
+  fee_structure_id UUID NOT NULL REFERENCES fee_structures(id),
+  total_amount NUMERIC(12,2) NOT NULL,
+  amount_paid NUMERIC(12,2) DEFAULT 0,
+  balance_amount NUMERIC(12,2) NOT NULL,
+  status TEXT DEFAULT 'pending',
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE payments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  student_fee_account_id UUID NOT NULL
+    REFERENCES student_fee_accounts(id),
+  amount NUMERIC(12,2) NOT NULL CHECK (amount > 0),
+  method TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  gateway_reference TEXT,
+  verified_by UUID,
+  paid_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE centres (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  name TEXT NOT NULL,
+  centre_code TEXT NOT NULL,
+  centre_type TEXT NOT NULL,
+  campus_id UUID REFERENCES campuses(id),
+  status TEXT DEFAULT 'active',
+  UNIQUE (tenant_id, centre_code)
+);
+
+CREATE TABLE rooms (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  centre_id UUID NOT NULL REFERENCES centres(id),
+  room_name TEXT NOT NULL,
+  capacity INTEGER NOT NULL CHECK (capacity > 0),
+  floor_number INTEGER,
+  UNIQUE (tenant_id, id)
+);
+
+CREATE TABLE seat_assignments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  exam_session_id UUID NOT NULL,
+  candidate_id UUID NOT NULL,
+  room_id UUID NOT NULL REFERENCES rooms(id),
+  seat_number TEXT NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE (tenant_id, exam_session_id, candidate_id),
+  UNIQUE (tenant_id, exam_session_id, room_id, seat_number)
+);
+
+```
+
+**Mandatory database controls**
+
+- Row-level security (RLS) and tenant-aware authorization.
+- Composite tenant foreign keys for cross-tenant integrity.
+- Unique payment gateway references.
+- Transactional payment allocation.
+- Immutable financial audit events.
+- Encrypted secrets and sensitive fields.
+- Backup and recovery procedures.
+- Idempotent webhook processing.
+
+Do not store raw card details or payment credentials. Keep payment gateway tokens and secrets in secure server-side configuration.
+
+# **8. API architecture**
+
+Base API:
+
+`/api/v1`
+
+### **Authentication and SaaS**
+
+| Endpoint               | Method   | Purpose                |
+| ---------------------- | -------- | ---------------------- |
+| `/auth/login`          | POST     | Login                  |
+| `/auth/sso`            | POST     | SSO authentication     |
+| `/auth/refresh`        | POST     | Refresh session        |
+| `/tenants`             | GET/POST | Institution management |
+| `/tenants/:id/members` | GET/POST | Membership management  |
+| `/roles`               | GET/POST | Role configuration     |
+
+### **Fees APIs**
+
+| Endpoint                    | Method   | Purpose                    |
+| --------------------------- | -------- | -------------------------- |
+| `/fees/structures`          | GET/POST | Fee structure              |
+| `/fees/accounts`            | GET      | Student fee accounts       |
+| `/fees/invoices`            | GET/POST | Fee invoices               |
+| `/fees/schedules`           | GET/POST | Instalment schedules       |
+| `/fees/payments/create`     | POST     | Initiate payment           |
+| `/fees/payments/verify`     | POST     | Verify transaction         |
+| `/fees/webhooks/:provider`  | POST     | Gateway notifications      |
+| `/fees/offline/submit`      | POST     | Offline payment submission |
+| `/fees/offline/:id/approve` | POST     | Verify offline payment     |
+| `/fees/receipts/:id`        | GET      | Download receipt           |
+| `/fees/refunds`             | GET/POST | Refund management          |
+| `/fees/reports`             | GET      | Financial reports          |
+
+### **Arts Academy LMS APIs**
+
+| Endpoint                 | Method   | Purpose                |
+| ------------------------ | -------- | ---------------------- |
+| `/academy/courses`       | GET/POST | Course management      |
+| `/academy/modules`       | GET/POST | Module creation        |
+| `/academy/batches`       | GET/POST | Batch management       |
+| `/academy/tutors`        | GET/POST | Tutor allocation       |
+| `/academy/sessions`      | GET/POST | Timetable              |
+| `/academy/attendance`    | GET/POST | Attendance             |
+| `/academy/attendance/qr` | POST     | QR generation          |
+| `/academy/assignments`   | GET/POST | Assignment creation    |
+| `/academy/submissions`   | GET/POST | Student submissions    |
+| `/academy/results`       | GET/POST | Assessments            |
+| `/academy/certificates`  | GET/POST | Certificate generation |
+
+### **Centre and Examination APIs**
+
+| Endpoint                      | Method   | Purpose               |
+| ----------------------------- | -------- | --------------------- |
+| `/centres`                    | GET/POST | Centre management     |
+| `/centres/:id/rooms`          | GET/POST | Room management       |
+| `/centres/:id/maps`           | GET/POST | Campus maps           |
+| `/exam-centre/login`          | POST     | Centre authentication |
+| `/exam-centre/dashboard`      | GET      | Centre overview       |
+| `/exams`                      | GET/POST | Examination creation  |
+| `/exams/:id/centres`          | POST     | Assign centres        |
+| `/exams/:id/candidates`       | GET/POST | Candidate lists       |
+| `/exams/:id/seating/generate` | POST     | Generate seating      |
+| `/exams/:id/seating/export`   | GET      | Download seating PDF  |
+| `/exam-attendance/verify`     | POST     | QR attendance         |
+| `/exam-centre/reports`        | GET      | Centre reports        |
+
+All endpoints must validate authentication, tenant membership, resource ownership and role permissions. Centre APIs must additionally enforce assigned-centre scope.
+
+# **9. UI and navigation structure**
+
+The primary navigation should be modular, with separate workspaces for each user type.
+
+**SWANEXA AI**
+
+Admin workspace
+
+**Dashboard**
+
+**Institution Management**
+
+- Institution profile
+- Campus and branches
+- Departments
+- User and role management
+
+  **Finance**
+- Fees dashboard
+- Fee structure creator
+- Student accounts
+- Payment collection
+- Instalments
+- Refunds
+- Reports
+
+  **Arts Academy LMS**
+- Academy dashboard
+- Courses and modules
+- Batch management
+- Tutors
+- Timetable
+- Attendance
+- Assignments
+- Results and certificates
+
+  **Centre Management**
+- Campus directory
+- Buildings and floors
+- Classroom management
+- Capacity planner
+- Interactive maps
+- 3D navigation
+
+  **Examination Control**
+- Examination schedule
+- Centre assignments
+- Student eligibility
+- Seat allocation
+- Hall tickets
+- QR attendance
+- Examination reports
+
+  **System**
+- Notifications
+- Audit logs
+- Security
+- Integrations
+- Configuration
+
+### **Dedicated login routes**
+
+| User               | Login route          |
+| ------------------ | -------------------- |
+| Super Admin        | `/super-admin/login` |
+| Institution Admin  | `/admin/login`       |
+| Arts Academy       | `/academy/login`     |
+| Faculty / Tutor    | `/faculty/login`     |
+| Student            | `/student/login`     |
+| Parent             | `/parent/login`      |
+| Examination Centre | `/exam-centre/login` |
+
+A shared identity service can authenticate all these roles, but each role must land in its own workspace.
+
+# **10. Automated workflows**
+
+### **Workflow A: Student admission to fee payment**
+
+\#chatgpt-mermaid-\_r_10q\_{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;fill:rgb(237, 237, 237);}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#chatgpt-mermaid-\_r_10q\_ .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-\_r_10q\_ .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-\_r_10q\_ .error-icon{fill:rgb(48, 48, 48);}#chatgpt-mermaid-\_r_10q\_ .error-text{fill:rgb(237, 237, 237);stroke:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_10q\_ .edge-thickness-normal{stroke-width:1px;}#chatgpt-mermaid-\_r_10q\_ .edge-thickness-thick{stroke-width:3.5px;}#chatgpt-mermaid-\_r_10q\_ .edge-pattern-solid{stroke-dasharray:0;}#chatgpt-mermaid-\_r_10q\_ .edge-thickness-invisible{stroke-width:0;fill:none;}#chatgpt-mermaid-\_r_10q\_ .edge-pattern-dashed{stroke-dasharray:3;}#chatgpt-mermaid-\_r_10q\_ .edge-pattern-dotted{stroke-dasharray:2;}#chatgpt-mermaid-\_r_10q\_ .marker{fill:rgb(175, 175, 175);stroke:rgb(175, 175, 175);}#chatgpt-mermaid-\_r_10q\_ .marker.cross{stroke:rgb(175, 175, 175);}#chatgpt-mermaid-\_r_10q\_ svg{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;}#chatgpt-mermaid-\_r_10q\_ p{margin:0;}#chatgpt-mermaid-\_r_10q\_ .label{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";color:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_10q\_ .cluster-label text{fill:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_10q\_ .cluster-label span{color:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_10q\_ .cluster-label span p{background-color:transparent;}#chatgpt-mermaid-\_r_10q\_ .label text,#chatgpt-mermaid-\_r_10q\_ span{fill:rgb(237, 237, 237);color:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_10q\_ .node rect,#chatgpt-mermaid-\_r_10q\_ .node circle,#chatgpt-mermaid-\_r_10q\_ .node ellipse,#chatgpt-mermaid-\_r_10q\_ .node polygon,#chatgpt-mermaid-\_r_10q\_ .node path{fill:rgb(9, 23, 44);stroke:rgb(31, 78, 148);stroke-width:1px;}#chatgpt-mermaid-\_r_10q\_ .rough-node .label text,#chatgpt-mermaid-\_r_10q\_ .node .label text,#chatgpt-mermaid-\_r_10q\_ .image-shape .label,#chatgpt-mermaid-\_r_10q\_ .icon-shape .label{text-anchor:middle;}#chatgpt-mermaid-\_r_10q\_ .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#chatgpt-mermaid-\_r_10q\_ .rough-node .label,#chatgpt-mermaid-\_r_10q\_ .node .label,#chatgpt-mermaid-\_r_10q\_ .image-shape .label,#chatgpt-mermaid-\_r_10q\_ .icon-shape .label{text-align:center;}#chatgpt-mermaid-\_r_10q\_ .node.clickable{cursor:pointer;}#chatgpt-mermaid-\_r_10q\_ .root .anchor path{fill:rgb(175, 175, 175)!important;stroke-width:0;stroke:rgb(175, 175, 175);}#chatgpt-mermaid-\_r_10q\_ .arrowheadPath{fill:rgb(175, 175, 175);}#chatgpt-mermaid-\_r_10q\_ .edgePath .path{stroke:rgb(175, 175, 175);stroke-width:1px;}#chatgpt-mermaid-\_r_10q\_ .flowchart-link{stroke:rgb(175, 175, 175);fill:none;}#chatgpt-mermaid-\_r_10q\_ .edgeLabel{background-color:rgb(0, 0, 0);text-align:center;}#chatgpt-mermaid-\_r_10q\_ .edgeLabel p{background-color:rgb(0, 0, 0);}#chatgpt-mermaid-\_r_10q\_ .edgeLabel rect{opacity:0.5;background-color:rgb(0, 0, 0);fill:rgb(0, 0, 0);}#chatgpt-mermaid-\_r_10q\_ .labelBkg{background-color:rgba(0, 0, 0, 0.5);}#chatgpt-mermaid-\_r_10q\_ .cluster rect{fill:rgb(48, 48, 48);stroke:rgba(255, 255, 255, 0.15);stroke-width:1px;}#chatgpt-mermaid-\_r_10q\_ .cluster text{fill:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_10q\_ .cluster span{color:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_10q\_ div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:12px;background:rgb(48, 48, 48);border:1px solid rgba(255, 255, 255, 0.15);border-radius:2px;pointer-events:none;z-index:100;}#chatgpt-mermaid-\_r_10q\_ .flowchartTitleText{text-anchor:middle;font-size:18px;fill:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_10q\_ rect.text{fill:none;stroke-width:0;}#chatgpt-mermaid-\_r_10q\_ .icon-shape,#chatgpt-mermaid-\_r_10q\_ .image-shape{background-color:rgb(0, 0, 0);text-align:center;}#chatgpt-mermaid-\_r_10q\_ .icon-shape p,#chatgpt-mermaid-\_r_10q\_ .image-shape p{background-color:rgb(0, 0, 0);padding:2px;}#chatgpt-mermaid-\_r_10q\_ .icon-shape .label rect,#chatgpt-mermaid-\_r_10q\_ .image-shape .label rect{opacity:0.5;background-color:rgb(0, 0, 0);fill:rgb(0, 0, 0);}#chatgpt-mermaid-\_r_10q\_ .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#chatgpt-mermaid-\_r_10q\_ .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#chatgpt-mermaid-\_r_10q\_ .node .neo-node{stroke:rgb(31, 78, 148);}#chatgpt-mermaid-\_r_10q\_ [data-look="neo"].node rect,#chatgpt-mermaid-\_r_10q\_ [data-look="neo"].cluster rect,#chatgpt-mermaid-\_r_10q\_ [data-look="neo"].node polygon{stroke:url(#chatgpt-mermaid-\_r_10q\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_10q\_ [data-look="neo"].swimlane.cluster rect{filter:none;}#chatgpt-mermaid-\_r_10q\_ [data-look="neo"].node path{stroke:url(#chatgpt-mermaid-\_r_10q\_-gradient);stroke-width:1px;}#chatgpt-mermaid-\_r_10q\_ [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_10q\_ [data-look="neo"].node .neo-line path{stroke:rgb(31, 78, 148);filter:none;}#chatgpt-mermaid-\_r_10q\_ [data-look="neo"].node circle{stroke:url(#chatgpt-mermaid-\_r_10q\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_10q\_ [data-look="neo"].node circle .state-start{fill:#000000;}#chatgpt-mermaid-\_r_10q\_ [data-look="neo"].icon-shape .icon{fill:url(#chatgpt-mermaid-\_r_10q\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_10q\_ [data-look="neo"].icon-shape .icon-neo path{stroke:url(#chatgpt-mermaid-\_r_10q\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_10q\_ .node text{font-size:14px;font-weight:600;letter-spacing:normal;fill:rgb(153, 206, 255);}#chatgpt-mermaid-\_r_10q\_ .edgeLabels text{font-size:13px;font-weight:600;letter-spacing:-0.08px;fill:rgb(153, 206, 255);}#chatgpt-mermaid-\_r_10q\_ .node tspan[font-weight="normal"],#chatgpt-mermaid-\_r_10q\_ .edgeLabels tspan[font-weight="normal"]{font-weight:600;}#chatgpt-mermaid-\_r_10q\_ .edgeLabel .label rect{opacity:1;rx:13px;ry:13px;fill:rgb(0, 14, 26);stroke:rgb(26, 62, 95);stroke-width:1px;}#chatgpt-mermaid-\_r_10q\_ .node rect,#chatgpt-mermaid-\_r_10q\_ .node circle,#chatgpt-mermaid-\_r_10q\_ .node ellipse,#chatgpt-mermaid-\_r_10q\_ .node polygon,#chatgpt-mermaid-\_r_10q\_ .node path{fill:rgb(0, 40, 77);stroke:rgba(255, 255, 255, 0.1);stroke-width:1px;}#chatgpt-mermaid-\_r_10q\_ .node rect{rx:16px;ry:16px;}#chatgpt-mermaid-\_r_10q\_ .mermaid-decision .label-container{fill:rgb(0, 14, 26);stroke:rgb(26, 62, 95);stroke-dasharray:2,2;}#chatgpt-mermaid-\_r_10q\_ .edgePaths .flowchart-link{stroke:rgb(175, 175, 175);stroke-width:1px;stroke-linecap:round;stroke-linejoin:round;}#chatgpt-mermaid-\_r_10q\_ .marker{fill:rgb(175, 175, 175);stroke:rgb(175, 175, 175);}#chatgpt-mermaid-\_r_10q\_ :root{--mermaid-font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";}Student AdmissionStudent Profile CreatedCourse and Batch AssignmentFee Structure AppliedInvoice GeneratedPaymentVerified?Receipt GeneratedPending VerificationStudent Fee DashboardUpdatedYesNo
+
+### **Workflow B: Arts Academy attendance**
+
+\#chatgpt-mermaid-\_r_10r\_{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;fill:rgb(237, 237, 237);}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#chatgpt-mermaid-\_r_10r\_ .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-\_r_10r\_ .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-\_r_10r\_ .error-icon{fill:rgb(48, 48, 48);}#chatgpt-mermaid-\_r_10r\_ .error-text{fill:rgb(237, 237, 237);stroke:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_10r\_ .edge-thickness-normal{stroke-width:1px;}#chatgpt-mermaid-\_r_10r\_ .edge-thickness-thick{stroke-width:3.5px;}#chatgpt-mermaid-\_r_10r\_ .edge-pattern-solid{stroke-dasharray:0;}#chatgpt-mermaid-\_r_10r\_ .edge-thickness-invisible{stroke-width:0;fill:none;}#chatgpt-mermaid-\_r_10r\_ .edge-pattern-dashed{stroke-dasharray:3;}#chatgpt-mermaid-\_r_10r\_ .edge-pattern-dotted{stroke-dasharray:2;}#chatgpt-mermaid-\_r_10r\_ .marker{fill:rgb(175, 175, 175);stroke:rgb(175, 175, 175);}#chatgpt-mermaid-\_r_10r\_ .marker.cross{stroke:rgb(175, 175, 175);}#chatgpt-mermaid-\_r_10r\_ svg{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;}#chatgpt-mermaid-\_r_10r\_ p{margin:0;}#chatgpt-mermaid-\_r_10r\_ .label{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";color:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_10r\_ .cluster-label text{fill:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_10r\_ .cluster-label span{color:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_10r\_ .cluster-label span p{background-color:transparent;}#chatgpt-mermaid-\_r_10r\_ .label text,#chatgpt-mermaid-\_r_10r\_ span{fill:rgb(237, 237, 237);color:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_10r\_ .node rect,#chatgpt-mermaid-\_r_10r\_ .node circle,#chatgpt-mermaid-\_r_10r\_ .node ellipse,#chatgpt-mermaid-\_r_10r\_ .node polygon,#chatgpt-mermaid-\_r_10r\_ .node path{fill:rgb(9, 23, 44);stroke:rgb(31, 78, 148);stroke-width:1px;}#chatgpt-mermaid-\_r_10r\_ .rough-node .label text,#chatgpt-mermaid-\_r_10r\_ .node .label text,#chatgpt-mermaid-\_r_10r\_ .image-shape .label,#chatgpt-mermaid-\_r_10r\_ .icon-shape .label{text-anchor:middle;}#chatgpt-mermaid-\_r_10r\_ .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#chatgpt-mermaid-\_r_10r\_ .rough-node .label,#chatgpt-mermaid-\_r_10r\_ .node .label,#chatgpt-mermaid-\_r_10r\_ .image-shape .label,#chatgpt-mermaid-\_r_10r\_ .icon-shape .label{text-align:center;}#chatgpt-mermaid-\_r_10r\_ .node.clickable{cursor:pointer;}#chatgpt-mermaid-\_r_10r\_ .root .anchor path{fill:rgb(175, 175, 175)!important;stroke-width:0;stroke:rgb(175, 175, 175);}#chatgpt-mermaid-\_r_10r\_ .arrowheadPath{fill:rgb(175, 175, 175);}#chatgpt-mermaid-\_r_10r\_ .edgePath .path{stroke:rgb(175, 175, 175);stroke-width:1px;}#chatgpt-mermaid-\_r_10r\_ .flowchart-link{stroke:rgb(175, 175, 175);fill:none;}#chatgpt-mermaid-\_r_10r\_ .edgeLabel{background-color:rgb(0, 0, 0);text-align:center;}#chatgpt-mermaid-\_r_10r\_ .edgeLabel p{background-color:rgb(0, 0, 0);}#chatgpt-mermaid-\_r_10r\_ .edgeLabel rect{opacity:0.5;background-color:rgb(0, 0, 0);fill:rgb(0, 0, 0);}#chatgpt-mermaid-\_r_10r\_ .labelBkg{background-color:rgba(0, 0, 0, 0.5);}#chatgpt-mermaid-\_r_10r\_ .cluster rect{fill:rgb(48, 48, 48);stroke:rgba(255, 255, 255, 0.15);stroke-width:1px;}#chatgpt-mermaid-\_r_10r\_ .cluster text{fill:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_10r\_ .cluster span{color:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_10r\_ div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:12px;background:rgb(48, 48, 48);border:1px solid rgba(255, 255, 255, 0.15);border-radius:2px;pointer-events:none;z-index:100;}#chatgpt-mermaid-\_r_10r\_ .flowchartTitleText{text-anchor:middle;font-size:18px;fill:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_10r\_ rect.text{fill:none;stroke-width:0;}#chatgpt-mermaid-\_r_10r\_ .icon-shape,#chatgpt-mermaid-\_r_10r\_ .image-shape{background-color:rgb(0, 0, 0);text-align:center;}#chatgpt-mermaid-\_r_10r\_ .icon-shape p,#chatgpt-mermaid-\_r_10r\_ .image-shape p{background-color:rgb(0, 0, 0);padding:2px;}#chatgpt-mermaid-\_r_10r\_ .icon-shape .label rect,#chatgpt-mermaid-\_r_10r\_ .image-shape .label rect{opacity:0.5;background-color:rgb(0, 0, 0);fill:rgb(0, 0, 0);}#chatgpt-mermaid-\_r_10r\_ .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#chatgpt-mermaid-\_r_10r\_ .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#chatgpt-mermaid-\_r_10r\_ .node .neo-node{stroke:rgb(31, 78, 148);}#chatgpt-mermaid-\_r_10r\_ [data-look="neo"].node rect,#chatgpt-mermaid-\_r_10r\_ [data-look="neo"].cluster rect,#chatgpt-mermaid-\_r_10r\_ [data-look="neo"].node polygon{stroke:url(#chatgpt-mermaid-\_r_10r\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_10r\_ [data-look="neo"].swimlane.cluster rect{filter:none;}#chatgpt-mermaid-\_r_10r\_ [data-look="neo"].node path{stroke:url(#chatgpt-mermaid-\_r_10r\_-gradient);stroke-width:1px;}#chatgpt-mermaid-\_r_10r\_ [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_10r\_ [data-look="neo"].node .neo-line path{stroke:rgb(31, 78, 148);filter:none;}#chatgpt-mermaid-\_r_10r\_ [data-look="neo"].node circle{stroke:url(#chatgpt-mermaid-\_r_10r\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_10r\_ [data-look="neo"].node circle .state-start{fill:#000000;}#chatgpt-mermaid-\_r_10r\_ [data-look="neo"].icon-shape .icon{fill:url(#chatgpt-mermaid-\_r_10r\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_10r\_ [data-look="neo"].icon-shape .icon-neo path{stroke:url(#chatgpt-mermaid-\_r_10r\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_10r\_ .node text{font-size:14px;font-weight:600;letter-spacing:normal;fill:rgb(153, 206, 255);}#chatgpt-mermaid-\_r_10r\_ .edgeLabels text{font-size:13px;font-weight:600;letter-spacing:-0.08px;fill:rgb(153, 206, 255);}#chatgpt-mermaid-\_r_10r\_ .node tspan[font-weight="normal"],#chatgpt-mermaid-\_r_10r\_ .edgeLabels tspan[font-weight="normal"]{font-weight:600;}#chatgpt-mermaid-\_r_10r\_ .edgeLabel .label rect{opacity:1;rx:13px;ry:13px;fill:rgb(0, 14, 26);stroke:rgb(26, 62, 95);stroke-width:1px;}#chatgpt-mermaid-\_r_10r\_ .node rect,#chatgpt-mermaid-\_r_10r\_ .node circle,#chatgpt-mermaid-\_r_10r\_ .node ellipse,#chatgpt-mermaid-\_r_10r\_ .node polygon,#chatgpt-mermaid-\_r_10r\_ .node path{fill:rgb(0, 40, 77);stroke:rgba(255, 255, 255, 0.1);stroke-width:1px;}#chatgpt-mermaid-\_r_10r\_ .node rect{rx:16px;ry:16px;}#chatgpt-mermaid-\_r_10r\_ .mermaid-decision .label-container{fill:rgb(0, 14, 26);stroke:rgb(26, 62, 95);stroke-dasharray:2,2;}#chatgpt-mermaid-\_r_10r\_ .edgePaths .flowchart-link{stroke:rgb(175, 175, 175);stroke-width:1px;stroke-linecap:round;stroke-linejoin:round;}#chatgpt-mermaid-\_r_10r\_ .marker{fill:rgb(175, 175, 175);stroke:rgb(175, 175, 175);}#chatgpt-mermaid-\_r_10r\_ :root{--mermaid-font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";}Tutor Creates Class SessionQR Token GeneratedStudent Scans QRIdentity and Batch VerificationValid?Attendance RecordedRejected and LoggedAttendance Report UpdatedYesNo
+
+### **Workflow C: Examination centre operations**
+
+\#chatgpt-mermaid-\_r_112\_{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;fill:rgb(237, 237, 237);}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#chatgpt-mermaid-\_r_112\_ .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-\_r_112\_ .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-\_r_112\_ .error-icon{fill:rgb(48, 48, 48);}#chatgpt-mermaid-\_r_112\_ .error-text{fill:rgb(237, 237, 237);stroke:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_112\_ .edge-thickness-normal{stroke-width:1px;}#chatgpt-mermaid-\_r_112\_ .edge-thickness-thick{stroke-width:3.5px;}#chatgpt-mermaid-\_r_112\_ .edge-pattern-solid{stroke-dasharray:0;}#chatgpt-mermaid-\_r_112\_ .edge-thickness-invisible{stroke-width:0;fill:none;}#chatgpt-mermaid-\_r_112\_ .edge-pattern-dashed{stroke-dasharray:3;}#chatgpt-mermaid-\_r_112\_ .edge-pattern-dotted{stroke-dasharray:2;}#chatgpt-mermaid-\_r_112\_ .marker{fill:rgb(175, 175, 175);stroke:rgb(175, 175, 175);}#chatgpt-mermaid-\_r_112\_ .marker.cross{stroke:rgb(175, 175, 175);}#chatgpt-mermaid-\_r_112\_ svg{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;}#chatgpt-mermaid-\_r_112\_ p{margin:0;}#chatgpt-mermaid-\_r_112\_ .label{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";color:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_112\_ .cluster-label text{fill:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_112\_ .cluster-label span{color:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_112\_ .cluster-label span p{background-color:transparent;}#chatgpt-mermaid-\_r_112\_ .label text,#chatgpt-mermaid-\_r_112\_ span{fill:rgb(237, 237, 237);color:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_112\_ .node rect,#chatgpt-mermaid-\_r_112\_ .node circle,#chatgpt-mermaid-\_r_112\_ .node ellipse,#chatgpt-mermaid-\_r_112\_ .node polygon,#chatgpt-mermaid-\_r_112\_ .node path{fill:rgb(9, 23, 44);stroke:rgb(31, 78, 148);stroke-width:1px;}#chatgpt-mermaid-\_r_112\_ .rough-node .label text,#chatgpt-mermaid-\_r_112\_ .node .label text,#chatgpt-mermaid-\_r_112\_ .image-shape .label,#chatgpt-mermaid-\_r_112\_ .icon-shape .label{text-anchor:middle;}#chatgpt-mermaid-\_r_112\_ .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#chatgpt-mermaid-\_r_112\_ .rough-node .label,#chatgpt-mermaid-\_r_112\_ .node .label,#chatgpt-mermaid-\_r_112\_ .image-shape .label,#chatgpt-mermaid-\_r_112\_ .icon-shape .label{text-align:center;}#chatgpt-mermaid-\_r_112\_ .node.clickable{cursor:pointer;}#chatgpt-mermaid-\_r_112\_ .root .anchor path{fill:rgb(175, 175, 175)!important;stroke-width:0;stroke:rgb(175, 175, 175);}#chatgpt-mermaid-\_r_112\_ .arrowheadPath{fill:rgb(175, 175, 175);}#chatgpt-mermaid-\_r_112\_ .edgePath .path{stroke:rgb(175, 175, 175);stroke-width:1px;}#chatgpt-mermaid-\_r_112\_ .flowchart-link{stroke:rgb(175, 175, 175);fill:none;}#chatgpt-mermaid-\_r_112\_ .edgeLabel{background-color:rgb(0, 0, 0);text-align:center;}#chatgpt-mermaid-\_r_112\_ .edgeLabel p{background-color:rgb(0, 0, 0);}#chatgpt-mermaid-\_r_112\_ .edgeLabel rect{opacity:0.5;background-color:rgb(0, 0, 0);fill:rgb(0, 0, 0);}#chatgpt-mermaid-\_r_112\_ .labelBkg{background-color:rgba(0, 0, 0, 0.5);}#chatgpt-mermaid-\_r_112\_ .cluster rect{fill:rgb(48, 48, 48);stroke:rgba(255, 255, 255, 0.15);stroke-width:1px;}#chatgpt-mermaid-\_r_112\_ .cluster text{fill:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_112\_ .cluster span{color:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_112\_ div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:12px;background:rgb(48, 48, 48);border:1px solid rgba(255, 255, 255, 0.15);border-radius:2px;pointer-events:none;z-index:100;}#chatgpt-mermaid-\_r_112\_ .flowchartTitleText{text-anchor:middle;font-size:18px;fill:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_112\_ rect.text{fill:none;stroke-width:0;}#chatgpt-mermaid-\_r_112\_ .icon-shape,#chatgpt-mermaid-\_r_112\_ .image-shape{background-color:rgb(0, 0, 0);text-align:center;}#chatgpt-mermaid-\_r_112\_ .icon-shape p,#chatgpt-mermaid-\_r_112\_ .image-shape p{background-color:rgb(0, 0, 0);padding:2px;}#chatgpt-mermaid-\_r_112\_ .icon-shape .label rect,#chatgpt-mermaid-\_r_112\_ .image-shape .label rect{opacity:0.5;background-color:rgb(0, 0, 0);fill:rgb(0, 0, 0);}#chatgpt-mermaid-\_r_112\_ .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#chatgpt-mermaid-\_r_112\_ .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#chatgpt-mermaid-\_r_112\_ .node .neo-node{stroke:rgb(31, 78, 148);}#chatgpt-mermaid-\_r_112\_ [data-look="neo"].node rect,#chatgpt-mermaid-\_r_112\_ [data-look="neo"].cluster rect,#chatgpt-mermaid-\_r_112\_ [data-look="neo"].node polygon{stroke:url(#chatgpt-mermaid-\_r_112\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_112\_ [data-look="neo"].swimlane.cluster rect{filter:none;}#chatgpt-mermaid-\_r_112\_ [data-look="neo"].node path{stroke:url(#chatgpt-mermaid-\_r_112\_-gradient);stroke-width:1px;}#chatgpt-mermaid-\_r_112\_ [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_112\_ [data-look="neo"].node .neo-line path{stroke:rgb(31, 78, 148);filter:none;}#chatgpt-mermaid-\_r_112\_ [data-look="neo"].node circle{stroke:url(#chatgpt-mermaid-\_r_112\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_112\_ [data-look="neo"].node circle .state-start{fill:#000000;}#chatgpt-mermaid-\_r_112\_ [data-look="neo"].icon-shape .icon{fill:url(#chatgpt-mermaid-\_r_112\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_112\_ [data-look="neo"].icon-shape .icon-neo path{stroke:url(#chatgpt-mermaid-\_r_112\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_112\_ .node text{font-size:14px;font-weight:600;letter-spacing:normal;fill:rgb(153, 206, 255);}#chatgpt-mermaid-\_r_112\_ .edgeLabels text{font-size:13px;font-weight:600;letter-spacing:-0.08px;fill:rgb(153, 206, 255);}#chatgpt-mermaid-\_r_112\_ .node tspan[font-weight="normal"],#chatgpt-mermaid-\_r_112\_ .edgeLabels tspan[font-weight="normal"]{font-weight:600;}#chatgpt-mermaid-\_r_112\_ .edgeLabel .label rect{opacity:1;rx:13px;ry:13px;fill:rgb(0, 14, 26);stroke:rgb(26, 62, 95);stroke-width:1px;}#chatgpt-mermaid-\_r_112\_ .node rect,#chatgpt-mermaid-\_r_112\_ .node circle,#chatgpt-mermaid-\_r_112\_ .node ellipse,#chatgpt-mermaid-\_r_112\_ .node polygon,#chatgpt-mermaid-\_r_112\_ .node path{fill:rgb(0, 40, 77);stroke:rgba(255, 255, 255, 0.1);stroke-width:1px;}#chatgpt-mermaid-\_r_112\_ .node rect{rx:16px;ry:16px;}#chatgpt-mermaid-\_r_112\_ .mermaid-decision .label-container{fill:rgb(0, 14, 26);stroke:rgb(26, 62, 95);stroke-dasharray:2,2;}#chatgpt-mermaid-\_r_112\_ .edgePaths .flowchart-link{stroke:rgb(175, 175, 175);stroke-width:1px;stroke-linecap:round;stroke-linejoin:round;}#chatgpt-mermaid-\_r_112\_ .marker{fill:rgb(175, 175, 175);stroke:rgb(175, 175, 175);}#chatgpt-mermaid-\_r_112\_ :root{--mermaid-font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";}Institution Creates ExaminationCentre AssignedCentre Accepts AssignmentEligible Students ImportedRooms and CapacityConfiguredSeat AllocationPDF and Hall TicketsQR Candidate VerificationAttendance and ReportsInstitution Examination Control
+
+# **11. Development roadmap**
+
+Recommended execution in eight phases.
+
+| Phase | Development                           | Priority |
+| ----- | ------------------------------------- | -------- |
+| 01    | SaaS foundation, SSO, tenants, RBAC   | Critical |
+| 02    | Fees, billing, payment gateway        | Critical |
+| 03    | Offline collection, receipts, finance | Critical |
+| 04    | Arts Academy LMS and attendance       | High     |
+| 05    | Campus and centre management          | High     |
+| 06    | Examination centre login and seating  | High     |
+| 07    | PDF reports, maps, 3D navigation      | Medium   |
+| 08    | Analytics, testing, deployment        | Critical |
+
+### **Phase acceptance criteria**
+
+- Phase 01: Tenant data cannot cross institution boundaries.
+- Phase 02: Successful and failed payment states are correctly processed.
+- Phase 03: All offline payments require an auditable verification process.
+- Phase 04: Students can access assigned lessons and tutors can manage attendance.
+- Phase 05: Room capacity and centre information are accurately maintained.
+- Phase 06: Duplicate seats and unauthorised candidate access are prevented.
+- Phase 07: Reports, downloadable PDFs and campus navigation work.
+- Phase 08: Security testing, backups and production deployment are complete.
+
+**Suggested timeline:** 12–16 weeks for a controlled first production release, assuming a dedicated development team and available infrastructure. Full 3D campus modelling and extensive payment integrations may require additional time.
+
+# **12. Important implementation requirements**
+
+These requirements should be included in the development contract and technical specification.
+
+1. Multi-institution support from the database layer, not just the frontend.
+2. Independent institution branding and configuration.
+3. Centralised SSO with separate role-specific dashboards.
+4. No cross-institution access without explicit authorisation.
+5. Secure payment gateway integration and reconciliation.
+6. No automatic fee clearance based on unverified screenshots.
+7. Automatic PDF generation for receipts and examination documents.
+8. QR attendance with duplicate prevention.
+9. Independent examination centre permissions.
+10. Existing LMS records must not be deleted during migration.
+11. Responsive web application for desktop, tablet and mobile.
+12. Audit logs for all financial, academic and examination changes.
+
+# **13. Final product differentiation**
+
+| Existing ERP/LMS category | SWANEXA AI capability                                |
+| ------------------------- | ---------------------------------------------------- |
+| College ERP               | Multi-institution college management                 |
+| Fee software              | Integrated online and offline collection             |
+| Academy LMS               | Dedicated Arts Academy LMS                           |
+| Attendance software       | Academic and examination QR attendance               |
+| Campus directory          | Building, floor and room navigation                  |
+| Exam management           | Independent examination centre portal                |
+| Seat allocation software  | Automated seating and centre coordination            |
+| Finance software          | Student accounts and institutional financial reports |
+
+## **14. Final development instruction**
+
+# **SWANEXA AI**
+
+Master specification
+
+**Development directive**
+
+Build SWANEXA AI as a multi-tenant institutional SaaS ecosystem with integrated Fees Collection, Arts Academy LMS, Attendance Management, Centre & Campus Management, and a dedicated Examination Centre Portal.
+
+Maintain separate role-based workspaces, shared identity infrastructure, tenant-isolated PostgreSQL records, secure payment processing and interoperable examination workflows.
+
+**Development priority:**
+
+1. SaaS foundation and security.
+2. Fees and financial management.
+3. Arts Academy LMS.
+4. Attendance.
+5. Centre management.
+6. Examination Centre Portal.
+7. Campus navigation and advanced analytics.
+
+**Ownership:** Swanaya Media Enterprises.
+
+The resulting product should operate as one integrated platform while allowing each institution, academy and examination centre to use only the modules and permissions assigned to it.

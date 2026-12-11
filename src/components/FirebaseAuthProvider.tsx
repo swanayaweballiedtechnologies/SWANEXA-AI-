@@ -88,7 +88,12 @@ export const FirebaseAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
           }
           setLoading(false);
         }, (error) => {
-          console.error("Profile sync error:", error);
+          const msg = error?.message || '';
+          if (msg.includes('offline') || msg.includes('unavailable') || msg.includes('network')) {
+            console.warn("Profile sync operating in offline mode:", msg);
+          } else {
+            console.error("Profile sync error:", error);
+          }
           setLoading(false);
         });
       } else {

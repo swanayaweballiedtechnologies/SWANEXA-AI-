@@ -23,6 +23,7 @@ import {
   authenticateTenantCode,
   registerInstitutionOnboarding,
   updateTenantModules,
+  updateTenantCampusConfig,
 } from './serverSaas.ts';
 import {
   authenticateUserWithPassword,
@@ -77,6 +78,68 @@ import {
 } from './serverFees.ts';
 import { resetDemoTimetableWorkspace } from './serverCourseTimetable.ts';
 import {
+  getErpModulesWorkspace,
+  upsertLetterTemplateServer,
+  createCertificateRequestServer,
+  transitionCertificateRequestServer,
+  createExamCentreServer,
+  createExamRoomServer,
+  updateExamRoomInvigilatorServer,
+  upsertSeatAllocationServer,
+  autoAllocateSeatsServer,
+  updateSeatAttendanceServer,
+  deleteSeatAllocationServer,
+  upsertExamSessionServer,
+  bulkImportCandidatesForExamServer,
+  upsertCampusBuildingServer,
+  upsertCampusFloorServer,
+  upsertCampusNodeServer,
+  deleteCampusNodeServer,
+  upsertCampusEdgeServer,
+  deleteCampusEdgeServer,
+  upsertCampusMediaAssetServer,
+  deleteCampusMediaAssetServer,
+  createQrNavPointServer,
+  computeCampusRouteServer,
+  getPublicCampusQrLookupServer,
+  createAcademicYearServer,
+  upsertSemesterPlanServer,
+  transitionSemesterPlanServer,
+  createCalendarEventServer,
+  toggleCalendarEventServer,
+  createVenueResourceServer,
+  createVenueBookingServer,
+  transitionVenueBookingServer,
+  createInstitutionalEventServer,
+  transitionEventApprovalServer,
+  addEventExpenseServer,
+  registerEventParticipantServer,
+  updateEventParticipantServer,
+  upsertDepartmentAnnouncementServer,
+  transitionDepartmentAnnouncementServer,
+  upsertCourseBlueprintServer,
+  duplicateCourseBlueprintServer,
+  transitionCourseBlueprintServer,
+  upsertSyllabusDocumentServer,
+  transitionSyllabusServer,
+  upsertGradingScaleServer,
+  upsertMarksEntryServer,
+  transitionMarksWorkflowServer,
+  createRevaluationRequestServer,
+  reviewRevaluationRequestServer,
+  createEmployerPostingServer,
+  applyEmployerPostingServer,
+  createResearchProjectServer,
+  updateCampusTwinZoneServer,
+  resetDemoErpWorkspace,
+  recordApiLatency,
+  recordSystemErrorEvent,
+  getSystemDiagnosticsReport,
+  listErpBackups,
+  createErpBackupSnapshot,
+  getErpBackupPayload,
+} from './serverErpModules.ts';
+import {
   startEarlyAccessSession,
   recordEarlyAccessUsageEvent,
   getPublicEarlyAccessOverview,
@@ -87,6 +150,37 @@ import {
   getEarlyAccessAdminOverview,
 } from './serverEarlyAccess.ts';
 import { SANDBOX_TENANT_SET } from './src/types/earlyAccess.ts';
+import {
+  getFacultyOsWorkspaceServer,
+  resetDemoFacultyOsWorkspace,
+  createDepartmentServer,
+  updateDepartmentServer,
+  listFacultyServer,
+  createFacultyServer,
+  updateFacultyServer,
+  getFacultyWorkloadServer,
+  createStaffServer,
+  updateStaffServer,
+  getTimetableServer,
+  createTimetablePeriodServer,
+  updateTimetablePeriodServer,
+  createAttendanceSessionServer,
+  rotateAttendanceSessionQrServer,
+  scanAttendanceQrServer,
+  markManualAttendanceServer,
+  closeAttendanceSessionServer,
+  createAttendanceCorrectionServer,
+  reviewAttendanceCorrectionServer,
+  facultyCheckInServer,
+  facultyCheckOutServer,
+  staffCheckInServer,
+  staffCheckOutServer,
+  createLeaveRequestServer,
+  approveLeaveRequestServer,
+  rejectLeaveRequestServer,
+  markFacultyOsNotificationsReadServer,
+  buildFacultyOsReportsServer,
+} from './serverFacultyOs.ts';
 
 dotenv.config();
 
@@ -125,6 +219,24 @@ const app = express();
 const PORT = 3000;
 
 app.use(express.json({ limit: '10mb' }));
+
+// Centralized API latency & error telemetry middleware for System Optimisation Centre
+app.use('/api', (req, res, next) => {
+  const startedAt = performance.now();
+  res.on('finish', () => {
+    const duration = performance.now() - startedAt;
+    recordApiLatency(req.originalUrl || req.path, duration);
+    if (res.statusCode >= 500) {
+      recordSystemErrorEvent({
+        severity: 'ERROR',
+        source: 'EXPRESS_API',
+        endpoint: req.originalUrl || req.path,
+        message: `HTTP ${res.statusCode} on ${req.method} ${req.path}`,
+      });
+    }
+  });
+  next();
+});
 
 // =========================================================================
 // AUTHENTICATION & SESSION ROUTES (Username/Password + Demo + Super Admin)
@@ -247,6 +359,8 @@ app.post('/api/early-access/workspace/reset', (req, res) => {
     }
     resetDemoTimetableWorkspace(requestedTenant || undefined);
     resetSandboxFeesWorkspace(requestedTenant || undefined);
+    resetDemoErpWorkspace(requestedTenant || undefined);
+    resetDemoFacultyOsWorkspace(requestedTenant || undefined);
     return res.json({
       ok: true,
       resetTenantId: requestedTenant || 'ALL_SANDBOXES',
@@ -746,6 +860,10 @@ app.post('/api/saas/institution-register', async (req, res) => {
       adminPassword,
       activatedModules,
       moduleConfig,
+      addon3dNavigation,
+      addonVirtualTourVideo,
+      campusNavActivated,
+      campusNavSummary,
     } = req.body || {};
 
     if (!institutionName || !officialEmail || !contactNumber || !adminName || !adminEmail || !adminUsername || !adminPassword) {
@@ -772,6 +890,10 @@ app.post('/api/saas/institution-register', async (req, res) => {
       adminPassword,
       activatedModules,
       moduleConfig,
+      addon3dNavigation: Boolean(addon3dNavigation),
+      addonVirtualTourVideo: Boolean(addonVirtualTourVideo),
+      campusNavActivated: campusNavActivated !== false,
+      campusNavSummary,
     });
 
     // 2. Register the leadership account
@@ -846,6 +968,36 @@ app.get('/api/saas/tenants/:id', (req, res) => {
     return res.status(404).json(result);
   }
   return res.json({ ok: true, tenant: result.tenant });
+});
+
+app.patch('/api/saas/tenants/:id/campus-config', requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    const allowed = ['SUPER_ADMIN', 'MD', 'PRINCIPAL', 'ADMIN', 'ACADEMIC_ADMIN', 'EXAM_CONTROLLER'].includes(role);
+    if (!allowed) {
+      return res.status(403).json({ ok: false, error: 'Leadership or Exam Controller role required to configure campus navigation.' });
+    }
+    if (
+      role !== 'SUPER_ADMIN' &&
+      !req.authUser?.isDemo &&
+      req.authUser?.tenantId &&
+      req.authUser.tenantId !== req.params.id
+    ) {
+      return res.status(403).json({ ok: false, error: 'Cross-institution campus configuration updates are blocked.' });
+    }
+    const updated = await updateTenantCampusConfig(req.params.id, req.body || {});
+    appendServerAuditLog({
+      actorId: req.authUser?.sub || 'USR',
+      actorName: req.authUser?.name || 'Administrator',
+      actorRole: role,
+      tenantId: req.params.id,
+      action: 'CAMPUS_NAV_CONFIG_UPDATED',
+      details: `addon3d=${Boolean(updated.addon3dNavigation)}, status=${updated.addon3dModelingStatus}`,
+    });
+    return res.json({ ok: true, tenant: updated });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to update campus configuration.' });
+  }
 });
 
 // =========================================================================
@@ -1638,6 +1790,1470 @@ app.delete('/api/fees/documents/:id', requireAuth, (req: AuthenticatedRequest, r
     details: `Removed ${found.record.title} (${found.record.fileName})`,
   });
   return res.json({ ok: true });
+});
+
+// =========================================================================
+// SWANNEXA AI — SUPER ECOSYSTEM ERP MODULES 01-10 & OPTIMISATION CENTRE
+// =========================================================================
+
+const ERP_LEADERSHIP_ROLES = new Set(['SUPER_ADMIN', 'MD', 'PRINCIPAL', 'ADMIN', 'ACADEMIC_ADMIN']);
+const ERP_LETTER_APPROVER_ROLES = new Set(['SUPER_ADMIN', 'MD', 'PRINCIPAL', 'HOD', 'TUTOR', 'OFFICE_STAFF', 'ADMIN']);
+const ERP_EXAM_STAFF_ROLES = new Set(['SUPER_ADMIN', 'MD', 'PRINCIPAL', 'EXAM_CONTROLLER', 'HOD', 'ADMIN', 'ACADEMIC_ADMIN', 'INSTRUCTOR']);
+const ERP_EVENT_MANAGER_ROLES = new Set(['SUPER_ADMIN', 'MD', 'PRINCIPAL', 'HOD', 'EVENT_COORDINATOR', 'ADMIN', 'INSTRUCTOR', 'TRAINER']);
+const ERP_CURRICULUM_ROLES = new Set(['SUPER_ADMIN', 'MD', 'PRINCIPAL', 'HOD', 'COURSE_DIRECTOR', 'TUTOR', 'INSTRUCTOR', 'TRAINER', 'ADMIN', 'ACADEMIC_ADMIN']);
+const ERP_MARKS_EDITOR_ROLES = new Set(['SUPER_ADMIN', 'MD', 'PRINCIPAL', 'HOD', 'EXAM_CONTROLLER', 'COURSE_DIRECTOR', 'INSTRUCTOR', 'TRAINER', 'ADMIN']);
+
+function resolveErpScope(req: express.Request, verifiedUser?: AuthenticatedRequest['authUser']) {
+  const queryInst = typeof req.query.institutionId === 'string' ? req.query.institutionId.trim() : '';
+  const bodyInst = typeof (req.body || {}).institutionId === 'string' ? req.body.institutionId.trim() : '';
+  const queryTenant = typeof req.query.tenantId === 'string' ? req.query.tenantId.trim() : '';
+  const bodyTenant = typeof (req.body || {}).tenantId === 'string' ? req.body.tenantId.trim() : '';
+  const headerTenant = typeof req.headers['x-tenant-id'] === 'string' ? req.headers['x-tenant-id'].trim() : '';
+  const requestedEnv = typeof req.query.environment === 'string'
+    ? req.query.environment
+    : typeof (req.body || {}).environment === 'string'
+    ? req.body.environment
+    : undefined;
+
+  const candidateInst = bodyInst || queryInst || bodyTenant || queryTenant || headerTenant;
+
+  // Enforce strict sandbox isolation: demo/early-access users cannot cross into production institutions
+  if (verifiedUser?.isDemo) {
+    const safeInst = SANDBOX_TENANT_SET.has(candidateInst)
+      ? candidateInst
+      : SANDBOX_TENANT_SET.has(verifiedUser.tenantId || '')
+      ? verifiedUser.tenantId
+      : 'ten-demo-sandbox';
+    return { institutionId: safeInst, environment: 'DEMO' as const };
+  }
+
+  const institutionId = candidateInst || verifiedUser?.tenantId || 'ten-swanaya-academy';
+  const environment: 'DEMO' | 'PRODUCTION' =
+    SANDBOX_TENANT_SET.has(institutionId) || requestedEnv === 'DEMO' ? 'DEMO' : 'PRODUCTION';
+  return { institutionId, environment };
+}
+
+app.get('/api/erp/workspace', (req, res) => {
+  const token = extractBearerToken(req);
+  const verified = token ? verifyAuthToken(token) : null;
+  const scope = resolveErpScope(req, verified || undefined);
+  const isSandboxTenant = SANDBOX_TENANT_SET.has(scope.institutionId);
+
+  if (!isSandboxTenant && (!verified || verified.isDemo)) {
+    return res.status(401).json({ ok: false, error: 'Production authentication required to access institutional ERP records.' });
+  }
+
+  const payload = getErpModulesWorkspace(scope.institutionId, scope.environment);
+  return res.json({ ok: true, ...payload });
+});
+
+// --- MODULE 01: REQUEST LETTERS & APPROVALS ---
+app.post('/api/erp/letters/templates', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_LETTER_APPROVER_ROLES.has(role)) {
+      return res.status(403).json({ ok: false, error: 'Insufficient role permissions to manage letter templates.' });
+    }
+    const scope = resolveErpScope(req, req.authUser);
+    const template = upsertLetterTemplateServer(scope.institutionId, scope.environment, req.authUser?.name || role, req.body || {});
+    return res.json({ ok: true, template });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to save letter template.' });
+  }
+});
+
+app.post('/api/erp/letters/requests', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const scope = resolveErpScope(req, req.authUser);
+    const request = createCertificateRequestServer(
+      scope.institutionId,
+      scope.environment,
+      { id: req.authUser?.sub || 'USR', name: req.authUser?.name || 'Applicant', role: req.authUser?.role || 'STUDENT' },
+      req.body || {}
+    );
+    appendServerAuditLog({
+      actorId: req.authUser?.sub || 'USR',
+      actorName: req.authUser?.name || 'Applicant',
+      actorRole: req.authUser?.role || 'STUDENT',
+      tenantId: scope.institutionId,
+      action: 'LETTER_REQUEST_SUBMITTED',
+      details: `${request.requestNo} (${request.category})`,
+    });
+    return res.json({ ok: true, request });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to submit letter request.' });
+  }
+});
+
+app.patch('/api/erp/letters/requests/:id/transition', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_LETTER_APPROVER_ROLES.has(role)) {
+      return res.status(403).json({ ok: false, error: 'Role restriction: Staff verification required to transition letter requests.' });
+    }
+    const scope = resolveErpScope(req, req.authUser);
+    const { workflowStatus, remarks } = req.body || {};
+    if (workflowStatus === 'PRINCIPAL_APPROVED' && !['SUPER_ADMIN', 'MD', 'PRINCIPAL', 'ADMIN'].includes(role)) {
+      return res.status(403).json({ ok: false, error: 'Final seal approval requires Principal, MD, or Admin authorization.' });
+    }
+    const request = transitionCertificateRequestServer(
+      scope.institutionId,
+      scope.environment,
+      req.params.id,
+      { name: req.authUser?.name || role, role },
+      workflowStatus,
+      remarks
+    );
+    appendServerAuditLog({
+      actorId: req.authUser?.sub || 'USR',
+      actorName: req.authUser?.name || role,
+      actorRole: role,
+      tenantId: scope.institutionId,
+      action: `LETTER_${workflowStatus}`,
+      details: `${request.requestNo} · ${request.studentName}`,
+    });
+    return res.json({ ok: true, request });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to transition certificate request.' });
+  }
+});
+
+// --- MODULE 02: EXAMINATION SEAT LOCATOR ---
+app.post('/api/erp/exam-centres', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_EXAM_STAFF_ROLES.has(role)) return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const centre = createExamCentreServer(scope.institutionId, scope.environment, req.body || {});
+    return res.json({ ok: true, centre });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to create exam centre.' });
+  }
+});
+
+app.post('/api/erp/exam-rooms', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_EXAM_STAFF_ROLES.has(role)) return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const room = createExamRoomServer(scope.institutionId, scope.environment, req.body || {});
+    return res.json({ ok: true, room });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to create exam room.' });
+  }
+});
+
+app.patch('/api/erp/exam-rooms/:id/invigilator', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_EXAM_STAFF_ROLES.has(role)) return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const room = updateExamRoomInvigilatorServer(scope.institutionId, scope.environment, req.params.id, req.body?.invigilatorName || '');
+    return res.json({ ok: true, room });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to update invigilator.' });
+  }
+});
+
+app.post('/api/erp/seats', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_EXAM_STAFF_ROLES.has(role)) return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const seat = upsertSeatAllocationServer(scope.institutionId, scope.environment, req.authUser?.name || role, req.body || {});
+    return res.json({ ok: true, seat });
+  } catch (err: any) {
+    return res.status(409).json({ ok: false, error: err?.message || 'Seat allocation conflict.' });
+  }
+});
+
+app.post('/api/erp/seats/auto-allocate', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_EXAM_STAFF_ROLES.has(role)) return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const result = autoAllocateSeatsServer(scope.institutionId, scope.environment, req.authUser?.name || role, req.body || {});
+    appendServerAuditLog({
+      actorId: req.authUser?.sub || 'USR',
+      actorName: req.authUser?.name || role,
+      actorRole: role,
+      tenantId: scope.institutionId,
+      action: 'EXAM_SEATS_AUTO_ALLOCATED',
+      details: `Allocated ${result.allocated.length} seats (${result.skippedCount} already assigned)`,
+    });
+    return res.json({ ok: true, ...result });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Auto-allocation failed.' });
+  }
+});
+
+app.patch('/api/erp/seats/:id/attendance', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_EXAM_STAFF_ROLES.has(role)) return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const seat = updateSeatAttendanceServer(scope.institutionId, scope.environment, req.params.id, req.body?.attendanceStatus || 'PRESENT');
+    return res.json({ ok: true, seat });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to mark exam attendance.' });
+  }
+});
+
+app.delete('/api/erp/seats/:id', requireAuth, (req: AuthenticatedRequest, res) => {
+  const role = (req.authUser?.role || '').toUpperCase();
+  if (!ERP_EXAM_STAFF_ROLES.has(role)) return res.status(403).json({ ok: false, error: 'Forbidden.' });
+  const scope = resolveErpScope(req, req.authUser);
+  const removed = deleteSeatAllocationServer(scope.institutionId, scope.environment, req.params.id);
+  if (!removed) return res.status(404).json({ ok: false, error: 'Seat allocation not found.' });
+  return res.json({ ok: true });
+});
+
+app.post('/api/erp/exam-sessions', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_EXAM_STAFF_ROLES.has(role)) return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const session = upsertExamSessionServer(scope.institutionId, scope.environment, req.body || {});
+    appendServerAuditLog({
+      actorId: req.authUser?.sub || 'USR',
+      actorName: req.authUser?.name || role,
+      actorRole: role,
+      tenantId: scope.institutionId,
+      action: 'EXAM_SESSION_UPSERTED',
+      details: `${session.examSessionId} (${session.examDate} ${session.startTime}-${session.endTime})`,
+    });
+    return res.json({ ok: true, session });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to save exam session.' });
+  }
+});
+
+app.post('/api/erp/students/bulk-import', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_EXAM_STAFF_ROLES.has(role)) return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const result = bulkImportCandidatesForExamServer(
+      scope.institutionId,
+      scope.environment,
+      req.authUser?.name || role,
+      req.body || {}
+    );
+    appendServerAuditLog({
+      actorId: req.authUser?.sub || 'USR',
+      actorName: req.authUser?.name || role,
+      actorRole: role,
+      tenantId: scope.institutionId,
+      action: 'BULK_STUDENTS_IMPORTED',
+      details: `Seated ${result.allocated.length} candidates (skipped ${result.skippedCount})`,
+    });
+    return res.json({ ok: true, ...result });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Bulk student import failed.' });
+  }
+});
+
+// --- MODULE 03: SMART CAMPUS NAVIGATION, WAYFINDING & QR ENDPOINTS ---
+app.get('/api/erp/navigation/public-lookup', (req, res) => {
+  try {
+    const tenantId = typeof req.query.tenantId === 'string' && req.query.tenantId.trim()
+      ? req.query.tenantId.trim()
+      : 'ten-swanaya-academy';
+    const nodeId = typeof req.query.nodeId === 'string' ? req.query.nodeId.trim() : undefined;
+    const qrSlug = typeof req.query.qrSlug === 'string' ? req.query.qrSlug.trim() : undefined;
+    const registerNumber = typeof req.query.registerNumber === 'string' ? req.query.registerNumber.trim() : undefined;
+    const accessibleOnly = req.query.accessibleOnly === 'true' || req.query.accessibleOnly === '1';
+
+    const tenantResult = authenticateTenantCode({ tenantId });
+    const payload = getPublicCampusQrLookupServer({ tenantId, nodeId, qrSlug, registerNumber, accessibleOnly });
+    return res.json({
+      ok: true,
+      institutionName: tenantResult.ok ? tenantResult.tenant.institutionName : 'SWANEXA Smart Campus',
+      addon3dNavigation: tenantResult.ok ? Boolean(tenantResult.tenant.addon3dNavigation) : true,
+      ...payload,
+    });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to resolve QR campus navigation.' });
+  }
+});
+
+app.get('/api/erp/campus/route', (req, res) => {
+  try {
+    const token = extractBearerToken(req);
+    const verified = token ? verifyAuthToken(token) : null;
+    const scope = resolveErpScope(req, verified || undefined);
+    const fromNodeId = typeof req.query.fromNodeId === 'string' ? req.query.fromNodeId.trim() : '';
+    const toNodeId = typeof req.query.toNodeId === 'string' ? req.query.toNodeId.trim() : '';
+    const accessibleOnly = req.query.accessibleOnly === 'true' || req.query.accessibleOnly === '1';
+    if (!fromNodeId || !toNodeId) {
+      return res.status(400).json({ ok: false, error: 'fromNodeId and toNodeId query params are required.' });
+    }
+    const route = computeCampusRouteServer(scope.institutionId, scope.environment, fromNodeId, toNodeId, accessibleOnly);
+    return res.json({ ok: true, route });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to calculate route.' });
+  }
+});
+
+app.post('/api/erp/campus/building', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_EXAM_STAFF_ROLES.has(role)) return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const building = upsertCampusBuildingServer(scope.institutionId, scope.environment, req.body || {});
+    return res.json({ ok: true, building });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to save building.' });
+  }
+});
+
+app.post('/api/erp/campus/floor', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_EXAM_STAFF_ROLES.has(role)) return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const floor = upsertCampusFloorServer(scope.institutionId, scope.environment, req.body || {});
+    return res.json({ ok: true, floor });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to save floor.' });
+  }
+});
+
+app.post('/api/erp/campus/node', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_EXAM_STAFF_ROLES.has(role)) return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const node = upsertCampusNodeServer(scope.institutionId, scope.environment, req.body || {});
+    return res.json({ ok: true, node });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to save campus node.' });
+  }
+});
+
+app.delete('/api/erp/campus/node/:id', requireAuth, (req: AuthenticatedRequest, res) => {
+  const role = (req.authUser?.role || '').toUpperCase();
+  if (!ERP_EXAM_STAFF_ROLES.has(role)) return res.status(403).json({ ok: false, error: 'Forbidden.' });
+  const scope = resolveErpScope(req, req.authUser);
+  const removed = deleteCampusNodeServer(scope.institutionId, scope.environment, req.params.id);
+  if (!removed) return res.status(404).json({ ok: false, error: 'Campus node not found.' });
+  return res.json({ ok: true });
+});
+
+app.post('/api/erp/campus/edge', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_EXAM_STAFF_ROLES.has(role)) return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const edge = upsertCampusEdgeServer(scope.institutionId, scope.environment, req.body || {});
+    return res.json({ ok: true, edge });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to save walkway connection.' });
+  }
+});
+
+app.delete('/api/erp/campus/edge/:id', requireAuth, (req: AuthenticatedRequest, res) => {
+  const role = (req.authUser?.role || '').toUpperCase();
+  if (!ERP_EXAM_STAFF_ROLES.has(role)) return res.status(403).json({ ok: false, error: 'Forbidden.' });
+  const scope = resolveErpScope(req, req.authUser);
+  const removed = deleteCampusEdgeServer(scope.institutionId, scope.environment, req.params.id);
+  if (!removed) return res.status(404).json({ ok: false, error: 'Edge not found.' });
+  return res.json({ ok: true });
+});
+
+app.post('/api/erp/campus/media', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_EXAM_STAFF_ROLES.has(role)) return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const asset = upsertCampusMediaAssetServer(scope.institutionId, scope.environment, req.authUser?.name || role, req.body || {});
+    return res.json({ ok: true, asset });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to save campus media asset.' });
+  }
+});
+
+app.delete('/api/erp/campus/media/:id', requireAuth, (req: AuthenticatedRequest, res) => {
+  const role = (req.authUser?.role || '').toUpperCase();
+  if (!ERP_EXAM_STAFF_ROLES.has(role)) return res.status(403).json({ ok: false, error: 'Forbidden.' });
+  const scope = resolveErpScope(req, req.authUser);
+  const removed = deleteCampusMediaAssetServer(scope.institutionId, scope.environment, req.params.id);
+  if (!removed) return res.status(404).json({ ok: false, error: 'Asset not found.' });
+  return res.json({ ok: true });
+});
+
+app.post('/api/erp/campus/qr', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_EXAM_STAFF_ROLES.has(role)) return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const qrPoint = createQrNavPointServer(scope.institutionId, scope.environment, req.body?.nodeId || '');
+    return res.json({ ok: true, qrPoint });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to generate QR waypoint.' });
+  }
+});
+
+// --- MODULE 04: SEMESTER & ACADEMIC PLANNER ---
+app.post('/api/erp/academic-years', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_LEADERSHIP_ROLES.has(role) && role !== 'HOD') return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const academicYear = createAcademicYearServer(scope.institutionId, scope.environment, req.body || {});
+    return res.json({ ok: true, academicYear });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to create academic year.' });
+  }
+});
+
+app.post('/api/erp/semester-plans', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_CURRICULUM_ROLES.has(role)) return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const semesterPlan = upsertSemesterPlanServer(scope.institutionId, scope.environment, req.body || {});
+    return res.json({ ok: true, semesterPlan });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to save semester plan.' });
+  }
+});
+
+app.patch('/api/erp/semester-plans/:id/transition', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_LEADERSHIP_ROLES.has(role) && role !== 'HOD') return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const semesterPlan = transitionSemesterPlanServer(
+      scope.institutionId,
+      scope.environment,
+      req.params.id,
+      req.body?.approvalStatus || 'APPROVED',
+      req.authUser?.name || role
+    );
+    return res.json({ ok: true, semesterPlan });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to update semester plan status.' });
+  }
+});
+
+app.post('/api/erp/calendar-events', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_CURRICULUM_ROLES.has(role)) return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const calendarEvent = createCalendarEventServer(scope.institutionId, scope.environment, req.body || {});
+    return res.json({ ok: true, calendarEvent });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to create calendar event.' });
+  }
+});
+
+app.patch('/api/erp/calendar-events/:id/toggle', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_CURRICULUM_ROLES.has(role)) return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const calendarEvent = toggleCalendarEventServer(scope.institutionId, scope.environment, req.params.id);
+    return res.json({ ok: true, calendarEvent });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to toggle milestone.' });
+  }
+});
+
+// --- MODULE 05 & 06: VENUES, EVENTS (IV / LLL), & DEPARTMENT EVENT ANNOUNCEMENTS ---
+app.post('/api/erp/venues', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_EVENT_MANAGER_ROLES.has(role)) return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const venue = createVenueResourceServer(scope.institutionId, scope.environment, req.body || {});
+    return res.json({ ok: true, venue });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to save venue.' });
+  }
+});
+
+app.post('/api/erp/venue-bookings', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_EVENT_MANAGER_ROLES.has(role)) return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const booking = createVenueBookingServer(
+      scope.institutionId,
+      scope.environment,
+      { name: req.authUser?.name || role, role },
+      req.body || {}
+    );
+    return res.json({ ok: true, booking });
+  } catch (err: any) {
+    const isConflict = String(err?.message || '').includes('Double-booking');
+    return res.status(isConflict ? 409 : 400).json({ ok: false, error: err?.message || 'Unable to reserve venue.' });
+  }
+});
+
+app.patch('/api/erp/venue-bookings/:id/transition', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_LEADERSHIP_ROLES.has(role) && role !== 'HOD') return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const booking = transitionVenueBookingServer(
+      scope.institutionId,
+      scope.environment,
+      req.params.id,
+      req.body?.approvalStatus || 'APPROVED',
+      req.authUser?.name || role,
+      req.body?.remarks
+    );
+    return res.json({ ok: true, booking });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to transition booking.' });
+  }
+});
+
+app.post('/api/erp/events', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_EVENT_MANAGER_ROLES.has(role)) return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const event = createInstitutionalEventServer(scope.institutionId, scope.environment, req.authUser?.name || role, req.body || {});
+    return res.json({ ok: true, event });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to create event.' });
+  }
+});
+
+app.patch('/api/erp/events/:id/transition', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_LEADERSHIP_ROLES.has(role) && role !== 'HOD' && role !== 'EVENT_COORDINATOR') {
+      return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    }
+    const scope = resolveErpScope(req, req.authUser);
+    const event = transitionEventApprovalServer(
+      scope.institutionId,
+      scope.environment,
+      req.params.id,
+      req.body?.approvalStatus || 'APPROVED',
+      req.authUser?.name || role,
+      req.body?.summaryReport
+    );
+    return res.json({ ok: true, event });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to transition event.' });
+  }
+});
+
+app.post('/api/erp/events/:id/expenses', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_EVENT_MANAGER_ROLES.has(role)) return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const event = addEventExpenseServer(scope.institutionId, scope.environment, req.params.id, req.body?.title || 'Expense', Number(req.body?.amount || 0));
+    return res.json({ ok: true, event });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to add expense.' });
+  }
+});
+
+app.post('/api/erp/events/:id/register', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const scope = resolveErpScope(req, req.authUser);
+    const registration = registerEventParticipantServer(scope.institutionId, scope.environment, req.params.id, {
+      participantId: req.body?.participantId || req.authUser?.sub || 'USR',
+      participantName: req.body?.participantName || req.authUser?.name || 'Participant',
+      registerNumber: req.body?.registerNumber || 'REG-2026',
+      departmentName: req.body?.departmentName || 'General Studies',
+      guardianConsent: Boolean(req.body?.guardianConsent),
+    });
+    return res.json({ ok: true, registration });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to register for event.' });
+  }
+});
+
+app.patch('/api/erp/event-registrations/:id', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const scope = resolveErpScope(req, req.authUser);
+    const registration = updateEventParticipantServer(scope.institutionId, scope.environment, req.params.id, req.body || {});
+    return res.json({ ok: true, registration });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to update registration.' });
+  }
+});
+
+app.post('/api/erp/department-announcements', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_EVENT_MANAGER_ROLES.has(role)) return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const announcement = upsertDepartmentAnnouncementServer(
+      scope.institutionId,
+      scope.environment,
+      req.authUser?.name || role,
+      req.body || {}
+    );
+    return res.json({ ok: true, announcement });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to save department announcement.' });
+  }
+});
+
+app.patch('/api/erp/department-announcements/:id/transition', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_LEADERSHIP_ROLES.has(role) && role !== 'HOD') return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const announcement = transitionDepartmentAnnouncementServer(
+      scope.institutionId,
+      scope.environment,
+      req.params.id,
+      req.body?.status || 'PUBLISHED',
+      req.authUser?.name || role
+    );
+    return res.json({ ok: true, announcement });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to transition department announcement.' });
+  }
+});
+
+// --- MODULE 08 & 09: COURSE CREATOR & ONLINE SYLLABUS CREATOR ---
+app.post('/api/erp/courses-blueprint', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_CURRICULUM_ROLES.has(role)) return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const courseBlueprint = upsertCourseBlueprintServer(scope.institutionId, scope.environment, req.body || {});
+    return res.json({ ok: true, courseBlueprint });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to save course blueprint.' });
+  }
+});
+
+app.post('/api/erp/courses-blueprint/:id/duplicate', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_CURRICULUM_ROLES.has(role)) return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const courseBlueprint = duplicateCourseBlueprintServer(scope.institutionId, scope.environment, req.params.id);
+    return res.json({ ok: true, courseBlueprint });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to duplicate course.' });
+  }
+});
+
+app.patch('/api/erp/courses-blueprint/:id/transition', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_CURRICULUM_ROLES.has(role)) return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const courseBlueprint = transitionCourseBlueprintServer(
+      scope.institutionId,
+      scope.environment,
+      req.params.id,
+      req.body?.approvalStatus || 'PUBLISHED',
+      req.body?.approvalNote,
+      req.body?.publishedToStudents
+    );
+    return res.json({ ok: true, courseBlueprint });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to update course approval status.' });
+  }
+});
+
+app.post('/api/erp/syllabi', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_CURRICULUM_ROLES.has(role)) return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const syllabus = upsertSyllabusDocumentServer(scope.institutionId, scope.environment, req.authUser?.name || role, req.body || {});
+    return res.json({ ok: true, syllabus });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to save syllabus.' });
+  }
+});
+
+app.patch('/api/erp/syllabi/:id/transition', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_LEADERSHIP_ROLES.has(role) && role !== 'HOD' && role !== 'COURSE_DIRECTOR') {
+      return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    }
+    const scope = resolveErpScope(req, req.authUser);
+    const syllabus = transitionSyllabusServer(
+      scope.institutionId,
+      scope.environment,
+      req.params.id,
+      req.body?.approvalStatus || 'PUBLISHED',
+      req.authUser?.name || role
+    );
+    return res.json({ ok: true, syllabus });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to transition syllabus.' });
+  }
+});
+
+// --- MODULE 10 & RESULTS ENGINE: GRADING, MARKS & REVALUATION ---
+app.post('/api/erp/grading-scales', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_LEADERSHIP_ROLES.has(role) && role !== 'EXAM_CONTROLLER') return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const gradingScale = upsertGradingScaleServer(scope.institutionId, scope.environment, req.authUser?.name || role, req.body || {});
+    return res.json({ ok: true, gradingScale });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to save grading scale.' });
+  }
+});
+
+app.post('/api/erp/marks', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_MARKS_EDITOR_ROLES.has(role)) return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const entry = upsertMarksEntryServer(scope.institutionId, scope.environment, { name: req.authUser?.name || role, role }, req.body || {});
+    return res.json({ ok: true, entry });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to save marks entry.' });
+  }
+});
+
+app.post('/api/erp/marks/bulk', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_MARKS_EDITOR_ROLES.has(role)) return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const items = Array.isArray(req.body?.entries) ? req.body.entries : [];
+    const saved = items.map((item: any) =>
+      upsertMarksEntryServer(scope.institutionId, scope.environment, { name: req.authUser?.name || role, role }, item)
+    );
+    return res.json({ ok: true, entries: saved, count: saved.length });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Bulk marks import error.' });
+  }
+});
+
+app.post('/api/erp/marks/workflow', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_MARKS_EDITOR_ROLES.has(role)) return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const targetStatus = req.body?.targetStatus || 'SUBMITTED_TO_HOD';
+    if (targetStatus === 'PUBLISHED' && !['SUPER_ADMIN', 'MD', 'PRINCIPAL', 'ADMIN', 'EXAM_CONTROLLER'].includes(role)) {
+      return res.status(403).json({ ok: false, error: 'Publishing final results requires Principal, Exam Controller, MD, or Admin authorization.' });
+    }
+    const result = transitionMarksWorkflowServer(
+      scope.institutionId,
+      scope.environment,
+      { name: req.authUser?.name || role, role },
+      Array.isArray(req.body?.entryIds) ? req.body.entryIds : [],
+      targetStatus,
+      req.body?.remarks
+    );
+    appendServerAuditLog({
+      actorId: req.authUser?.sub || 'USR',
+      actorName: req.authUser?.name || role,
+      actorRole: role,
+      tenantId: scope.institutionId,
+      action: `MARKS_WORKFLOW_${targetStatus}`,
+      details: `Transitioned ${result.updatedCount} marks ledger record(s).`,
+    });
+    return res.json({ ok: true, ...result });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to transition marks workflow.' });
+  }
+});
+
+app.post('/api/erp/revaluations', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const scope = resolveErpScope(req, req.authUser);
+    const request = createRevaluationRequestServer(scope.institutionId, scope.environment, {
+      ...(req.body || {}),
+      studentId: req.body?.studentId || req.authUser?.sub,
+      studentName: req.body?.studentName || req.authUser?.name,
+    });
+    return res.json({ ok: true, request });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to submit revaluation request.' });
+  }
+});
+
+app.patch('/api/erp/revaluations/:id/review', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_EXAM_STAFF_ROLES.has(role)) return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    const scope = resolveErpScope(req, req.authUser);
+    const request = reviewRevaluationRequestServer(
+      scope.institutionId,
+      scope.environment,
+      req.params.id,
+      { name: req.authUser?.name || role, role },
+      req.body?.status || 'UNDER_REVIEW',
+      req.body?.revisedExternalMarks !== undefined ? Number(req.body.revisedExternalMarks) : undefined
+    );
+    return res.json({ ok: true, request });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to review revaluation request.' });
+  }
+});
+
+// --- ECOSYSTEM HUB: EMPLOYERS, RESEARCH HUB & DIGITAL CAMPUS TWIN ---
+app.post('/api/erp/employers', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!['SUPER_ADMIN', 'MD', 'PRINCIPAL', 'ADMIN', 'CAREER', 'EMPLOYER', 'HOD'].includes(role)) {
+      return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    }
+    const scope = resolveErpScope(req, req.authUser);
+    const posting = createEmployerPostingServer(scope.institutionId, scope.environment, req.body || {});
+    return res.json({ ok: true, posting });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to create placement drive.' });
+  }
+});
+
+app.post('/api/erp/employers/:id/apply', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const scope = resolveErpScope(req, req.authUser);
+    const posting = applyEmployerPostingServer(scope.institutionId, scope.environment, req.params.id, req.body?.studentId || req.authUser?.sub || 'USR');
+    return res.json({ ok: true, posting });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to apply.' });
+  }
+});
+
+app.post('/api/erp/research', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const scope = resolveErpScope(req, req.authUser);
+    const project = createResearchProjectServer(scope.institutionId, scope.environment, req.body || {});
+    return res.json({ ok: true, project });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to register research project.' });
+  }
+});
+
+app.patch('/api/erp/campus-twin/:id', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!ERP_LEADERSHIP_ROLES.has(role) && role !== 'HOD' && role !== 'EXAM_CONTROLLER') {
+      return res.status(403).json({ ok: false, error: 'Forbidden.' });
+    }
+    const scope = resolveErpScope(req, req.authUser);
+    const zone = updateCampusTwinZoneServer(scope.institutionId, scope.environment, req.params.id, req.body || {});
+    return res.json({ ok: true, zone });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to update Campus Twin zone.' });
+  }
+});
+
+// --- SYSTEM OPTIMISATION & INTELLIGENCE CENTRE ---
+app.get('/api/erp/system/diagnostics', requireAuth, (req: AuthenticatedRequest, res) => {
+  const role = (req.authUser?.role || '').toUpperCase();
+  if (!ERP_LEADERSHIP_ROLES.has(role) && role !== 'EXAM_CONTROLLER' && role !== 'HOD') {
+    return res.status(403).json({ ok: false, error: 'Diagnostics require Admin, Principal, MD, HOD, or Exam Controller role.' });
+  }
+  return res.json({ ok: true, report: getSystemDiagnosticsReport() });
+});
+
+app.post('/api/erp/system/diagnostics/log', requireAuth, (req: AuthenticatedRequest, res) => {
+  const { severity, source, message, endpoint } = req.body || {};
+  const event = recordSystemErrorEvent({
+    severity: severity === 'ERROR' || severity === 'WARN' ? severity : 'INFO',
+    source: String(source || 'CLIENT_UI'),
+    endpoint: endpoint ? String(endpoint) : undefined,
+    message: String(message || 'Diagnostic check recorded'),
+    institutionId: req.authUser?.tenantId,
+  });
+  return res.json({ ok: true, event });
+});
+
+app.get('/api/erp/system/backups', requireAuth, (req: AuthenticatedRequest, res) => {
+  const role = (req.authUser?.role || '').toUpperCase();
+  if (!ERP_LEADERSHIP_ROLES.has(role)) {
+    return res.status(403).json({ ok: false, error: 'Backup access restricted to Super Admin, MD, Principal, or Admin.' });
+  }
+  return res.json({ ok: true, backups: listErpBackups() });
+});
+
+app.post('/api/erp/system/backups', requireAuth, (req: AuthenticatedRequest, res) => {
+  const role = (req.authUser?.role || '').toUpperCase();
+  if (!ERP_LEADERSHIP_ROLES.has(role)) {
+    return res.status(403).json({ ok: false, error: 'Creating backups requires Super Admin, MD, Principal, or Admin.' });
+  }
+  const backup = createErpBackupSnapshot(req.authUser?.name || role);
+  appendServerAuditLog({
+    actorId: req.authUser?.sub || 'USR',
+    actorName: req.authUser?.name || role,
+    actorRole: role,
+    tenantId: req.authUser?.tenantId || 'global',
+    action: 'SYSTEM_BACKUP_SNAPSHOT_CREATED',
+    details: `Snapshot ${backup.fileName} (${backup.sizeKb} KB · SHA ${backup.checksumSha256})`,
+  });
+  return res.json({ ok: true, backup });
+});
+
+app.get('/api/erp/system/backups/:id/download', requireAuth, (req: AuthenticatedRequest, res) => {
+  const role = (req.authUser?.role || '').toUpperCase();
+  if (!ERP_LEADERSHIP_ROLES.has(role)) {
+    return res.status(403).json({ ok: false, error: 'Backup download restricted to administrators.' });
+  }
+  const payload = getErpBackupPayload(req.params.id);
+  if (!payload) {
+    return res.status(404).json({ ok: false, error: 'Backup snapshot not found.' });
+  }
+  res.setHeader('Content-Type', 'application/json');
+  res.setHeader('Content-Disposition', `attachment; filename="${payload.id || req.params.id}.json"`);
+  return res.json(payload);
+});
+
+// =========================================================================
+// SWANNEXA AI — FACULTYOS REST API (Multi-Tenant, RBAC & Rotating QR Engine)
+// =========================================================================
+
+const FACULTYOS_ADMIN_ROLES = new Set(['SUPER_ADMIN', 'MD', 'PRINCIPAL', 'ADMIN', 'ACADEMIC_ADMIN', 'HOD']);
+const FACULTYOS_TEACHING_ROLES = new Set([
+  'SUPER_ADMIN',
+  'MD',
+  'PRINCIPAL',
+  'ADMIN',
+  'ACADEMIC_ADMIN',
+  'HOD',
+  'INSTRUCTOR',
+  'TRAINER',
+  'TUTOR',
+  'COURSE_DIRECTOR',
+]);
+const FACULTYOS_LEAVE_APPROVER_ROLES = new Set(['SUPER_ADMIN', 'MD', 'PRINCIPAL', 'ADMIN', 'HOD']);
+
+app.get('/api/facultyos/workspace', (req, res) => {
+  const token = extractBearerToken(req);
+  const verified = token ? verifyAuthToken(token) : null;
+  const scope = resolveErpScope(req, verified || undefined);
+  const isSandboxTenant = SANDBOX_TENANT_SET.has(scope.institutionId);
+
+  if (!isSandboxTenant && (!verified || verified.isDemo)) {
+    return res.status(401).json({ ok: false, error: 'Authentication required for production FacultyOS records.' });
+  }
+  const workspace = getFacultyOsWorkspaceServer(scope.institutionId, scope.environment);
+  return res.json({ ok: true, workspace });
+});
+
+app.post('/api/departments', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!FACULTYOS_ADMIN_ROLES.has(role)) {
+      return res.status(403).json({ ok: false, error: 'Department creation requires Principal, Admin, MD, or HOD role.' });
+    }
+    const scope = resolveErpScope(req, req.authUser);
+    const department = createDepartmentServer(
+      scope.institutionId,
+      scope.environment,
+      { name: req.authUser?.name || role, role },
+      req.body || {}
+    );
+    appendServerAuditLog({
+      actorId: req.authUser?.sub || 'USR',
+      actorName: req.authUser?.name || role,
+      actorRole: role,
+      tenantId: scope.institutionId,
+      action: 'FACULTYOS_DEPARTMENT_CREATED',
+      details: `${department.code} · ${department.name}`,
+    });
+    return res.json({ ok: true, department });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to create department.' });
+  }
+});
+
+app.put('/api/departments/:id', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!FACULTYOS_ADMIN_ROLES.has(role)) {
+      return res.status(403).json({ ok: false, error: 'Department updates require administrative or HOD permissions.' });
+    }
+    const scope = resolveErpScope(req, req.authUser);
+    const department = updateDepartmentServer(
+      scope.institutionId,
+      scope.environment,
+      req.params.id,
+      { name: req.authUser?.name || role, role },
+      req.body || {}
+    );
+    return res.json({ ok: true, department });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to update department.' });
+  }
+});
+
+app.get('/api/faculty', requireAuth, (req: AuthenticatedRequest, res) => {
+  const scope = resolveErpScope(req, req.authUser);
+  const faculty = listFacultyServer(scope.institutionId, scope.environment, {
+    departmentId: typeof req.query.departmentId === 'string' ? req.query.departmentId : undefined,
+    status: typeof req.query.status === 'string' ? req.query.status : undefined,
+    search: typeof req.query.search === 'string' ? req.query.search : undefined,
+  });
+  return res.json({ ok: true, faculty });
+});
+
+app.post('/api/faculty', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!FACULTYOS_ADMIN_ROLES.has(role)) {
+      return res.status(403).json({ ok: false, error: 'Faculty registration requires Admin, Principal, MD, or HOD authorization.' });
+    }
+    const scope = resolveErpScope(req, req.authUser);
+    const facultyMember = createFacultyServer(
+      scope.institutionId,
+      scope.environment,
+      { name: req.authUser?.name || role, role },
+      req.body || {}
+    );
+    appendServerAuditLog({
+      actorId: req.authUser?.sub || 'USR',
+      actorName: req.authUser?.name || role,
+      actorRole: role,
+      tenantId: scope.institutionId,
+      action: 'FACULTYOS_FACULTY_CREATED',
+      details: `${facultyMember.employeeId} · ${facultyMember.name}`,
+    });
+    return res.json({ ok: true, faculty: facultyMember });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to register faculty member.' });
+  }
+});
+
+app.put('/api/faculty/:id', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!FACULTYOS_ADMIN_ROLES.has(role)) {
+      return res.status(403).json({ ok: false, error: 'Modifying faculty allocation/status requires Admin, Principal, MD, or HOD authorization.' });
+    }
+    const scope = resolveErpScope(req, req.authUser);
+    const facultyMember = updateFacultyServer(
+      scope.institutionId,
+      scope.environment,
+      req.params.id,
+      { name: req.authUser?.name || role, role },
+      req.body || {}
+    );
+    appendServerAuditLog({
+      actorId: req.authUser?.sub || 'USR',
+      actorName: req.authUser?.name || role,
+      actorRole: role,
+      tenantId: scope.institutionId,
+      action: 'FACULTYOS_FACULTY_UPDATED',
+      details: `${facultyMember.employeeId} · status=${facultyMember.employmentStatus}`,
+    });
+    return res.json({ ok: true, faculty: facultyMember });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to update faculty profile.' });
+  }
+});
+
+app.get('/api/faculty/:id/workload', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const scope = resolveErpScope(req, req.authUser);
+    const workload = getFacultyWorkloadServer(scope.institutionId, scope.environment, req.params.id);
+    return res.json({ ok: true, workload });
+  } catch (err: any) {
+    return res.status(404).json({ ok: false, error: err?.message || 'Workload not found.' });
+  }
+});
+
+app.post('/api/facultyos/staff', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!FACULTYOS_ADMIN_ROLES.has(role)) {
+      return res.status(403).json({ ok: false, error: 'Staff onboarding requires Admin, Principal, MD, or HOD authorization.' });
+    }
+    const scope = resolveErpScope(req, req.authUser);
+    const staffMember = createStaffServer(
+      scope.institutionId,
+      scope.environment,
+      { name: req.authUser?.name || role, role },
+      req.body || {}
+    );
+    return res.json({ ok: true, staff: staffMember });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to register non-teaching staff.' });
+  }
+});
+
+app.put('/api/facultyos/staff/:id', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!FACULTYOS_ADMIN_ROLES.has(role)) {
+      return res.status(403).json({ ok: false, error: 'Staff updates require Admin, Principal, MD, or HOD authorization.' });
+    }
+    const scope = resolveErpScope(req, req.authUser);
+    const staffMember = updateStaffServer(
+      scope.institutionId,
+      scope.environment,
+      req.params.id,
+      { name: req.authUser?.name || role, role },
+      req.body || {}
+    );
+    return res.json({ ok: true, staff: staffMember });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to update staff record.' });
+  }
+});
+
+app.get('/api/timetable', requireAuth, (req: AuthenticatedRequest, res) => {
+  const scope = resolveErpScope(req, req.authUser);
+  const periods = getTimetableServer(scope.institutionId, scope.environment, {
+    departmentId: typeof req.query.departmentId === 'string' ? req.query.departmentId : undefined,
+    facultyId: typeof req.query.facultyId === 'string' ? req.query.facultyId : undefined,
+    semester: typeof req.query.semester === 'string' ? req.query.semester : undefined,
+  });
+  return res.json({ ok: true, periods });
+});
+
+app.post('/api/timetable', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!FACULTYOS_ADMIN_ROLES.has(role)) {
+      return res.status(403).json({ ok: false, error: 'Timetable creation requires Admin, Principal, MD, or HOD permissions.' });
+    }
+    const scope = resolveErpScope(req, req.authUser);
+    const period = createTimetablePeriodServer(
+      scope.institutionId,
+      scope.environment,
+      { name: req.authUser?.name || role, role },
+      req.body || {}
+    );
+    return res.json({ ok: true, period });
+  } catch (err: any) {
+    const msg = err?.message || 'Unable to schedule timetable period.';
+    const status = msg.toLowerCase().includes('conflict') ? 409 : 400;
+    return res.status(status).json({ ok: false, error: msg });
+  }
+});
+
+app.put('/api/timetable/:id', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!FACULTYOS_ADMIN_ROLES.has(role)) {
+      return res.status(403).json({ ok: false, error: 'Timetable updates require Admin, Principal, MD, or HOD permissions.' });
+    }
+    const scope = resolveErpScope(req, req.authUser);
+    const period = updateTimetablePeriodServer(
+      scope.institutionId,
+      scope.environment,
+      req.params.id,
+      { name: req.authUser?.name || role, role },
+      req.body || {}
+    );
+    return res.json({ ok: true, period });
+  } catch (err: any) {
+    const msg = err?.message || 'Unable to update timetable slot.';
+    const status = msg.toLowerCase().includes('conflict') ? 409 : 400;
+    return res.status(status).json({ ok: false, error: msg });
+  }
+});
+
+app.post('/api/attendance/sessions', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!FACULTYOS_TEACHING_ROLES.has(role)) {
+      return res.status(403).json({ ok: false, error: 'Creating QR attendance sessions requires Faculty, HOD, or Admin permissions.' });
+    }
+    const scope = resolveErpScope(req, req.authUser);
+    const session = createAttendanceSessionServer(
+      scope.institutionId,
+      scope.environment,
+      { id: req.authUser?.sub || 'USR', name: req.authUser?.name || role, role },
+      req.body || {}
+    );
+    appendServerAuditLog({
+      actorId: req.authUser?.sub || 'USR',
+      actorName: req.authUser?.name || role,
+      actorRole: role,
+      tenantId: scope.institutionId,
+      action: 'FACULTYOS_QR_SESSION_OPENED',
+      details: `${session.subjectCode} · ${session.periodLabel}`,
+    });
+    return res.json({ ok: true, session });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to create attendance session.' });
+  }
+});
+
+app.post('/api/attendance/sessions/:id/qr', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!FACULTYOS_TEACHING_ROLES.has(role)) {
+      return res.status(403).json({ ok: false, error: 'Refreshing session QR tokens requires Faculty, HOD, or Admin role.' });
+    }
+    const scope = resolveErpScope(req, req.authUser);
+    const session = rotateAttendanceSessionQrServer(scope.institutionId, scope.environment, req.params.id);
+    return res.json({ ok: true, session });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to rotate QR token.' });
+  }
+});
+
+app.post('/api/attendance/scan', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const scope = resolveErpScope(req, req.authUser);
+    const role = (req.authUser?.role || '').toUpperCase();
+    const result = scanAttendanceQrServer(scope.institutionId, scope.environment, {
+      tokenString: String(req.body?.tokenString || ''),
+      studentId: req.body?.studentId || (role === 'STUDENT' ? req.authUser?.sub : undefined),
+      registerNumber: req.body?.registerNumber,
+      studentName: req.body?.studentName || req.authUser?.name,
+    });
+    return res.json({ ok: true, ...result });
+  } catch (err: any) {
+    const msg = err?.message || 'QR attendance verification failed.';
+    const status = msg.toLowerCase().includes('duplicate') ? 409 : 400;
+    return res.status(status).json({ ok: false, error: msg });
+  }
+});
+
+app.post('/api/attendance/manual', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!FACULTYOS_TEACHING_ROLES.has(role)) {
+      return res.status(403).json({ ok: false, error: 'Manual roll marking requires Faculty, HOD, or Admin authorization.' });
+    }
+    const scope = resolveErpScope(req, req.authUser);
+    const record = markManualAttendanceServer(
+      scope.institutionId,
+      scope.environment,
+      { name: req.authUser?.name || role, role },
+      req.body || {}
+    );
+    return res.json({ ok: true, record });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to record manual attendance.' });
+  }
+});
+
+app.post('/api/attendance/sessions/:id/close', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!FACULTYOS_TEACHING_ROLES.has(role)) {
+      return res.status(403).json({ ok: false, error: 'Closing attendance sessions requires Faculty, HOD, or Admin permissions.' });
+    }
+    const scope = resolveErpScope(req, req.authUser);
+    const result = closeAttendanceSessionServer(
+      scope.institutionId,
+      scope.environment,
+      req.params.id,
+      { name: req.authUser?.name || role, role },
+      req.body?.autoMarkAbsent !== false
+    );
+    return res.json({ ok: true, ...result });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to close attendance session.' });
+  }
+});
+
+app.post('/api/attendance/corrections', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const scope = resolveErpScope(req, req.authUser);
+    const role = (req.authUser?.role || '').toUpperCase();
+    const correction = createAttendanceCorrectionServer(
+      scope.institutionId,
+      scope.environment,
+      { name: req.authUser?.name || role, role },
+      req.body || {}
+    );
+    return res.json({ ok: true, correction });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to submit attendance correction.' });
+  }
+});
+
+app.put('/api/attendance/corrections/:id/review', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!FACULTYOS_ADMIN_ROLES.has(role)) {
+      return res.status(403).json({ ok: false, error: 'Reviewing attendance corrections requires HOD, Principal, or Admin role.' });
+    }
+    const scope = resolveErpScope(req, req.authUser);
+    const decision = req.body?.decision === 'REJECTED' ? 'REJECTED' : 'APPROVED';
+    const correction = reviewAttendanceCorrectionServer(
+      scope.institutionId,
+      scope.environment,
+      req.params.id,
+      { name: req.authUser?.name || role, role },
+      decision
+    );
+    appendServerAuditLog({
+      actorId: req.authUser?.sub || 'USR',
+      actorName: req.authUser?.name || role,
+      actorRole: role,
+      tenantId: scope.institutionId,
+      action: `FACULTYOS_CORRECTION_${decision}`,
+      details: `${correction.registerNumber} (${correction.originalStatus} -> ${correction.correctedStatus})`,
+    });
+    return res.json({ ok: true, correction });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to review correction.' });
+  }
+});
+
+app.get('/api/attendance/reports', requireAuth, (req: AuthenticatedRequest, res) => {
+  const scope = resolveErpScope(req, req.authUser);
+  const report = buildFacultyOsReportsServer(scope.institutionId, scope.environment, 'attendance', {
+    startDate: typeof req.query.startDate === 'string' ? req.query.startDate : undefined,
+    endDate: typeof req.query.endDate === 'string' ? req.query.endDate : undefined,
+    departmentId: typeof req.query.departmentId === 'string' ? req.query.departmentId : undefined,
+    semester: typeof req.query.semester === 'string' ? req.query.semester : undefined,
+    facultyId: typeof req.query.facultyId === 'string' ? req.query.facultyId : undefined,
+    studentId: typeof req.query.studentId === 'string' ? req.query.studentId : undefined,
+  });
+  return res.json({ ok: true, report });
+});
+
+app.post('/api/faculty-attendance/check-in', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!FACULTYOS_TEACHING_ROLES.has(role)) {
+      return res.status(403).json({ ok: false, error: 'Faculty attendance check-in requires a faculty/admin account.' });
+    }
+    const scope = resolveErpScope(req, req.authUser);
+    const log = facultyCheckInServer(scope.institutionId, scope.environment, req.body || {});
+    return res.json({ ok: true, log });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Faculty QR check-in failed.' });
+  }
+});
+
+app.post('/api/faculty-attendance/check-out', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!FACULTYOS_TEACHING_ROLES.has(role)) {
+      return res.status(403).json({ ok: false, error: 'Faculty attendance check-out requires a faculty/admin account.' });
+    }
+    const scope = resolveErpScope(req, req.authUser);
+    const log = facultyCheckOutServer(scope.institutionId, scope.environment, req.body || {});
+    return res.json({ ok: true, log });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Faculty QR check-out failed.' });
+  }
+});
+
+app.get('/api/faculty-attendance/history', requireAuth, (req: AuthenticatedRequest, res) => {
+  const scope = resolveErpScope(req, req.authUser);
+  const report = buildFacultyOsReportsServer(scope.institutionId, scope.environment, 'faculty', {
+    departmentId: typeof req.query.departmentId === 'string' ? req.query.departmentId : undefined,
+    facultyId: typeof req.query.facultyId === 'string' ? req.query.facultyId : undefined,
+  });
+  return res.json({ ok: true, logs: report.facultyAttendance });
+});
+
+app.post('/api/staff-attendance/check-in', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const scope = resolveErpScope(req, req.authUser);
+    const log = staffCheckInServer(scope.institutionId, scope.environment, req.body || {});
+    return res.json({ ok: true, log });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Staff QR check-in failed.' });
+  }
+});
+
+app.post('/api/staff-attendance/check-out', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const scope = resolveErpScope(req, req.authUser);
+    const log = staffCheckOutServer(scope.institutionId, scope.environment, req.body || {});
+    return res.json({ ok: true, log });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Staff QR check-out failed.' });
+  }
+});
+
+app.post('/api/leaves', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const scope = resolveErpScope(req, req.authUser);
+    const leaveRequest = createLeaveRequestServer(scope.institutionId, scope.environment, req.body || {});
+    return res.json({ ok: true, leaveRequest });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to submit leave request.' });
+  }
+});
+
+app.get('/api/leaves', requireAuth, (req: AuthenticatedRequest, res) => {
+  const scope = resolveErpScope(req, req.authUser);
+  const workspace = getFacultyOsWorkspaceServer(scope.institutionId, scope.environment);
+  return res.json({
+    ok: true,
+    leaveRequests: workspace.leaveRequests,
+    leaveBalances: workspace.leaveBalances,
+  });
+});
+
+app.put('/api/leaves/:id/approve', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!FACULTYOS_LEAVE_APPROVER_ROLES.has(role)) {
+      return res.status(403).json({ ok: false, error: 'Leave approval requires HOD, Principal, MD, or Institution Admin role.' });
+    }
+    const scope = resolveErpScope(req, req.authUser);
+    const leaveRequest = approveLeaveRequestServer(
+      scope.institutionId,
+      scope.environment,
+      req.params.id,
+      { name: req.authUser?.name || role, role }
+    );
+    appendServerAuditLog({
+      actorId: req.authUser?.sub || 'USR',
+      actorName: req.authUser?.name || role,
+      actorRole: role,
+      tenantId: scope.institutionId,
+      action: `FACULTYOS_LEAVE_${leaveRequest.workflowStatus}`,
+      details: `${leaveRequest.applicantName} (${leaveRequest.leaveType} · ${leaveRequest.totalDays}d)`,
+    });
+    return res.json({ ok: true, leaveRequest });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to approve leave request.' });
+  }
+});
+
+app.put('/api/leaves/:id/reject', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const role = (req.authUser?.role || '').toUpperCase();
+    if (!FACULTYOS_LEAVE_APPROVER_ROLES.has(role)) {
+      return res.status(403).json({ ok: false, error: 'Leave rejection requires HOD, Principal, MD, or Institution Admin role.' });
+    }
+    const scope = resolveErpScope(req, req.authUser);
+    const leaveRequest = rejectLeaveRequestServer(
+      scope.institutionId,
+      scope.environment,
+      req.params.id,
+      { name: req.authUser?.name || role, role },
+      String(req.body?.rejectionReason || '')
+    );
+    return res.json({ ok: true, leaveRequest });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err?.message || 'Unable to reject leave request.' });
+  }
+});
+
+app.post('/api/facultyos/notifications/read', requireAuth, (req: AuthenticatedRequest, res) => {
+  const scope = resolveErpScope(req, req.authUser);
+  const notifications = markFacultyOsNotificationsReadServer(scope.institutionId, scope.environment);
+  return res.json({ ok: true, notifications });
+});
+
+app.get('/api/reports/:kind', requireAuth, (req: AuthenticatedRequest, res) => {
+  const rawKind = req.params.kind;
+  const kind =
+    rawKind === 'institution' || rawKind === 'department' || rawKind === 'faculty' || rawKind === 'student'
+      ? rawKind
+      : 'institution';
+  const scope = resolveErpScope(req, req.authUser);
+  const report = buildFacultyOsReportsServer(scope.institutionId, scope.environment, kind, {
+    startDate: typeof req.query.startDate === 'string' ? req.query.startDate : undefined,
+    endDate: typeof req.query.endDate === 'string' ? req.query.endDate : undefined,
+    departmentId: typeof req.query.departmentId === 'string' ? req.query.departmentId : undefined,
+    semester: typeof req.query.semester === 'string' ? req.query.semester : undefined,
+    facultyId: typeof req.query.facultyId === 'string' ? req.query.facultyId : undefined,
+    studentId: typeof req.query.studentId === 'string' ? req.query.studentId : undefined,
+  });
+  return res.json({ ok: true, report });
 });
 
 // Welcome Email Template

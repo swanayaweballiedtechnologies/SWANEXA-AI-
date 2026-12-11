@@ -14,14 +14,20 @@ export type UserRole =
   | 'HOD'
   | 'ADMIN'
   | 'ACADEMIC_ADMIN'
+  | 'EXAM_CONTROLLER'
+  | 'COURSE_DIRECTOR'
   | 'INSTRUCTOR'
   | 'TRAINER'
+  | 'TUTOR'
+  | 'EVENT_COORDINATOR'
+  | 'OFFICE_STAFF'
   | 'STUDENT'
   | 'ALUMNI'
   | 'REVIEWER'
   | 'FINANCE'
   | 'COUNSELLOR'
   | 'CAREER'
+  | 'EMPLOYER'
   | 'PARENT';
 
 export interface User {

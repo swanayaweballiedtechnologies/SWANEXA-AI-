@@ -1,39 +1,6 @@
 {
   "feeStructures": [
     {
-      "id": "fh-ten-demo-sandbox-tuition",
-      "tenantId": "ten-demo-sandbox",
-      "title": "Academic Semester Tuition Fee",
-      "category": "TUITION",
-      "amount": 45000,
-      "frequency": "SEMESTER",
-      "dueDate": "2027-01-15",
-      "active": true,
-      "createdAt": "2026-12-04T08:01:22.368Z"
-    },
-    {
-      "id": "fh-ten-demo-sandbox-exam",
-      "tenantId": "ten-demo-sandbox",
-      "title": "University / Academy Examination Fee",
-      "category": "EXAMINATION",
-      "amount": 3500,
-      "frequency": "SEMESTER",
-      "dueDate": "2027-01-15",
-      "active": true,
-      "createdAt": "2026-12-04T08:01:22.368Z"
-    },
-    {
-      "id": "fh-ten-demo-sandbox-lab",
-      "tenantId": "ten-demo-sandbox",
-      "title": "Practical Studio & Laboratory Access",
-      "category": "LAB_STUDIO",
-      "amount": 8500,
-      "frequency": "SEMESTER",
-      "dueDate": "2027-01-15",
-      "active": true,
-      "createdAt": "2026-12-04T08:01:22.368Z"
-    },
-    {
       "id": "fh-ten-early-college-tuition",
       "tenantId": "ten-early-college",
       "title": "Academic Semester Tuition Fee",
@@ -42,7 +9,7 @@
       "frequency": "SEMESTER",
       "dueDate": "2027-01-15",
       "active": true,
-      "createdAt": "2026-12-09T01:07:44.059Z"
+      "createdAt": "2026-12-11T08:28:31.491Z"
     },
     {
       "id": "fh-ten-early-college-exam",
@@ -53,7 +20,7 @@
       "frequency": "SEMESTER",
       "dueDate": "2027-01-15",
       "active": true,
-      "createdAt": "2026-12-09T01:07:44.059Z"
+      "createdAt": "2026-12-11T08:28:31.491Z"
     },
     {
       "id": "fh-ten-early-college-lab",
@@ -64,7 +31,7 @@
       "frequency": "SEMESTER",
       "dueDate": "2027-01-15",
       "active": true,
-      "createdAt": "2026-12-09T01:07:44.059Z"
+      "createdAt": "2026-12-11T08:28:31.491Z"
     },
     {
       "id": "fh-ten-early-academy-tuition",
@@ -75,7 +42,7 @@
       "frequency": "SEMESTER",
       "dueDate": "2027-01-15",
       "active": true,
-      "createdAt": "2026-12-09T01:07:44.071Z"
+      "createdAt": "2026-12-11T08:28:31.492Z"
     },
     {
       "id": "fh-ten-early-academy-exam",
@@ -86,7 +53,7 @@
       "frequency": "SEMESTER",
       "dueDate": "2027-01-15",
       "active": true,
-      "createdAt": "2026-12-09T01:07:44.071Z"
+      "createdAt": "2026-12-11T08:28:31.492Z"
     },
     {
       "id": "fh-ten-early-academy-lab",
@@ -97,10 +64,112 @@
       "frequency": "SEMESTER",
       "dueDate": "2027-01-15",
       "active": true,
-      "createdAt": "2026-12-09T01:07:44.071Z"
+      "createdAt": "2026-12-11T08:28:31.492Z"
+    },
+    {
+      "id": "fh-ten-demo-sandbox-tuition",
+      "tenantId": "ten-demo-sandbox",
+      "title": "Academic Semester Tuition Fee",
+      "category": "TUITION",
+      "amount": 45000,
+      "frequency": "SEMESTER",
+      "dueDate": "2027-01-15",
+      "active": true,
+      "createdAt": "2026-12-11T14:17:38.009Z"
+    },
+    {
+      "id": "fh-ten-demo-sandbox-exam",
+      "tenantId": "ten-demo-sandbox",
+      "title": "University / Academy Examination Fee",
+      "category": "EXAMINATION",
+      "amount": 3500,
+      "frequency": "SEMESTER",
+      "dueDate": "2027-01-15",
+      "active": true,
+      "createdAt": "2026-12-11T14:17:38.009Z"
+    },
+    {
+      "id": "fh-ten-demo-sandbox-lab",
+      "tenantId": "ten-demo-sandbox",
+      "title": "Practical Studio & Laboratory Access",
+      "category": "LAB_STUDIO",
+      "amount": 8500,
+      "frequency": "SEMESTER",
+      "dueDate": "2027-01-15",
+      "active": true,
+      "createdAt": "2026-12-11T14:17:38.009Z"
     }
   ],
   "invoices": [
+    {
+      "id": "inv-ten-demo-sandbox-1",
+      "tenantId": "ten-demo-sandbox",
+      "invoiceNo": "SWAN-INV-EA-101",
+      "studentId": "ten-demo-sandbox-stu1",
+      "studentName": "Aarav Menon (Sandbox)",
+      "courseId": "ten-demo-sandbox-c1",
+      "category": "TUITION",
+      "feeHeadTitle": "Academic Semester Tuition Fee",
+      "amount": 45000,
+      "discountAmount": 0,
+      "dueDate": "2027-01-05",
+      "status": "PARTIAL",
+      "paidAmount": 25000,
+      "createdAt": "2026-12-11",
+      "payments": [
+        {
+          "id": "pay-ten-demo-sandbox-1",
+          "invoiceId": "inv-ten-demo-sandbox-1",
+          "studentId": "ten-demo-sandbox-stu1",
+          "studentName": "Aarav Menon (Sandbox)",
+          "courseId": "ten-demo-sandbox-c1",
+          "feeHeadTitle": "Academic Semester Tuition Fee",
+          "category": "TUITION",
+          "status": "PARTIAL",
+          "amount": 25000,
+          "date": "2026-12-11",
+          "method": "UPI / Online Transfer",
+          "receiptNo": "SWAN-REC-2026-88101",
+          "referenceNo": "UTR-EA-55219",
+          "recordedBy": "Early Access Finance Desk",
+          "notes": "Sandbox sample partial installment"
+        }
+      ]
+    },
+    {
+      "id": "inv-ten-demo-sandbox-2",
+      "tenantId": "ten-demo-sandbox",
+      "invoiceNo": "SWAN-INV-EA-102",
+      "studentId": "ten-demo-sandbox-stu2",
+      "studentName": "Nandini Nair (Sandbox)",
+      "courseId": "ten-demo-sandbox-c2",
+      "category": "EXAMINATION",
+      "feeHeadTitle": "Semester Examination & Lab Fee",
+      "amount": 3500,
+      "discountAmount": 0,
+      "dueDate": "2027-01-05",
+      "status": "PAID",
+      "paidAmount": 3500,
+      "createdAt": "2026-12-11",
+      "payments": [
+        {
+          "id": "pay-ten-demo-sandbox-2",
+          "invoiceId": "inv-ten-demo-sandbox-2",
+          "studentId": "ten-demo-sandbox-stu2",
+          "studentName": "Nandini Nair (Sandbox)",
+          "courseId": "ten-demo-sandbox-c2",
+          "feeHeadTitle": "Semester Examination & Lab Fee",
+          "category": "EXAMINATION",
+          "status": "PAID",
+          "amount": 3500,
+          "date": "2026-12-11",
+          "method": "Bank NEFT / IMPS",
+          "receiptNo": "SWAN-REC-2026-88102",
+          "referenceNo": "NEFT-EA-10934",
+          "recordedBy": "Early Access Finance Desk"
+        }
+      ]
+    },
     {
       "id": "inv-ten-early-academy-1",
       "tenantId": "ten-early-academy",
@@ -112,10 +181,10 @@
       "feeHeadTitle": "Diploma Tuition Installment 1",
       "amount": 45000,
       "discountAmount": 0,
-      "dueDate": "2027-01-03",
+      "dueDate": "2027-01-05",
       "status": "PARTIAL",
       "paidAmount": 25000,
-      "createdAt": "2026-12-09",
+      "createdAt": "2026-12-11",
       "payments": [
         {
           "id": "pay-ten-early-academy-1",
@@ -127,7 +196,7 @@
           "category": "TUITION",
           "status": "PARTIAL",
           "amount": 25000,
-          "date": "2026-12-09",
+          "date": "2026-12-11",
           "method": "UPI / Online Transfer",
           "receiptNo": "SWAN-REC-2026-88101",
           "referenceNo": "UTR-EA-55219",
@@ -147,10 +216,10 @@
       "feeHeadTitle": "Semester Examination & Lab Fee",
       "amount": 3500,
       "discountAmount": 0,
-      "dueDate": "2027-01-03",
+      "dueDate": "2027-01-05",
       "status": "PAID",
       "paidAmount": 3500,
-      "createdAt": "2026-12-09",
+      "createdAt": "2026-12-11",
       "payments": [
         {
           "id": "pay-ten-early-academy-2",
@@ -162,7 +231,7 @@
           "category": "EXAMINATION",
           "status": "PAID",
           "amount": 3500,
-          "date": "2026-12-09",
+          "date": "2026-12-11",
           "method": "Bank NEFT / IMPS",
           "receiptNo": "SWAN-REC-2026-88102",
           "referenceNo": "NEFT-EA-10934",
@@ -181,10 +250,10 @@
       "feeHeadTitle": "Academic Semester Tuition Fee",
       "amount": 45000,
       "discountAmount": 0,
-      "dueDate": "2027-01-03",
+      "dueDate": "2027-01-05",
       "status": "PARTIAL",
       "paidAmount": 25000,
-      "createdAt": "2026-12-09",
+      "createdAt": "2026-12-11",
       "payments": [
         {
           "id": "pay-ten-early-college-1",
@@ -196,7 +265,7 @@
           "category": "TUITION",
           "status": "PARTIAL",
           "amount": 25000,
-          "date": "2026-12-09",
+          "date": "2026-12-11",
           "method": "UPI / Online Transfer",
           "receiptNo": "SWAN-REC-2026-88101",
           "referenceNo": "UTR-EA-55219",
@@ -216,10 +285,10 @@
       "feeHeadTitle": "Semester Examination & Lab Fee",
       "amount": 3500,
       "discountAmount": 0,
-      "dueDate": "2027-01-03",
+      "dueDate": "2027-01-05",
       "status": "PAID",
       "paidAmount": 3500,
-      "createdAt": "2026-12-09",
+      "createdAt": "2026-12-11",
       "payments": [
         {
           "id": "pay-ten-early-college-2",
@@ -231,7 +300,7 @@
           "category": "EXAMINATION",
           "status": "PAID",
           "amount": 3500,
-          "date": "2026-12-09",
+          "date": "2026-12-11",
           "method": "Bank NEFT / IMPS",
           "receiptNo": "SWAN-REC-2026-88102",
           "referenceNo": "NEFT-EA-10934",
@@ -252,7 +321,7 @@
       "lateFeePerDay": 50,
       "policySummary": "Scholars with 75%+ attendance are eligible without fine. Scholars between 65% and 74.9% may apply for HOD-recommended Condonation with Medical/Duty PDF proof and pay the assessed condonation fee. Below 65% requires Principal/Director special board review.",
       "updatedBy": "Academic Finance Committee",
-      "updatedAt": "2026-12-09"
+      "updatedAt": "2026-12-11"
     },
     {
       "id": "pol-ten-early-academy-default",
@@ -265,7 +334,20 @@
       "lateFeePerDay": 50,
       "policySummary": "Scholars with 75%+ attendance are eligible without fine. Scholars between 65% and 74.9% may apply for HOD-recommended Condonation with Medical/Duty PDF proof and pay the assessed condonation fee. Below 65% requires Principal/Director special board review.",
       "updatedBy": "Academic Finance Committee",
-      "updatedAt": "2026-12-09"
+      "updatedAt": "2026-12-11"
+    },
+    {
+      "id": "pol-ten-demo-sandbox-default",
+      "tenantId": "ten-demo-sandbox",
+      "title": "Institutional Attendance Condonation & Fine Policy",
+      "minRequiredAttendance": 75,
+      "condonableMinAttendance": 65,
+      "baseCondonationFee": 1500,
+      "perPercentShortageFine": 250,
+      "lateFeePerDay": 50,
+      "policySummary": "Scholars with 75%+ attendance are eligible without fine. Scholars between 65% and 74.9% may apply for HOD-recommended Condonation with Medical/Duty PDF proof and pay the assessed condonation fee. Below 65% requires Principal/Director special board review.",
+      "updatedBy": "Academic Finance Committee",
+      "updatedAt": "2026-12-11"
     }
   ],
   "fines": [],

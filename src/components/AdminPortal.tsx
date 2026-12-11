@@ -49,6 +49,7 @@ export default function AdminPortal({ activeRole, currentUser, onRefreshAllData,
 
   // Navigation Sub-tab within Admin portal
   const [activeSubTab, setActiveSubTab] = useState<string>('registrations');
+  const [adminNotice, setAdminNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
 
   const handleAddAdmin = (e: React.FormEvent) => {
@@ -68,7 +69,7 @@ export default function AdminPortal({ activeRole, currentUser, onRefreshAllData,
     const users = SwanayaDatabase.get<User[]>("users");
     SwanayaDatabase.set("users", [...users, newUser]);
     onRefreshAllData();
-    alert('Admin added successfully!');
+    setAdminNotice({ type: 'ok', text: `Administrator ${name} added successfully.` });
     form.reset();
   };
 
@@ -363,8 +364,8 @@ export default function AdminPortal({ activeRole, currentUser, onRefreshAllData,
       }
       setIsCourseModalOpen(false);
       onRefreshAllData();
-    } catch (err) {
-      alert('Failed to save course.');
+    } catch {
+      setAdminNotice({ type: 'err', text: 'Failed to save course. Please verify permissions and retry.' });
     }
   };
 
@@ -482,6 +483,21 @@ export default function AdminPortal({ activeRole, currentUser, onRefreshAllData,
           </button>
         </div>
       </div>
+
+      {adminNotice && (
+        <div
+          className={`p-3 rounded-lg border text-xs flex items-center justify-between ${
+            adminNotice.type === 'ok'
+              ? 'bg-emerald-950/60 border-emerald-500/30 text-emerald-200'
+              : 'bg-rose-950/60 border-rose-500/30 text-rose-200'
+          }`}
+        >
+          <span>{adminNotice.text}</span>
+          <button type="button" onClick={() => setAdminNotice(null)} className="underline text-[11px] ml-3 cursor-pointer">
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* Dynamic Navigation Sub-tabs */}
       <div className="flex flex-wrap items-center gap-1 bg-slate-900/60 border border-slate-800 p-1 rounded-md">

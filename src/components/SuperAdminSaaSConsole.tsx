@@ -572,6 +572,39 @@ export default function SuperAdminSaaSConsole({
     }
   };
 
+  const handleToggleTenant3dAddon = async (tenantId: string, enable3d: boolean) => {
+    setProcessingAction(true);
+    try {
+      const res = await fetch(`/api/saas/tenants/${tenantId}/campus-config`, {
+        method: 'PATCH',
+        headers: getSuperAdminAuthHeaders(),
+        body: JSON.stringify({
+          addon3dNavigation: enable3d,
+          addon3dModelingStatus: enable3d ? 'ACTIVE' : 'PREVIEW',
+          campusNavActivated: true,
+        }),
+      });
+      if (res.status === 401 || res.status === 403) {
+        handleUnauthorizedResponse();
+        return;
+      }
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        setActionNotice({
+          type: 'success',
+          text: `Updated 3D Campus Navigation Add-on to ${enable3d ? 'ACTIVE' : 'Standard 2D + Preview'}.`,
+        });
+        fetchOverview();
+      } else {
+        throw new Error(data.error || 'Failed to update 3D campus configuration.');
+      }
+    } catch (err: any) {
+      setActionNotice({ type: 'error', text: err?.message || 'Unable to update 3D add-on.' });
+    } finally {
+      setProcessingAction(false);
+    }
+  };
+
   const handleUpdateQuote = async (enquiryId: string, status: QuoteEnquiryStatus) => {
     const notes = prompt(`Update quote to ${status}. Internal remarks:`, '');
     if (notes === null) return;
@@ -952,7 +985,7 @@ export default function SuperAdminSaaSConsole({
                   )}
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 p-3 bg-[#050918]/80 rounded-lg border border-slate-800 text-xs font-mono">
+                <div className="grid grid-cols-4 gap-2 p-3 bg-[#050918]/80 rounded-lg border border-slate-800 text-xs font-mono">
                   <div>
                     <span className="text-[9px] text-slate-500 uppercase block">Tier</span>
                     <strong className="text-slate-200">{t.packageType}</strong>
@@ -962,6 +995,12 @@ export default function SuperAdminSaaSConsole({
                     <strong className="text-slate-200 tabular-nums">{t.maxStudentsLimit}</strong>
                   </div>
                   <div>
+                    <span className="text-[9px] text-slate-500 uppercase block">3D Campus</span>
+                    <strong className={t.addon3dNavigation ? 'text-emerald-400' : 'text-amber-300'}>
+                      {t.addon3dNavigation ? 'ACTIVE' : '2D ONLY'}
+                    </strong>
+                  </div>
+                  <div>
                     <span className="text-[9px] text-slate-500 uppercase block">Expires</span>
                     <strong className="text-blue-300 tabular-nums">
                       {t.trialExpiresAt ? t.trialExpiresAt.substring(0, 10) : 'Active'}
@@ -969,14 +1008,25 @@ export default function SuperAdminSaaSConsole({
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-slate-800 flex items-center justify-between text-xs">
-                  <div className="space-x-2">
+                <div className="pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       onClick={() => handleExtendTrial(t.id)}
                       className="px-2.5 py-1 bg-[#0b132b] hover:bg-slate-800 border border-slate-700 text-slate-200 rounded font-semibold cursor-pointer"
                     >
                       Extend Trial
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleTenant3dAddon(t.id, !t.addon3dNavigation)}
+                      className={`px-2.5 py-1 rounded font-semibold border cursor-pointer ${
+                        t.addon3dNavigation
+                          ? 'bg-blue-600/20 text-blue-300 border-blue-500/35'
+                          : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                      }`}
+                    >
+                      {t.addon3dNavigation ? '3D On' : 'Enable 3D'}
                     </button>
                     {t.status === 'TRIAL_ACTIVE' && (
                       <button

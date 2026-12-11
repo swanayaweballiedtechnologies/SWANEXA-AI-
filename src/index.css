@@ -93,6 +93,36 @@
   border: 1px solid rgba(99, 102, 241, 0.22);
 }
 
+@keyframes seatLocatedPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.45), 0 0 14px rgba(251, 191, 36, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(251, 191, 36, 0), 0 0 24px rgba(251, 191, 36, 0.42);
+  }
+}
+
+@keyframes seatAllocatedPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.25), 0 2px 8px rgba(16, 185, 129, 0.08);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0), 0 4px 16px rgba(56, 189, 248, 0.2);
+  }
+}
+
+@keyframes seatCardGlowHover {
+  0% {
+    box-shadow: 0 0 0 rgba(56, 189, 248, 0);
+  }
+  50% {
+    box-shadow: 0 0 22px rgba(56, 189, 248, 0.4), 0 0 10px rgba(14, 165, 233, 0.3);
+  }
+  100% {
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.25);
+  }
+}
+
 .animate-fade-up {
   animation: fadeSlideUp 0.45s ease-out both;
 }
@@ -101,9 +131,19 @@
   animation: floatSlow 6s ease-in-out infinite;
 }
 
+.animate-seat-located {
+  animation: seatLocatedPulse 2.4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.animate-seat-allocated {
+  animation: seatAllocatedPulse 3.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-up,
-  .animate-float-slow {
+  .animate-float-slow,
+  .animate-seat-located,
+  .animate-seat-allocated {
     animation: none !important;
   }
 }

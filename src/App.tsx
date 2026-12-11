@@ -45,6 +45,17 @@ import SuperAdminSaaSConsole from './components/SuperAdminSaaSConsole';
 import CourseTimetableHub from './components/CourseTimetableHub';
 import InstitutionOnboardingModal from './components/InstitutionOnboardingModal';
 import AcademyDirectorDashboard from './components/AcademyDirectorDashboard';
+import BonafideLettersPortal from './components/BonafideLettersPortal';
+import ExamSeatLocatorPortal from './components/ExamSeatLocatorPortal';
+import PublicQrCampusNavigator from './components/PublicQrCampusNavigator';
+import SemesterPlannerPortal from './components/SemesterPlannerPortal';
+import EventsVenuesPortal from './components/EventsVenuesPortal';
+import CourseSyllabusCreatorPortal from './components/CourseSyllabusCreatorPortal';
+import MarksResultsPortal from './components/MarksResultsPortal';
+import { PrincipalApprovalCenter } from './components/PrincipalApprovalCenter';
+import { SystemOptimisationCenter } from './components/SystemOptimisationCenter';
+import { EcosystemHubPortal } from './components/EcosystemHubPortal';
+import FacultyOsPortal from './components/FacultyOsPortal';
 import { TrialRequestModal, QuoteEnquiryModal, InstitutionLoginModal } from './components/SwanexaModals';
 import type { Tenant } from './types/saas';
 import type { EarlyAccessTrack } from './types/earlyAccess';
@@ -84,9 +95,16 @@ import {
   Wrench,
   Bot,
   Calendar,
+  CalendarRange,
   RotateCcw,
   Download,
   MessageSquare,
+  FileSignature,
+  MapPin,
+  Cpu,
+  Globe,
+  Award,
+  QrCode,
 } from 'lucide-react';
 import { useAuth } from './components/FirebaseAuthProvider';
 import { collection, query, where, onSnapshot } from 'firebase/firestore';
@@ -121,10 +139,36 @@ export default function App() {
   };
 
   // Application general views
-  // 'landing' | 'early-access' | 'college-website' | 'login' | 'portfolio' | 'portal' | 'course-selection' | 'super-admin'
+  // 'landing' | 'early-access' | 'college-website' | 'login' | 'portfolio' | 'portal' | 'course-selection' | 'super-admin' | 'public-qr'
+  const [qrNavParams, setQrNavParams] = useState<{
+    tenantId: string;
+    nodeId?: string;
+    qrSlug?: string;
+    regNo?: string;
+  }>(() => {
+    if (typeof window !== 'undefined') {
+      const sp = new URLSearchParams(window.location.search);
+      return {
+        tenantId: sp.get('tenant') || 'ten-demo-sandbox',
+        nodeId: sp.get('node') || undefined,
+        qrSlug: sp.get('qr') || undefined,
+        regNo: sp.get('reg') || undefined,
+      };
+    }
+    return { tenantId: 'ten-demo-sandbox' };
+  });
+
   const [currentView, setCurrentView] = useState<
-    'landing' | 'early-access' | 'college-website' | 'login' | 'portfolio' | 'portal' | 'course-selection' | 'super-admin'
-  >('landing');
+    'landing' | 'early-access' | 'college-website' | 'login' | 'portfolio' | 'portal' | 'course-selection' | 'super-admin' | 'public-qr'
+  >(() => {
+    if (typeof window !== 'undefined') {
+      const sp = new URLSearchParams(window.location.search);
+      if (sp.get('nav') === '1' || sp.get('qr')) {
+        return 'public-qr';
+      }
+    }
+    return 'landing';
+  });
   const [earlyAccessSessionId, setEarlyAccessSessionId] = useState<string | null>(null);
   const [sandboxResetBusy, setSandboxResetBusy] = useState(false);
   const [courseSelectionOrigin, setCourseSelectionOrigin] = useState<'landing' | 'login' | 'college-website'>('landing');
@@ -510,6 +554,18 @@ export default function App() {
       setActivePortalTab('principal-desk');
     } else if (user.role === 'HOD') {
       setActivePortalTab('hod-desk');
+    } else if (user.role === 'EXAM_CONTROLLER') {
+      setActivePortalTab('exam-seat-locator');
+    } else if (user.role === 'COURSE_DIRECTOR') {
+      setActivePortalTab('course-syllabus-creator');
+    } else if (user.role === 'TUTOR') {
+      setActivePortalTab('bonafide-letters');
+    } else if (user.role === 'OFFICE_STAFF') {
+      setActivePortalTab('facultyos');
+    } else if (user.role === 'EVENT_COORDINATOR') {
+      setActivePortalTab('events-venues');
+    } else if (user.role === 'EMPLOYER') {
+      setActivePortalTab('ecosystem-hub');
     } else if (user.role === 'TRAINER') {
       setActivePortalTab('trainer-desk');
     } else if (user.role === 'STUDENT' || user.role === 'ALUMNI') {
@@ -689,6 +745,23 @@ export default function App() {
   };
 
   // Render main core layout depending on current overall navigation view
+  if (currentView === 'public-qr') {
+    return (
+      <PublicQrCampusNavigator
+        tenantId={qrNavParams.tenantId}
+        initialNodeId={qrNavParams.nodeId}
+        initialQrSlug={qrNavParams.qrSlug}
+        initialRegNo={qrNavParams.regNo}
+        onExitToPortal={() => {
+          if (typeof window !== 'undefined' && window.location.search) {
+            window.history.replaceState({}, '', window.location.pathname);
+          }
+          setCurrentView(activeUser ? 'portal' : 'landing');
+        }}
+      />
+    );
+  }
+
   if (currentView === 'early-access') {
     return (
       <div className="min-h-screen bg-[#050918] text-slate-100 flex flex-col font-sans">
@@ -1269,6 +1342,49 @@ export default function App() {
               </button>
             )}
 
+            {/* SWANNEXA AI — FACULTYOS & QR ATTENDANCE SUITE */}
+            {activeUser.role !== 'EMPLOYER' && activeUser.role !== 'CAREER' && activeUser.role !== 'COUNSELLOR' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActivePortalTab('facultyos');
+                  setMobileMenuOpen(false);
+                }}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer ${
+                  activePortalTab === 'facultyos'
+                    ? 'bg-amber-500/15 text-amber-200 border border-amber-500/35'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <QrCode className="w-4 h-4 text-amber-400" />
+                FacultyOS &amp; QR Suite
+              </button>
+            )}
+
+            {/* UNIFIED EXECUTIVE APPROVAL CENTRE */}
+            {(activeUser.role === 'SUPER_ADMIN' ||
+              activeUser.role === 'MD' ||
+              activeUser.role === 'PRINCIPAL' ||
+              activeUser.role === 'HOD' ||
+              activeUser.role === 'ADMIN' ||
+              activeUser.role === 'ACADEMIC_ADMIN') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActivePortalTab('approval-center');
+                  setMobileMenuOpen(false);
+                }}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer ${
+                  activePortalTab === 'approval-center'
+                    ? 'bg-amber-500/15 text-amber-200 border border-amber-500/30'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <CheckCircle2 className="w-4 h-4 text-amber-400" />
+                Approval Centre
+              </button>
+            )}
+
             {/* COURSE MANAGEMENT & TIMETABLE SCHEDULER */}
             {(activeUser.role === 'SUPER_ADMIN' ||
               activeUser.role === 'MD' ||
@@ -1295,6 +1411,194 @@ export default function App() {
               >
                 <Calendar className="w-4 h-4 text-sky-400" />
                 Course &amp; Timetable
+              </button>
+            )}
+
+            {/* COURSE CREATOR & ONLINE SYLLABUS */}
+            {(activeUser.role === 'SUPER_ADMIN' ||
+              activeUser.role === 'MD' ||
+              activeUser.role === 'PRINCIPAL' ||
+              activeUser.role === 'HOD' ||
+              activeUser.role === 'COURSE_DIRECTOR' ||
+              activeUser.role === 'TUTOR' ||
+              activeUser.role === 'ADMIN' ||
+              activeUser.role === 'ACADEMIC_ADMIN' ||
+              activeUser.role === 'INSTRUCTOR' ||
+              activeUser.role === 'TRAINER' ||
+              activeUser.role === 'STUDENT') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActivePortalTab('course-syllabus-creator');
+                  setMobileMenuOpen(false);
+                }}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer ${
+                  activePortalTab === 'course-syllabus-creator'
+                    ? 'bg-blue-500/15 text-blue-200 border border-blue-500/30'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <BookOpen className="w-4 h-4 text-amber-400" />
+                Course &amp; Syllabus Builder
+              </button>
+            )}
+
+            {/* SEMESTER & ACADEMIC PLANNER */}
+            {(activeUser.role === 'SUPER_ADMIN' ||
+              activeUser.role === 'MD' ||
+              activeUser.role === 'PRINCIPAL' ||
+              activeUser.role === 'HOD' ||
+              activeUser.role === 'COURSE_DIRECTOR' ||
+              activeUser.role === 'TUTOR' ||
+              activeUser.role === 'ADMIN' ||
+              activeUser.role === 'ACADEMIC_ADMIN' ||
+              activeUser.role === 'INSTRUCTOR' ||
+              activeUser.role === 'TRAINER' ||
+              activeUser.role === 'STUDENT' ||
+              activeUser.role === 'PARENT') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActivePortalTab('semester-planner');
+                  setMobileMenuOpen(false);
+                }}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer ${
+                  activePortalTab === 'semester-planner'
+                    ? 'bg-blue-500/15 text-blue-200 border border-blue-500/30'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <CalendarRange className="w-4 h-4 text-sky-400" />
+                Semester Planner
+              </button>
+            )}
+
+            {/* REQUEST LETTERS, BONAFIDE & APPROVALS */}
+            {activeUser.role !== 'EMPLOYER' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActivePortalTab('bonafide-letters');
+                  setMobileMenuOpen(false);
+                }}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer ${
+                  activePortalTab === 'bonafide-letters'
+                    ? 'bg-blue-500/15 text-blue-200 border border-blue-500/30'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <FileSignature className="w-4 h-4 text-emerald-400" />
+                Request Letters &amp; Seals
+              </button>
+            )}
+
+            {/* EXAMINATION SEAT LOCATOR */}
+            {activeUser.role !== 'EMPLOYER' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActivePortalTab('exam-seat-locator');
+                  setMobileMenuOpen(false);
+                }}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer ${
+                  activePortalTab === 'exam-seat-locator'
+                    ? 'bg-blue-500/15 text-blue-200 border border-blue-500/30'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <MapPin className="w-4 h-4 text-amber-400" />
+                Exam Control &amp; Campus Map
+              </button>
+            )}
+
+            {/* MARKS, GRADING & SGPA/CGPA RESULTS */}
+            {(activeUser.role === 'SUPER_ADMIN' ||
+              activeUser.role === 'MD' ||
+              activeUser.role === 'PRINCIPAL' ||
+              activeUser.role === 'EXAM_CONTROLLER' ||
+              activeUser.role === 'HOD' ||
+              activeUser.role === 'COURSE_DIRECTOR' ||
+              activeUser.role === 'ADMIN' ||
+              activeUser.role === 'ACADEMIC_ADMIN' ||
+              activeUser.role === 'INSTRUCTOR' ||
+              activeUser.role === 'TRAINER' ||
+              activeUser.role === 'STUDENT' ||
+              activeUser.role === 'PARENT') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActivePortalTab('marks-results');
+                  setMobileMenuOpen(false);
+                }}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer ${
+                  activePortalTab === 'marks-results'
+                    ? 'bg-blue-500/15 text-blue-200 border border-blue-500/30'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Award className="w-4 h-4 text-rose-400" />
+                Marks &amp; GPA Results
+              </button>
+            )}
+
+            {/* EVENTS, INDUSTRIAL VISITS, LLL & VENUE BOOKINGS */}
+            {activeUser.role !== 'EMPLOYER' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActivePortalTab('events-venues');
+                  setMobileMenuOpen(false);
+                }}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer ${
+                  activePortalTab === 'events-venues'
+                    ? 'bg-blue-500/15 text-blue-200 border border-blue-500/30'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Megaphone className="w-4 h-4 text-violet-400" />
+                Events, IV, LLL &amp; Venues
+              </button>
+            )}
+
+            {/* ECOSYSTEM HUB: PASSPORT, EMPLOYERS, RESEARCH & DIGITAL TWIN */}
+            <button
+              type="button"
+              onClick={() => {
+                setActivePortalTab('ecosystem-hub');
+                setMobileMenuOpen(false);
+              }}
+              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer ${
+                activePortalTab === 'ecosystem-hub'
+                  ? 'bg-blue-500/15 text-blue-200 border border-blue-500/30'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <Globe className="w-4 h-4 text-emerald-400" />
+              Passport, Careers &amp; Twin
+            </button>
+
+            {/* SYSTEM OPTIMISATION & INTELLIGENCE CENTRE */}
+            {(activeUser.role === 'SUPER_ADMIN' ||
+              activeUser.role === 'MD' ||
+              activeUser.role === 'PRINCIPAL' ||
+              activeUser.role === 'ADMIN' ||
+              activeUser.role === 'ACADEMIC_ADMIN' ||
+              activeUser.role === 'HOD' ||
+              activeUser.role === 'EXAM_CONTROLLER') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActivePortalTab('system-optimisation');
+                  setMobileMenuOpen(false);
+                }}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer ${
+                  activePortalTab === 'system-optimisation'
+                    ? 'bg-emerald-500/15 text-emerald-200 border border-emerald-500/30'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Cpu className="w-4 h-4 text-emerald-400" />
+                System Optimisation
               </button>
             )}
 
@@ -2162,6 +2466,137 @@ export default function App() {
 
             {activePortalTab === 'registration' && activeStudentProfile && (
               <CourseRegistrationPortal studentUser={activeStudentProfile} onRefreshAllData={handleRefreshAllData} />
+            )}
+
+            {activePortalTab === 'approval-center' &&
+              (activeUser.role === 'SUPER_ADMIN' ||
+                activeUser.role === 'MD' ||
+                activeUser.role === 'PRINCIPAL' ||
+                activeUser.role === 'HOD' ||
+                activeUser.role === 'ADMIN' ||
+                activeUser.role === 'ACADEMIC_ADMIN') && (
+                <PrincipalApprovalCenter
+                  currentUser={activeUser}
+                  institutionId={activeTenant?.id || 'ten-swanaya-academy'}
+                  institutionName={activeTenant?.institutionName || settings.logoText || 'Swanaya Media Academy'}
+                  isDemoSandbox={Boolean(isSyntheticDemo)}
+                  onRefreshAllData={handleRefreshAllData}
+                />
+              )}
+
+            {activePortalTab === 'bonafide-letters' && activeUser.role !== 'EMPLOYER' && (
+              <BonafideLettersPortal
+                currentUser={activeUser}
+                institutionId={activeTenant?.id || 'ten-swanaya-academy'}
+                institutionName={activeTenant?.institutionName || settings.logoText || 'Swanaya Media Academy'}
+                isDemoSandbox={Boolean(isSyntheticDemo)}
+                onRefreshAllData={handleRefreshAllData}
+              />
+            )}
+
+            {activePortalTab === 'exam-seat-locator' && activeUser.role !== 'EMPLOYER' && (
+              <ExamSeatLocatorPortal
+                currentUser={activeUser}
+                institutionId={activeTenant?.id || 'ten-swanaya-academy'}
+                institutionName={activeTenant?.institutionName || settings.logoText || 'Swanaya Media Academy'}
+                isDemoSandbox={Boolean(isSyntheticDemo)}
+                addon3dNavigation={activeTenant?.addon3dNavigation ?? Boolean(isSyntheticDemo)}
+                onUpdateCampusConfig={async (updates) => {
+                  const targetTenantId = activeTenant?.id || 'ten-swanaya-academy';
+                  const token = getAuthToken();
+                  const res = await fetch(`/api/saas/tenants/${encodeURIComponent(targetTenantId)}/campus-config`, {
+                    method: 'PATCH',
+                    headers: {
+                      'Content-Type': 'application/json',
+                      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                    },
+                    body: JSON.stringify(updates),
+                  });
+                  const data = await res.json();
+                  if (res.ok && data.ok && data.tenant) {
+                    SwanayaDatabase.setActiveTenant(data.tenant);
+                    setActiveTenant(data.tenant);
+                    handleRefreshAllData();
+                  } else {
+                    throw new Error(data.error || 'Failed to update 3D campus add-on configuration.');
+                  }
+                }}
+                onOpenVisitorQr={(nodeId, regNo) => {
+                  setQrNavParams({
+                    tenantId: activeTenant?.id || 'ten-swanaya-academy',
+                    nodeId,
+                    regNo,
+                  });
+                  setCurrentView('public-qr');
+                }}
+                onRefreshAllData={handleRefreshAllData}
+              />
+            )}
+
+            {activePortalTab === 'semester-planner' && (
+              <SemesterPlannerPortal
+                currentUser={activeUser}
+                institutionId={activeTenant?.id || 'ten-swanaya-academy'}
+                isDemoSandbox={Boolean(isSyntheticDemo)}
+                onRefreshAllData={handleRefreshAllData}
+              />
+            )}
+
+            {activePortalTab === 'events-venues' && activeUser.role !== 'EMPLOYER' && (
+              <EventsVenuesPortal
+                currentUser={activeUser}
+                institutionId={activeTenant?.id || 'ten-swanaya-academy'}
+                institutionName={activeTenant?.institutionName || settings.logoText || 'Swanaya Media Academy'}
+                isDemoSandbox={Boolean(isSyntheticDemo)}
+                onRefreshAllData={handleRefreshAllData}
+              />
+            )}
+
+            {activePortalTab === 'course-syllabus-creator' && (
+              <CourseSyllabusCreatorPortal
+                currentUser={activeUser}
+                institutionId={activeTenant?.id || 'ten-swanaya-academy'}
+                institutionName={activeTenant?.institutionName || settings.logoText || 'Swanaya Media Academy'}
+                isDemoSandbox={Boolean(isSyntheticDemo)}
+                onRefreshAllData={handleRefreshAllData}
+              />
+            )}
+
+            {activePortalTab === 'marks-results' && (
+              <MarksResultsPortal
+                currentUser={activeUser}
+                institutionId={activeTenant?.id || 'ten-swanaya-academy'}
+                institutionName={activeTenant?.institutionName || settings.logoText || 'Swanaya Media Academy'}
+                isDemoSandbox={Boolean(isSyntheticDemo)}
+                onRefreshAllData={handleRefreshAllData}
+              />
+            )}
+
+            {activePortalTab === 'system-optimisation' && (
+              <SystemOptimisationCenter
+                currentUser={activeUser}
+                institutionName={activeTenant?.institutionName || settings.logoText || 'Swanaya Media Academy'}
+              />
+            )}
+
+            {activePortalTab === 'ecosystem-hub' && (
+              <EcosystemHubPortal
+                currentUser={activeUser}
+                institutionId={activeTenant?.id || 'ten-swanaya-academy'}
+                institutionName={activeTenant?.institutionName || settings.logoText || 'Swanaya Media Academy'}
+                isDemoSandbox={Boolean(isSyntheticDemo)}
+                onRefreshAllData={handleRefreshAllData}
+              />
+            )}
+
+            {activePortalTab === 'facultyos' && (
+              <FacultyOsPortal
+                currentUser={activeUser}
+                institutionId={activeTenant?.id || 'ten-swanaya-academy'}
+                institutionName={activeTenant?.institutionName || settings.logoText || 'Swanaya Media Academy'}
+                isDemoSandbox={Boolean(isSyntheticDemo)}
+                onRefreshAllData={handleRefreshAllData}
+              />
             )}
           </div>
         </div>

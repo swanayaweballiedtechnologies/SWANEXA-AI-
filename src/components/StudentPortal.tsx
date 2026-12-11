@@ -54,6 +54,7 @@ export default function StudentPortal({ studentUser, currentUser, onRefreshAllDa
   const [studentPayMethod, setStudentPayMethod] = useState('UPI / GPay / PhonePe');
   const [studentPayRef, setStudentPayRef] = useState('');
   const [feeNotice, setFeeNotice] = useState<string | null>(null);
+  const [portalNotice, setPortalNotice] = useState<string | null>(null);
   const [receiptPreview, setReceiptPreview] = useState<{
     receiptNo: string;
     date: string;
@@ -214,7 +215,7 @@ export default function StudentPortal({ studentUser, currentUser, onRefreshAllDa
   const handleMockQRScan = () => {
     const todayClass = studentSchedule[0];
     if (!todayClass) {
-      alert("No active scheduled class today for scanner connection.");
+      setPortalNotice("No active scheduled class today for scanner connection.");
       return;
     }
 
@@ -224,7 +225,7 @@ export default function StudentPortal({ studentUser, currentUser, onRefreshAllDa
     const exists = allAttendance.some(r => r.classId === todayClass.id && r.studentId === studentUser.id && r.hour === scanHourSlot);
     
     if (exists) {
-      alert(`You have already logged attendance for Hour ${scanHourSlot} of this class.`);
+      setPortalNotice(`Attendance already logged for Hour ${scanHourSlot} of this class.`);
       setIsScannerOpen(false);
       return;
     }
@@ -306,6 +307,15 @@ export default function StudentPortal({ studentUser, currentUser, onRefreshAllDa
         </div>
       )}
 
+      {portalNotice && (
+        <div className="p-3 bg-blue-950/60 border border-blue-500/30 text-blue-200 rounded-lg text-xs flex items-center justify-between">
+          <span>{portalNotice}</span>
+          <button type="button" onClick={() => setPortalNotice(null)} className="underline ml-3 cursor-pointer">
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {/* Hero Welcome Info Grid */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
         
@@ -342,9 +352,11 @@ export default function StudentPortal({ studentUser, currentUser, onRefreshAllDa
               <span className="text-slate-500 text-[10px] font-mono block uppercase">SYLLABUS PROGRESS</span>
               <div className="flex items-center gap-2">
                 <p className="text-base font-bold font-mono text-slate-200">{completionPercent}%</p>
-                <div className="flex-grow bg-slate-950 h-1.5 rounded overflow-hidden">
-                  <div className="bg-amber-500 h-full transition-all" style={{ width: `${completionPercent}%` }} />
-                </div>
+                <progress
+                  value={completionPercent}
+                  max={100}
+                  className="flex-grow h-1.5 rounded overflow-hidden accent-amber-500"
+                />
               </div>
             </div>
             <div className="space-y-1">
@@ -1223,7 +1235,8 @@ export default function StudentPortal({ studentUser, currentUser, onRefreshAllDa
                       </div>
                       
                       <button 
-                        onClick={() => alert(`Simulated PDF Download triggered for: ${activeLesson.documentName || 'Syllabus_Guide.pdf'}`)}
+                        type="button"
+                        onClick={() => setPortalNotice(`Prepared study material: ${activeLesson.documentName || 'Syllabus_Guide.pdf'}`)}
                         className="px-2.5 py-1.5 bg-slate-950 hover:bg-slate-850 text-amber-400 text-[10px] font-bold uppercase rounded border border-slate-850 flex items-center gap-1 transition-all cursor-pointer"
                       >
                         <Download className="w-3.5 h-3.5" /> Download
@@ -1231,6 +1244,14 @@ export default function StudentPortal({ studentUser, currentUser, onRefreshAllDa
                     </div>
                   ) : (
                     <p className="text-slate-500 text-[11px]">No formal reading PDFs uploaded for this lesson yet. Instructors can attach materials via the Portal Uploader.</p>
+                  )}
+                  {portalNotice && (
+                    <div className="mt-2 p-2.5 bg-blue-950/60 border border-blue-500/30 text-blue-200 rounded text-[11px] flex items-center justify-between">
+                      <span>{portalNotice}</span>
+                      <button type="button" onClick={() => setPortalNotice(null)} className="underline ml-2 cursor-pointer">
+                        Dismiss
+                      </button>
+                    </div>
                   )}
                 </div>
               </div>

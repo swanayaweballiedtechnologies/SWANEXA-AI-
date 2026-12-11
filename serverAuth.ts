@@ -15,14 +15,20 @@ export type ServerUserRole =
   | 'HOD'
   | 'ADMIN'
   | 'ACADEMIC_ADMIN'
+  | 'EXAM_CONTROLLER'
+  | 'COURSE_DIRECTOR'
   | 'INSTRUCTOR'
   | 'TRAINER'
+  | 'TUTOR'
+  | 'EVENT_COORDINATOR'
+  | 'OFFICE_STAFF'
   | 'STUDENT'
   | 'ALUMNI'
   | 'REVIEWER'
   | 'FINANCE'
   | 'COUNSELLOR'
   | 'CAREER'
+  | 'EMPLOYER'
   | 'PARENT';
 
 export interface StoredAuthUser {
@@ -240,6 +246,76 @@ export const SYNTHETIC_DEMO_PERSONAS: DemoPersonaSpec[] = [
     description: 'Receivables KPI dashboard, student invoices & simulated receipt logging.',
     demoPasscode: 'Demo@2026',
   },
+  {
+    id: 'demo-exam-controller',
+    username: 'demo.controller',
+    email: 'coe@demo.swanexa.edu',
+    name: 'Dr. Ramesh Pillai (Exam Controller)',
+    role: 'EXAM_CONTROLLER',
+    department: 'Controller of Examinations',
+    description: 'Exam hall seat allocation, invigilation allocation, marks lock & results validation.',
+    demoPasscode: 'Demo@2026',
+  },
+  {
+    id: 'demo-course-director',
+    username: 'demo.director',
+    email: 'director.acad@demo.swanexa.edu',
+    name: 'Prof. Deepa Krishnan (Course Director)',
+    role: 'COURSE_DIRECTOR',
+    department: 'Curriculum & Syllabus Design',
+    description: 'Program architecture, online syllabus creator & CO-PO outcomes mapping.',
+    demoPasscode: 'Demo@2026',
+  },
+  {
+    id: 'demo-tutor',
+    username: 'demo.tutor',
+    email: 'tutor@demo.swanexa.edu',
+    name: 'Suresh Menon (Class Tutor)',
+    role: 'TUTOR',
+    department: 'B.Sc AI & Media Engineering',
+    description: 'First-stage bonafide verification, mentoring & semester attendance progress.',
+    demoPasscode: 'Demo@2026',
+  },
+  {
+    id: 'demo-office',
+    username: 'demo.office',
+    email: 'office@demo.swanexa.edu',
+    name: 'Lakshmi Devi (Office Superintendent)',
+    role: 'OFFICE_STAFF',
+    department: 'Administrative Registry',
+    description: 'Official letter processing, certificate registry & venue resource scheduling.',
+    demoPasscode: 'Demo@2026',
+  },
+  {
+    id: 'demo-events',
+    username: 'demo.events',
+    email: 'events@demo.swanexa.edu',
+    name: 'Karthik Rao (Event Coordinator)',
+    role: 'EVENT_COORDINATOR',
+    department: 'Campus Life & Cultural Affairs',
+    description: 'Institutional events, registrations, budgets, venue bookings & certificates.',
+    demoPasscode: 'Demo@2026',
+  },
+  {
+    id: 'demo-employer',
+    username: 'demo.employer',
+    email: 'talent@apexlabs.io',
+    name: 'Neha Kapoor (Recruiting Partner)',
+    role: 'EMPLOYER',
+    department: 'Campus Placement Drive',
+    description: 'Review verified Student Intelligence Passports & shortlist campus talent.',
+    demoPasscode: 'Demo@2026',
+  },
+  {
+    id: 'demo-alumni',
+    username: 'demo.alumni',
+    email: 'alumni@demo.swanexa.edu',
+    name: 'Aravind Nair (Alumni Scholar)',
+    role: 'ALUMNI',
+    department: 'Class of 2025 · Media Tech',
+    description: 'Alumni placement network, mentorship & verified credential access.',
+    demoPasscode: 'Demo@2026',
+  },
 ];
 
 function buildInitialAuthStore(): AuthStoreFile {
@@ -408,12 +484,18 @@ export function registerAccountOnServer(payload: {
     'STUDENT',
     'INSTRUCTOR',
     'TRAINER',
+    'TUTOR',
     'COUNSELLOR',
     'PARENT',
     'REVIEWER',
     'ALUMNI',
     'FINANCE',
     'CAREER',
+    'EMPLOYER',
+    'EVENT_COORDINATOR',
+    'OFFICE_STAFF',
+    'COURSE_DIRECTOR',
+    'EXAM_CONTROLLER',
     'HOD',
   ];
   if (payload.allowInstitutionLeadership) {

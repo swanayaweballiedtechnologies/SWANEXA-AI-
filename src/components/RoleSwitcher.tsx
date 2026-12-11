@@ -48,6 +48,18 @@ export default function RoleSwitcher({ users, activeUser, onSelectUser }: RoleSw
         return 'text-pink-300 border-pink-500/25 bg-pink-500/10';
       case 'PARENT':
         return 'text-blue-200 border-blue-500/25 bg-blue-500/10';
+      case 'EXAM_CONTROLLER':
+        return 'text-amber-300 border-amber-500/30 bg-amber-500/10';
+      case 'COURSE_DIRECTOR':
+        return 'text-indigo-300 border-indigo-500/30 bg-indigo-500/10';
+      case 'TUTOR':
+        return 'text-emerald-200 border-emerald-500/25 bg-emerald-500/10';
+      case 'EVENT_COORDINATOR':
+        return 'text-fuchsia-300 border-fuchsia-500/25 bg-fuchsia-500/10';
+      case 'OFFICE_STAFF':
+        return 'text-cyan-200 border-cyan-500/25 bg-cyan-500/10';
+      case 'EMPLOYER':
+        return 'text-amber-200 border-amber-400/30 bg-amber-500/10';
       default:
         return 'text-slate-300 border-slate-500/25 bg-slate-500/10';
     }
@@ -58,33 +70,47 @@ export default function RoleSwitcher({ users, activeUser, onSelectUser }: RoleSw
       case 'MD':
         return 'Managing Director — Executive oversight, BI intelligence, full institution controls.';
       case 'PRINCIPAL':
-        return 'Campus Principal — Governance KPIs, exam paper sign-offs, campus circular broadcasts.';
+        return 'Campus Principal — Governance KPIs, unified approval centre, circular broadcasts.';
       case 'HOD':
-        return 'Head of Department — Weekly timetables, course verification, attendance escalations, tie-ups.';
+        return 'Head of Department — Weekly timetables, syllabus verification, marks & letter review.';
       case 'SUPER_ADMIN':
         return 'System-wide tenant administration, audit trails, backup export & infrastructure settings.';
       case 'ADMIN':
         return 'Institution Admin — Manage students, batches, admissions, courses, and operations.';
       case 'ACADEMIC_ADMIN':
         return 'Curriculum builder (subjects/semesters), timetable coordinator, and grades mapper.';
+      case 'EXAM_CONTROLLER':
+        return 'Controller of Examinations — Seat allocation, invigilators, marks validation & locks.';
+      case 'COURSE_DIRECTOR':
+        return 'Course Director — Program creator, online syllabus designer & CO-PO outcomes matrix.';
+      case 'TUTOR':
+        return 'Class Tutor — First-stage bonafide verification, scholar mentoring & cohort tracking.';
+      case 'EVENT_COORDINATOR':
+        return 'Event Coordinator — Campus events, registrations, venue bookings & certificates.';
+      case 'OFFICE_STAFF':
+        return 'Office Staff — Official certificate processing, dispatch & venue coordination.';
       case 'REVIEWER':
         return 'Academic Reviewer — Read-only evaluation mode for curriculum, projects, and transcripts.';
       case 'ALUMNI':
         return 'Alumni Network — View graduated course archives, verified certificates, and placements.';
       case 'INSTRUCTOR':
-        return 'Faculty Dashboard — Class attendance, assignments, exams, and student grading.';
+        return 'Faculty Dashboard — Class attendance, assignments, marks entry & student grading.';
       case 'TRAINER':
         return 'Industry Trainer — Practical lab sessions, technical skill endorsements, industry tie-ups.';
       case 'STUDENT':
-        return 'Student Portal — Classroom timetable, LMS lessons, exams, and ChatGPT Astra tutor.';
+        return 'Student Portal — Classroom timetable, LMS, exams, bonafide requests & intelligence passport.';
       case 'FINANCE':
         return 'Finance Desk — Receivables summary, fee ledger, invoices, and simulated receipts.';
       case 'COUNSELLOR':
         return 'Admissions CRM — Stage-by-stage prospect lead conversion pipeline.';
       case 'CAREER':
         return 'Career & Placements — Readiness scoring, employer tie-ups, and simulated public portfolios.';
+      case 'EMPLOYER':
+        return 'Recruiting Partner — Campus drives, Student Intelligence Passports & shortlisting.';
       case 'PARENT':
         return 'Parent/Guardian Portal — Ward academic progress, exam results, attendance & fee statements.';
+      default:
+        return 'Institutional Workspace Access.';
     }
   };
 

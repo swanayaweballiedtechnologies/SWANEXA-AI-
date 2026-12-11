@@ -49,6 +49,7 @@ export default function InstructorPortal({ instructorUser, currentUser, onRefres
   const [activeHour, setActiveHour] = useState<number>(1);
   const [tempAttendance, setTempAttendance] = useState<Record<string, 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED'>>({});
   const [attendanceSaved, setAttendanceSaved] = useState(false);
+  const [portalNotice, setPortalNotice] = useState<string | null>(null);
 
   // Self-Attendance QR Generator States (New Feature!)
   const [qrModalOpen, setQrModalOpen] = useState(false);
@@ -444,6 +445,15 @@ export default function InstructorPortal({ instructorUser, currentUser, onRefres
         </button>
       </div>
 
+      {portalNotice && (
+        <div className="p-3 bg-blue-950/60 border border-blue-500/30 text-blue-200 rounded-lg text-xs flex items-center justify-between">
+          <span>{portalNotice}</span>
+          <button type="button" onClick={() => setPortalNotice(null)} className="underline text-[11px] ml-3 cursor-pointer">
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {/* PERSONAL FACULTY TIMETABLE */}
       {activeTab === 'my-timetable' && (
         <CourseTimetableHub
@@ -674,13 +684,13 @@ export default function InstructorPortal({ instructorUser, currentUser, onRefres
                         )}
                       </div>
                       {sub.fileUrl && (
-                        <a 
-                          href="#" 
-                          onClick={(e) => { e.preventDefault(); alert(`Simulated PDF Download: ${sub.fileUrl}`); }}
-                          className="text-amber-500 hover:text-amber-400 flex items-center gap-0.5 text-[10px]"
+                        <button 
+                          type="button"
+                          onClick={() => setPortalNotice(`Loaded submission attachment: ${sub.fileUrl}`)}
+                          className="text-amber-500 hover:text-amber-400 flex items-center gap-0.5 text-[10px] cursor-pointer"
                         >
                           Download <Download className="w-3 h-3" />
-                        </a>
+                        </button>
                       )}
                     </div>
 

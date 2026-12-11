@@ -69,7 +69,7 @@ service cloud.firestore {
              data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
              data.name is string && data.name.size() > 0 && data.name.size() <= 200 &&
              data.email is string && data.email.size() > 0 && data.email.size() <= 200 &&
-             data.role is string && data.role in ['MD', 'PRINCIPAL', 'STUDENT', 'ADMIN', 'ACADEMIC_ADMIN', 'INSTRUCTOR', 'ALUMNI', 'REVIEWER', 'FINANCE', 'COUNSELLOR', 'CAREER', 'PARENT', 'SUPER_ADMIN'] &&
+             data.role is string && data.role in ['MD', 'PRINCIPAL', 'HOD', 'STUDENT', 'ADMIN', 'ACADEMIC_ADMIN', 'INSTRUCTOR', 'TRAINER', 'ALUMNI', 'REVIEWER', 'FINANCE', 'COUNSELLOR', 'CAREER', 'PARENT', 'SUPER_ADMIN', 'EMPLOYER', 'EXAM_CONTROLLER', 'EVENT_COORDINATOR', 'OFFICE_STAFF', 'COURSE_DIRECTOR', 'TUTOR'] &&
              (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 250000)) &&
              (!('avatarFocus' in data) || data.avatarFocus in ['center', 'top']) &&
              (!('phone' in data) || (data.phone is string && data.phone.size() <= 64)) &&
@@ -484,8 +484,12 @@ service cloud.firestore {
 
     // --- Collections ---
 
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
     match /users/{userId} {
-      allow read: if isSignedIn();
+      allow read: if isOwner(userId) || isAdmin();
       allow create: if isValidId(userId) && (isOwner(userId) || isAdmin()) && isValidUser(incoming()) && (
         isAdmin() || (incoming().id == request.auth.uid && incoming().role == 'STUDENT')
       );

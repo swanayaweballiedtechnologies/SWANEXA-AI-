@@ -54,6 +54,7 @@ export default function InstructorAllocation({ currentUser, onRefreshAllData }: 
 
   const [allocationSuccess, setAllocationSuccess] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
+  const [allocationError, setAllocationError] = useState<string | null>(null);
 
   // Sync active semesters when course shifts
   React.useEffect(() => {
@@ -83,17 +84,19 @@ export default function InstructorAllocation({ currentUser, onRefreshAllData }: 
     const allUsers = SwanayaDatabase.get<DbUser[]>("users");
     const allInstructors = SwanayaDatabase.get<Instructor[]>("instructors");
 
+    setAllocationError(null);
+
     // 1. If Registering New Instructor (e.g. Adithyan M)
     if (instructorMode === 'REGISTER') {
       if (!newInstName.trim() || !newInstEmail.trim()) {
-        alert('Please fill out instructor name and email.');
+        setAllocationError('Please fill out instructor name and email.');
         return;
       }
 
       // Check if user already exists
       const existingUser = allUsers.find(u => u.email.toLowerCase() === newInstEmail.trim().toLowerCase());
       if (existingUser) {
-        alert('An account with this email address already exists.');
+        setAllocationError('An account with this email address already exists.');
         return;
       }
 
@@ -139,7 +142,7 @@ export default function InstructorAllocation({ currentUser, onRefreshAllData }: 
 
     if (paperMode === 'CREATE') {
       if (!newSubjectCode.trim() || !newSubjectName.trim()) {
-        alert('Please fill out subject paper code and name.');
+        setAllocationError('Please fill out subject paper code and name.');
         return;
       }
 
@@ -162,7 +165,7 @@ export default function InstructorAllocation({ currentUser, onRefreshAllData }: 
     } else {
       // SELECT mode: Update existing subject to have this instructorId
       if (!targetSubjectId) {
-        alert('Please select a valid subject paper.');
+        setAllocationError('Please select a valid subject paper.');
         return;
       }
 
@@ -270,6 +273,15 @@ export default function InstructorAllocation({ currentUser, onRefreshAllData }: 
               <span className="text-[9px] font-mono font-bold text-amber-500 tracking-widest uppercase">FACULTY PLACEMENT FORM</span>
               <h3 className="text-sm font-serif font-bold text-white mt-1">Allocate Instructor & Paper</h3>
             </div>
+
+            {allocationError && (
+              <div className="p-3 bg-rose-500/10 border border-rose-500/30 text-rose-300 rounded text-xs font-semibold flex items-center justify-between">
+                <span>{allocationError}</span>
+                <button type="button" onClick={() => setAllocationError(null)} className="underline text-[11px] ml-2 cursor-pointer">
+                  Dismiss
+                </button>
+              </div>
+            )}
 
             {allocationSuccess && (
               <div className="p-3 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded text-xs font-semibold animate-pulse">

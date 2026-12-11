@@ -85,6 +85,15 @@ export default function InstitutionOnboardingModal({
     COLLEGE_CORE_MODULES.map((m) => m.id)
   );
 
+  // Step 4: Smart Campus Navigation, QR & Optional 3D Experience Setup
+  const [campusName, setCampusName] = useState('');
+  const [buildingCount, setBuildingCount] = useState(2);
+  const [hallCount, setHallCount] = useState(4);
+  const [qrPrefix, setQrPrefix] = useState('SWX-NAV');
+  const [addon3dNavigation, setAddon3dNavigation] = useState(false);
+  const [addonVirtualTourVideo, setAddonVirtualTourVideo] = useState(false);
+  const [preview3dOpen, setPreview3dOpen] = useState(true);
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -169,6 +178,17 @@ export default function InstitutionOnboardingModal({
           adminUsername: adminUsername.trim().toLowerCase(),
           adminPassword,
           activatedModules: selectedModuleIds,
+          addon3dNavigation,
+          addonVirtualTourVideo,
+          campusNavActivated: true,
+          campusNavSummary: {
+            campusName: campusName.trim() || `${institutionName.trim()} Main Campus`,
+            buildingCount: Math.max(1, Number(buildingCount) || 2),
+            hallCount: Math.max(1, Number(hallCount) || 4),
+            floorplanUploaded: false,
+            qrGeneratedCount: Math.max(1, Number(hallCount) || 4),
+            qrPrefix: qrPrefix.trim() || 'SWX-NAV',
+          },
         }),
       });
 
@@ -245,17 +265,19 @@ export default function InstitutionOnboardingModal({
             </span>
             <span className="text-slate-600">/</span>
             <span className="text-xs text-slate-300">
-              Step {step} of 3:{' '}
+              Step {step} of 4:{' '}
               {step === 1
                 ? 'Institution Type'
                 : step === 2
                 ? 'Campus & Admin Profile'
-                : 'Module Selection'}
+                : step === 3
+                ? 'Module Selection'
+                : 'Campus Map & 3D Experience'}
             </span>
           </div>
 
           <div className="flex items-center gap-1.5">
-            {[1, 2, 3].map((s) => (
+            {[1, 2, 3, 4].map((s) => (
               <div
                 key={s}
                 className={`w-7 h-1.5 rounded-full transition-all ${
@@ -752,6 +774,184 @@ export default function InstitutionOnboardingModal({
                 <button
                   type="button"
                   onClick={() => setStep(2)}
+                  className="px-4 py-2 rounded-lg bg-[#0b132b] hover:bg-slate-800 border border-slate-700 text-slate-300 text-xs font-semibold uppercase tracking-wider transition-colors flex items-center gap-1.5 cursor-pointer"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Back</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setStep(4)}
+                  className={`px-6 py-2.5 rounded-lg text-white text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer ${
+                    educationType === 'COLLEGE'
+                      ? 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 shadow-lg shadow-blue-500/20'
+                      : 'bg-gradient-to-r from-violet-600 to-pink-600 hover:from-violet-500 hover:to-pink-500 shadow-lg shadow-violet-500/20'
+                  }`}
+                >
+                  <span>Continue to Campus Map &amp; 3D</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* ========================================================================= */}
+          {/* STEP 4: SMART CAMPUS NAVIGATION, QR & OPTIONAL 3D/4D DIGITAL TWIN SETUP */}
+          {/* ========================================================================= */}
+          {step === 4 && (
+            <div className="space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
+                <div className="space-y-0.5">
+                  <span className="text-[11px] font-mono uppercase text-blue-400 font-bold">
+                    EXAM CONTROL &amp; SMART CAMPUS NAVIGATION
+                  </span>
+                  <h2 className="text-xl md:text-2xl font-serif font-bold text-white">
+                    Campus Wayfinding &amp; 3D Experience Setup
+                  </h2>
+                  <p className="text-xs text-slate-400">
+                    2D Interactive Campus Maps, Exam Seat Locator &amp; QR Wayfinding are included standard. Preview the optional 3D/4D Campus Experience below before deployment.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setPreview3dOpen((prev) => !prev)}
+                  className="px-3 py-1.5 bg-[#0b132b] hover:bg-slate-800 border border-blue-500/30 text-blue-300 rounded-lg text-xs font-semibold shrink-0 cursor-pointer"
+                >
+                  {preview3dOpen ? 'Hide 3D Preview' : 'Preview 3D Experience'}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Campus Blueprint Config */}
+                <div className="p-4 bg-[#091128] border border-slate-800 rounded-xl space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xs font-mono uppercase font-bold text-emerald-400">
+                      Standard Plan Included (Active)
+                    </h3>
+                    <span className="text-[10px] font-mono text-emerald-300">2D Map + QR + PDF</span>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-mono text-slate-300 uppercase">Primary Campus Name</label>
+                    <input
+                      type="text"
+                      value={campusName}
+                      onChange={(e) => setCampusName(e.target.value)}
+                      placeholder={`${institutionName || 'Academic'} Main Campus`}
+                      className="w-full bg-[#060b1d] border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-blue-400"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2.5">
+                    <div className="space-y-1">
+                      <label className="text-[10px] font-mono text-slate-400 uppercase">Buildings</label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={25}
+                        value={buildingCount}
+                        onChange={(e) => setBuildingCount(Number(e.target.value) || 1)}
+                        className="w-full bg-[#060b1d] border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 font-mono"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[10px] font-mono text-slate-400 uppercase">Exam Halls</label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={200}
+                        value={hallCount}
+                        onChange={(e) => setHallCount(Number(e.target.value) || 1)}
+                        className="w-full bg-[#060b1d] border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 font-mono"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[10px] font-mono text-slate-400 uppercase">QR Prefix</label>
+                      <input
+                        type="text"
+                        value={qrPrefix}
+                        onChange={(e) => setQrPrefix(e.target.value.toUpperCase())}
+                        placeholder="SWX-NAV"
+                        className="w-full bg-[#060b1d] border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 font-mono uppercase"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Premium 3D Add-on Card */}
+                <div className="p-4 bg-[#091128] border border-slate-800 rounded-xl space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xs font-mono uppercase font-bold text-amber-300">
+                      Premium 3D/4D Campus Experience
+                    </h3>
+                    <span className="text-[10px] font-mono text-amber-300">Optional Add-On</span>
+                  </div>
+                  <p className="text-[11px] text-slate-400 leading-relaxed">
+                    Activate interactive Three.js 3D campus navigation, floor slicing, 4D exam session occupancy view, and campus walkthrough video showcase.
+                  </p>
+
+                  <div className="space-y-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setAddon3dNavigation((v) => !v)}
+                      className={`w-full p-2.5 rounded-lg border text-left flex items-center justify-between text-xs cursor-pointer transition-all ${
+                        addon3dNavigation
+                          ? 'bg-blue-500/15 border-blue-400 text-white'
+                          : 'bg-[#060b1d] border-slate-700 text-slate-300'
+                      }`}
+                    >
+                      <span className="font-semibold">3D / 4D Campus Twin &amp; Route Engine</span>
+                      <span className="font-mono text-[10px] uppercase">
+                        {addon3dNavigation ? 'Enabled' : 'Add'}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setAddonVirtualTourVideo((v) => !v)}
+                      className={`w-full p-2.5 rounded-lg border text-left flex items-center justify-between text-xs cursor-pointer transition-all ${
+                        addonVirtualTourVideo
+                          ? 'bg-violet-500/15 border-violet-400 text-white'
+                          : 'bg-[#060b1d] border-slate-700 text-slate-300'
+                      }`}
+                    >
+                      <span className="font-semibold">Campus 3D Walkthrough Video Hosting</span>
+                      <span className="font-mono text-[10px] uppercase">
+                        {addonVirtualTourVideo ? 'Enabled' : 'Add'}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {preview3dOpen && (
+                <div className="p-4 bg-[#070d20] border border-blue-500/25 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-white">
+                      <MapPin className="w-4 h-4 text-sky-400" />
+                      <span>
+                        Interactive 3D Preview Ready ({campusName.trim() || `${institutionName || 'Campus'} Blueprint`})
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-400">
+                      Initializes {buildingCount} academic block{buildingCount > 1 ? 's' : ''}, {hallCount} exam halls, QR prefix <span className="font-mono text-sky-300">{qrPrefix || 'SWX-NAV'}</span>, and step-free accessible routing on launch.
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0 text-[11px] font-mono">
+                    <div className="text-emerald-400">2D Map &amp; QR: Standard</div>
+                    <div className={addon3dNavigation ? 'text-blue-300' : 'text-amber-300'}>
+                      3D/4D Mode: {addon3dNavigation ? 'Activated' : 'Preview Only'}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="pt-2 flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={() => setStep(3)}
                   className="px-4 py-2 rounded-lg bg-[#0b132b] hover:bg-slate-800 border border-slate-700 text-slate-300 text-xs font-semibold uppercase tracking-wider transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />

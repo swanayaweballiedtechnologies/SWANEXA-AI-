@@ -8,7 +8,7 @@
         "id": { "type": "string" },
         "name": { "type": "string" },
         "email": { "type": "string" },
-        "role": { "type": "string", "enum": ["MD", "PRINCIPAL", "STUDENT", "ADMIN", "ACADEMIC_ADMIN", "INSTRUCTOR", "ALUMNI", "REVIEWER", "FINANCE", "COUNSELLOR", "CAREER", "PARENT", "SUPER_ADMIN"] },
+        "role": { "type": "string", "enum": ["MD", "PRINCIPAL", "HOD", "STUDENT", "ADMIN", "ACADEMIC_ADMIN", "INSTRUCTOR", "TRAINER", "ALUMNI", "REVIEWER", "FINANCE", "COUNSELLOR", "CAREER", "PARENT", "SUPER_ADMIN", "EMPLOYER", "EXAM_CONTROLLER", "EVENT_COORDINATOR", "OFFICE_STAFF", "COURSE_DIRECTOR", "TUTOR"] },
         "avatarUrl": { "type": "string" },
         "avatarFocus": { "type": "string", "enum": ["center", "top"] },
         "phone": { "type": "string" },
