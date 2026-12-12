@@ -73,6 +73,16 @@ export const DjangoMigrationPortal: React.FC<DjangoMigrationPortalProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<MigrationTab>('audit');
   const [audit, setAudit] = useState<DjangoAuditPayload | null>(null);
+  const [pythonDb, setPythonDb] = useState<{
+    ok: boolean;
+    engine: string;
+    pythonVersion: string;
+    sqliteVersion: string;
+    dbFile: string;
+    dbSizeBytes: number;
+    tables: string[];
+    counts: { institutions: number; rbacUsers: number; uploadedFiles: number; auditLedger: number };
+  } | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [moduleFilter, setModuleFilter] = useState<string>('');
@@ -93,12 +103,19 @@ export const DjangoMigrationPortal: React.FC<DjangoMigrationPortalProps> = ({
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/django-migration/audit', { headers: authHeaders() });
-      const data = await res.json();
-      if (!res.ok || !data?.ok) {
-        throw new Error(data?.error || `Audit request failed (HTTP ${res.status})`);
+      const [auditRes, pyHealthRes] = await Promise.all([
+        fetch('/api/django-migration/audit', { headers: authHeaders() }),
+        fetch('/api/pydb/health'),
+      ]);
+      const data = await auditRes.json();
+      if (!auditRes.ok || !data?.ok) {
+        throw new Error(data?.error || `Audit request failed (HTTP ${auditRes.status})`);
       }
       setAudit(data);
+      const pyData = await pyHealthRes.json().catch(() => null);
+      if (pyHealthRes.ok && pyData?.ok) {
+        setPythonDb(pyData);
+      }
     } catch (err: any) {
       setError(err?.message || 'Unable to load non-destructive migration audit.');
     } finally {
@@ -257,15 +274,33 @@ export const DjangoMigrationPortal: React.FC<DjangoMigrationPortalProps> = ({
 
         <div className="bg-[#091128] border border-slate-800 rounded-xl p-4 space-y-1">
           <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Active Runtime Bridge</span>
-            <Activity className="w-4 h-4 text-amber-400" />
+            <span>Active Python Backend DB</span>
+            <Activity className="w-4 h-4 text-emerald-400" />
           </div>
-          <p className="text-2xl font-bold text-white uppercase tracking-wide">{backendMode}</p>
-          <p className="text-[11px] text-slate-400 font-mono truncate">
-            {getConfiguredDjangoBaseUrl() || 'Express Port 3000 Primary'}
+          <p className="text-2xl font-bold text-white tabular-nums">
+            {pythonDb ? `Python ${pythonDb.pythonVersion}` : backendMode}
+          </p>
+          <p className="text-[11px] text-emerald-400 font-mono truncate">
+            {pythonDb
+              ? `SQLite ${pythonDb.sqliteVersion} · ${pythonDb.tables.length} Tables (${(pythonDb.dbSizeBytes / 1024).toFixed(1)} KB)`
+              : getConfiguredDjangoBaseUrl() || 'Express + Python DB Bridge'}
           </p>
         </div>
       </div>
+
+      {pythonDb && (
+        <div className="bg-[#091128] border border-slate-800 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="space-y-0.5">
+            <p className="text-xs font-bold text-white">
+              Embedded Python Database Active ({pythonDb.dbFile}) · Firebase JSON Removed
+            </p>
+            <p className="text-[11px] font-mono text-slate-400 tabular-nums">
+              Tables: {pythonDb.tables.join(', ')} · Institutions: {pythonDb.counts.institutions} · Users: {pythonDb.counts.rbacUsers} · Files: {pythonDb.counts.uploadedFiles}
+            </p>
+          </div>
+          <span className="text-[11px] font-mono text-emerald-300 shrink-0">WAL MODE · LIVE LOOPBACK</span>
+        </div>
+      )}
 
       {/* Sub-navigation */}
       <div className="flex flex-wrap gap-1.5 bg-[#050918] border border-slate-800 p-1.5 rounded-xl">

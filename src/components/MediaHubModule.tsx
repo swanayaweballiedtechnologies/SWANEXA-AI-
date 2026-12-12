@@ -7,8 +7,7 @@ import {
   Upload, Image as ImageIcon, Video, Film, Eye, Search, X, Globe,
   BookOpen, Bold, List, Heading2, Quote, Code2, Sparkles, Tag, AlertCircle
 } from 'lucide-react';
-import { collection, query, orderBy, onSnapshot, where } from 'firebase/firestore';
-import { auth, db } from '../firebase';
+import { auth } from '../firebase';
 
 export type MediaContentType =
   | 'Blog Article'
@@ -117,8 +116,7 @@ export default function MediaHubModule({ currentUser }: MediaHubModuleProps) {
   }, [cloudBlogs, localBlogs]);
 
   useEffect(() => {
-    let unsubscribeBlogs: (() => void) | null = null;
-    let unsubscribeMedia: (() => void) | null = null;
+    let cancelled = false;
 
     setLoading(true);
     const savedLocal = SwanayaDatabase.get<any[]>('blogs');
@@ -126,52 +124,31 @@ export default function MediaHubModule({ currentUser }: MediaHubModuleProps) {
       setLocalBlogs(savedLocal);
     }
 
-    if (auth.currentUser) {
-      try {
-        const blogsQuery = isAdminUser
-          ? query(collection(db, 'blogs'), orderBy('createdAt', 'desc'))
-          : query(collection(db, 'blogs'), where('status', '==', 'PUBLISHED'), orderBy('createdAt', 'desc'));
-
-        unsubscribeBlogs = onSnapshot(
-          blogsQuery,
-          (snapshot) => {
-            const list = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })) as any[];
-            setCloudBlogs(list);
-            setLoading(false);
-          },
-          (error) => {
-            console.warn('Blogs listener note:', error.message);
-            setLoading(false);
-          }
-        );
-      } catch (err: any) {
-        console.warn('Blogs listener init note:', err?.message);
-        setLoading(false);
-      }
-    } else {
-      setLoading(false);
-    }
+    mediaHubService
+      .getBlogs(!isAdminUser)
+      .then((list) => {
+        if (!cancelled && Array.isArray(list)) {
+          setCloudBlogs(list);
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
 
     if (profile && auth.currentUser) {
-      try {
-        const mediaQuery = query(collection(db, 'media_assets'), orderBy('createdAt', 'desc'));
-        unsubscribeMedia = onSnapshot(
-          mediaQuery,
-          (snapshot) => {
-            setMediaAssets(snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })));
-          },
-          (error) => {
-            console.warn('Media assets listener note:', error.message);
+      mediaHubService
+        .getMediaAssets()
+        .then((assets) => {
+          if (!cancelled && Array.isArray(assets)) {
+            setMediaAssets(assets);
           }
-        );
-      } catch (err: any) {
-        console.warn('Media assets listener init note:', err?.message);
-      }
+        })
+        .catch(() => undefined);
     }
 
     return () => {
-      if (unsubscribeBlogs) unsubscribeBlogs();
-      if (unsubscribeMedia) unsubscribeMedia();
+      cancelled = true;
     };
   }, [isAdminUser, profile]);
 

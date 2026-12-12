@@ -1,84 +1,50 @@
-import { initializeApp, getApps, getApp } from 'firebase/app';
-import { 
-  getAuth, 
-  signInWithPopup, 
-  GoogleAuthProvider, 
-  onAuthStateChanged, 
-  signOut,
-  User 
-} from 'firebase/auth';
-import firebaseConfig from '../../firebase-applet-config.json';
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
-const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
-export const auth = getAuth(app);
+// Zero-Firebase Auth Helper (delegates to server session & PocketBase OAuth2 when configured)
+import { auth, setBackendAuthUser, signOutBackendAuth, type BackendSessionUser } from '../firebase';
 
-export const provider = new GoogleAuthProvider();
-
-// Workspace Gmail Scopes
-const GMAIL_SCOPES = [
-  'https://mail.google.com/',
-  'https://www.googleapis.com/auth/gmail.send',
-  'https://www.googleapis.com/auth/gmail.readonly',
-  'https://www.googleapis.com/auth/gmail.compose',
-  'https://www.googleapis.com/auth/gmail.modify'
-];
-
-GMAIL_SCOPES.forEach(scope => provider.addScope(scope));
-
-let isSigningIn = false;
 let cachedAccessToken: string | null = null;
-let cachedUser: User | null = null;
+let cachedUser: BackendSessionUser | null = null;
 
 export const initAuth = (
-  onAuthSuccess?: (user: User, token: string) => void,
+  onAuthSuccess?: (user: BackendSessionUser, token: string) => void,
   onAuthFailure?: () => void
 ) => {
-  return onAuthStateChanged(auth, async (user: User | null) => {
-    if (user) {
-      cachedUser = user;
-      if (cachedAccessToken) {
-        if (onAuthSuccess) onAuthSuccess(user, cachedAccessToken);
-      } else if (!isSigningIn) {
-        if (onAuthFailure) onAuthFailure();
-      }
-    } else {
+  const sync = () => {
+    if (auth.currentUser && cachedAccessToken) {
+      cachedUser = auth.currentUser;
+      onAuthSuccess?.(auth.currentUser, cachedAccessToken);
+    } else if (!auth.currentUser) {
       cachedAccessToken = null;
       cachedUser = null;
-      if (onAuthFailure) onAuthFailure();
+      onAuthFailure?.();
     }
-  });
-};
-
-export const googleSignIn = async (): Promise<{ user: User; accessToken: string } | null> => {
-  try {
-    isSigningIn = true;
-    const result = await signInWithPopup(auth, provider);
-    const credential = GoogleAuthProvider.credentialFromResult(result);
-    if (!credential?.accessToken) {
-      throw new Error('Failed to retrieve access token from Google Sign-In authentication.');
-    }
-
-    cachedAccessToken = credential.accessToken;
-    cachedUser = result.user;
-    return { user: result.user, accessToken: cachedAccessToken };
-  } catch (error: any) {
-    console.error('Google Sign-In Error:', error);
-    throw error;
-  } finally {
-    isSigningIn = false;
+  };
+  if (typeof window !== 'undefined') {
+    window.addEventListener('swanexa-auth-changed', sync);
   }
+  sync();
+  return () => {
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('swanexa-auth-changed', sync);
+    }
+  };
 };
 
-export const getAccessToken = (): string | null => {
-  return cachedAccessToken;
+export const setGoogleSession = (user: BackendSessionUser | null, token: string | null) => {
+  cachedUser = user;
+  cachedAccessToken = token;
+  setBackendAuthUser(user);
 };
 
-export const getGoogleUser = (): User | null => {
-  return cachedUser;
-};
+export const getAccessToken = (): string | null => cachedAccessToken;
+export const getGoogleUser = (): BackendSessionUser | null => cachedUser || auth.currentUser;
 
 export const logoutGoogle = async () => {
-  await signOut(auth);
   cachedAccessToken = null;
   cachedUser = null;
+  await signOutBackendAuth();
 };

@@ -8,8 +8,7 @@ import {
 } from '../db/mockDb';
 import { useAuth } from './FirebaseAuthProvider';
 import { academyService } from '../services/academyService';
-import { auth, db } from '../firebase';
-import { collection, onSnapshot, orderBy, query, where } from 'firebase/firestore';
+import { auth } from '../firebase';
 
 interface ExamRegistrationPortalProps {
   currentUser: User;
@@ -114,59 +113,44 @@ export default function ExamRegistrationPortal({
   const [hallTicketModalReg, setHallTicketModalReg] = useState<ExamRegistration | null>(null);
   const [newCenterForm, setNewCenterForm] = useState({ name: '', location: '', totalCapacity: 100 });
 
-  // Sync Firestore exam_sessions and exam_registrations when Firebase Auth is active
+  // Sync exam_sessions and exam_registrations from Python SQLite backend
   useEffect(() => {
-    let unsubSessions: (() => void) | null = null;
-    let unsubRegs: (() => void) | null = null;
+    let cancelled = false;
 
     if (auth.currentUser) {
-      try {
-        const sq = query(collection(db, 'exam_sessions'), orderBy('scheduledDate', 'asc'));
-        unsubSessions = onSnapshot(
-          sq,
-          (snap) => {
-            const cloudList = snap.docs.map((d) => ({ id: d.id, ...d.data() } as ExamSession));
-            if (cloudList.length > 0) {
-              const localList = SwanayaDatabase.get<ExamSession[]>('examSessions') || [];
-              const merged = new Map<string, ExamSession>();
-              localList.forEach((s) => merged.set(s.id, s));
-              cloudList.forEach((s) => merged.set(s.id, s));
-              const finalSessions = Array.from(merged.values());
-              setExamSessions(finalSessions);
-              SwanayaDatabase.set('examSessions', finalSessions);
-            }
-          },
-          (err) => console.warn('Exam sessions listener note:', err.message)
-        );
+      academyService
+        .getExamSessions()
+        .then((cloudList) => {
+          if (!cancelled && Array.isArray(cloudList) && cloudList.length > 0) {
+            const localList = SwanayaDatabase.get<ExamSession[]>('examSessions') || [];
+            const merged = new Map<string, ExamSession>();
+            localList.forEach((s) => merged.set(s.id, s));
+            (cloudList as ExamSession[]).forEach((s) => merged.set(s.id, s));
+            const finalSessions = Array.from(merged.values());
+            setExamSessions(finalSessions);
+            SwanayaDatabase.set('examSessions', finalSessions);
+          }
+        })
+        .catch(() => undefined);
 
-        const rq = isController
-          ? query(collection(db, 'exam_registrations'))
-          : query(collection(db, 'exam_registrations'), where('userId', '==', auth.currentUser.uid));
-
-        unsubRegs = onSnapshot(
-          rq,
-          (snap) => {
-            const cloudRegs = snap.docs.map((d) => ({ id: d.id, ...d.data() } as ExamRegistration));
-            if (cloudRegs.length > 0) {
-              const localRegs = SwanayaDatabase.get<ExamRegistration[]>('examRegistrations') || [];
-              const merged = new Map<string, ExamRegistration>();
-              localRegs.forEach((r) => merged.set(r.id, r));
-              cloudRegs.forEach((r) => merged.set(r.id, r));
-              const finalRegs = Array.from(merged.values());
-              setExamRegistrations(finalRegs);
-              SwanayaDatabase.set('examRegistrations', finalRegs);
-            }
-          },
-          (err) => console.warn('Exam registrations listener note:', err.message)
-        );
-      } catch (err: any) {
-        console.warn('Exam Firestore sync notice:', err?.message);
-      }
+      academyService
+        .getExamRegistrations(isController ? undefined : auth.currentUser.uid)
+        .then((cloudRegs) => {
+          if (!cancelled && Array.isArray(cloudRegs) && cloudRegs.length > 0) {
+            const localRegs = SwanayaDatabase.get<ExamRegistration[]>('examRegistrations') || [];
+            const merged = new Map<string, ExamRegistration>();
+            localRegs.forEach((r) => merged.set(r.id, r));
+            (cloudRegs as ExamRegistration[]).forEach((r) => merged.set(r.id, r));
+            const finalRegs = Array.from(merged.values());
+            setExamRegistrations(finalRegs);
+            SwanayaDatabase.set('examRegistrations', finalRegs);
+          }
+        })
+        .catch(() => undefined);
     }
 
     return () => {
-      if (unsubSessions) unsubSessions();
-      if (unsubRegs) unsubRegs();
+      cancelled = true;
     };
   }, [isController]);
 

@@ -29,7 +29,10 @@ export type ServerUserRole =
   | 'COUNSELLOR'
   | 'CAREER'
   | 'EMPLOYER'
-  | 'PARENT';
+  | 'PARENT'
+  | 'STAFF'
+  | 'COURSE_MANAGER'
+  | 'REGISTERED_USER';
 
 export interface StoredAuthUser {
   id: string;
@@ -570,6 +573,7 @@ export function registerAccountOnServer(payload: {
     'COURSE_DIRECTOR',
     'EXAM_CONTROLLER',
     'HOD',
+    'REGISTERED_USER',
   ];
   if (payload.allowInstitutionLeadership) {
     allowedSelfRoles.push('PRINCIPAL', 'MD', 'ADMIN', 'ACADEMIC_ADMIN');
@@ -1535,4 +1539,112 @@ export function isSafePublicImageUrl(rawUrl: string): boolean {
   } catch {
     return false;
   }
+}
+
+export function getUserByIdOnServer(userId: string) {
+  const store = readAuthStore();
+  const user = store.users.find((u) => u.id === userId);
+  return user ? sanitizeUserForClient(user) : null;
+}
+
+export function getAllUsersSanitizedOnServer() {
+  const store = readAuthStore();
+  return store.users.map(sanitizeUserForClient);
+}
+
+export function updateSelfProfileOnServer(
+  userId: string,
+  updates: {
+    name?: string;
+    phone?: string;
+    whatsappPhone?: string;
+    department?: string;
+    preferredCourseId?: string;
+  }
+) {
+  const store = readAuthStore();
+  const idx = store.users.findIndex((u) => u.id === userId);
+  if (idx === -1) {
+    return { ok: false as const, status: 404, error: 'User profile not found.' };
+  }
+  const existing = store.users[idx];
+  const nextUser: StoredAuthUser = {
+    ...existing,
+    name: typeof updates.name === 'string' && updates.name.trim() ? updates.name.trim().slice(0, 120) : existing.name,
+    phone: typeof updates.phone === 'string' ? updates.phone.trim().slice(0, 32) : existing.phone,
+    whatsappPhone:
+      typeof updates.whatsappPhone === 'string'
+        ? updates.whatsappPhone.trim().slice(0, 32)
+        : existing.whatsappPhone,
+    department:
+      typeof updates.department === 'string' ? updates.department.trim().slice(0, 120) : existing.department,
+    preferredCourseId:
+      typeof updates.preferredCourseId === 'string'
+        ? updates.preferredCourseId.trim().slice(0, 64)
+        : existing.preferredCourseId,
+  };
+  store.users[idx] = nextUser;
+  writeAuthStore(store);
+
+  appendServerAuditLog({
+    actorId: nextUser.id,
+    actorName: nextUser.name,
+    actorRole: nextUser.role,
+    tenantId: nextUser.tenantId,
+    action: 'PROFILE_UPDATED',
+    details: `Updated self profile for @${nextUser.username}`,
+  });
+
+  return { ok: true as const, user: sanitizeUserForClient(nextUser) };
+}
+
+export function updateUserRoleOrStatusOnServer(
+  targetUserId: string,
+  updates: { role?: string; status?: 'ACTIVE' | 'INACTIVE'; name?: string }
+) {
+  const store = readAuthStore();
+  const idx = store.users.findIndex((u) => u.id === targetUserId);
+  if (idx === -1) {
+    return { ok: false as const, status: 404, error: 'User account not found.' };
+  }
+  const existing = store.users[idx];
+  const allowedRoles: ServerUserRole[] = [
+    'SUPER_ADMIN',
+    'MD',
+    'PRINCIPAL',
+    'HOD',
+    'ADMIN',
+    'ACADEMIC_ADMIN',
+    'EXAM_CONTROLLER',
+    'COURSE_DIRECTOR',
+    'INSTRUCTOR',
+    'TRAINER',
+    'TUTOR',
+    'EVENT_COORDINATOR',
+    'OFFICE_STAFF',
+    'STUDENT',
+    'ALUMNI',
+    'REVIEWER',
+    'FINANCE',
+    'COUNSELLOR',
+    'CAREER',
+    'EMPLOYER',
+    'PARENT',
+    'STAFF',
+    'COURSE_MANAGER',
+    'REGISTERED_USER',
+  ];
+  const requestedRole = typeof updates.role === 'string' ? (updates.role.toUpperCase() as ServerUserRole) : existing.role;
+  const safeRole: ServerUserRole = allowedRoles.includes(requestedRole) ? requestedRole : existing.role;
+  const safeStatus: 'ACTIVE' | 'INACTIVE' =
+    updates.status === 'INACTIVE' ? 'INACTIVE' : updates.status === 'ACTIVE' ? 'ACTIVE' : existing.status;
+
+  store.users[idx] = {
+    ...existing,
+    role: safeRole,
+    status: safeStatus,
+    name: typeof updates.name === 'string' && updates.name.trim() ? updates.name.trim().slice(0, 120) : existing.name,
+  };
+  writeAuthStore(store);
+  return { ok: true as const, user: sanitizeUserForClient(store.users[idx]) };
 }

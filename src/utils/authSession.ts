@@ -9,6 +9,14 @@ let activeSuperAdminToken: string | null = null;
 
 export function setAuthToken(token: string | null) {
   activeUserToken = token;
+  if (typeof window !== 'undefined') {
+    if (!token) {
+      import('../firebase').then(({ auth }) => {
+        auth.currentUser = null;
+      }).catch(() => {});
+    }
+    window.dispatchEvent(new CustomEvent('swanexa-auth-changed'));
+  }
 }
 
 export function getAuthToken(): string | null {

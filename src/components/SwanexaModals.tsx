@@ -1082,71 +1082,18 @@ export function InstitutionLoginModal({
                 <button
                   type="button"
                   disabled={loading}
-                  onClick={async () => {
-                    setError(null);
-                    setLoading(true);
-                    try {
-                      const { GoogleAuthProvider, signInWithPopup } = await import('firebase/auth');
-                      const { auth } = await import('../firebase');
-                      const provider = new GoogleAuthProvider();
-                      const cred = await signInWithPopup(auth, provider);
-                      const fbUser = cred.user;
-                      const idToken = await fbUser.getIdToken();
-                      const resolvedTenantId =
-                        credentialTenantId !== 'ALL' ? credentialTenantId : 'ten-swanaya-academy';
-                      const exRes = await fetch('/api/auth/firebase-exchange', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                          idToken,
-                          tenantId: resolvedTenantId,
-                          roleHint: selectedRole,
-                        }),
-                      });
-                      const exData = await exRes.json();
-                      if (exRes.ok && exData.ok && exData.token) {
-                        setAuthToken(exData.token);
-                        if (exData.role === 'SUPER_ADMIN') {
-                          setSuperAdminToken(exData.token);
-                        }
-                      }
-                      let targetTenant: Tenant = SYNTHETIC_DEMO_TENANT;
-                      if (resolvedTenantId !== SYNTHETIC_DEMO_TENANT.id) {
-                        try {
-                          const tRes = await fetch(`/api/saas/tenants/${encodeURIComponent(resolvedTenantId)}`);
-                          const tData = await tRes.json();
-                          if (tRes.ok && tData?.ok && tData.tenant) {
-                            targetTenant = tData.tenant;
-                          }
-                        } catch {
-                          // Fallback below
-                        }
-                      }
-                      SwanayaDatabase.setActiveTenant(targetTenant);
-                      const ssoUser: User = {
-                        id: fbUser.uid,
-                        username: (fbUser.email || '').split('@')[0] || fbUser.uid.slice(0, 8),
-                        email: fbUser.email || '',
-                        name: fbUser.displayName || fbUser.email || 'Campus User',
-                        role: (exData?.role || selectedRole || 'STUDENT') as any,
-                        tenantId: targetTenant.id,
-                        avatarUrl: fbUser.photoURL || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(fbUser.email || 'user')}`,
-                        status: 'ACTIVE',
-                        isVerified: true,
-                        createdAt: new Date().toISOString().split('T')[0],
-                      };
-                      onLoginSuccess(targetTenant, ssoUser.role, ssoUser);
+                  onClick={() => {
+                    if (onOpenManualAuthGateway) {
                       onClose();
-                    } catch (err: any) {
-                      setError(err?.message || 'Google Sign-In could not be completed.');
-                    } finally {
-                      setLoading(false);
+                      onOpenManualAuthGateway('signin');
+                    } else {
+                      setError('Sign in with your institutional username/email and password above.');
                     }
                   }}
                   className="px-4 py-2 rounded-lg bg-[#0b132b] hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold cursor-pointer flex items-center gap-2"
                 >
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Continue with Google SSO</span>
+                  <span>Full Auth Gateway</span>
                 </button>
                 <button
                   type="submit"

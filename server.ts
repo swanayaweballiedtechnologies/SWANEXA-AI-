@@ -3,12 +3,12 @@ import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI } from '@google/genai';
-import { initializeApp, applicationDefault } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
-import { getFirestore, FieldValue, Timestamp, QuerySnapshot } from 'firebase-admin/firestore';
 import nodemailer from 'nodemailer';
 import fs from 'fs';
 import crypto from 'crypto';
+import http from 'http';
+import { WebSocketServer, WebSocket } from 'ws';
+import { spawn, type ChildProcess } from 'child_process';
 import {
   getPublicTenants,
   getSuperAdminOverview,
@@ -194,31 +194,101 @@ import {
   markFacultyOsNotificationsReadServer,
   buildFacultyOsReportsServer,
 } from './serverFacultyOs.ts';
+import { createV1ApiRouter } from './serverV1Api.ts';
+import { createFacilityApiRouter, type FacilityEventBroadcaster } from './serverFacilityApi.ts';
 
 dotenv.config();
 
-// Initialize Firebase Admin
-const firebaseConfigPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
-let appletConfig: any = {};
-if (fs.existsSync(firebaseConfigPath)) {
-  appletConfig = JSON.parse(fs.readFileSync(firebaseConfigPath, 'utf8'));
+// =========================================================================
+// EMBEDDED PYTHON 3 + SQLITE BACKEND DATABASE ENGINE (127.0.0.1:8001)
+// =========================================================================
+const PYTHON_DB_PORT = Number(process.env.PYTHON_DB_PORT || 8001);
+const PYTHON_DB_BASE_URL = `http://127.0.0.1:${PYTHON_DB_PORT}`;
+const PYTHON_DB_IPC_SECRET = crypto.randomBytes(32).toString('hex');
+let pythonDbProcess: ChildProcess | null = null;
+
+function startPythonDatabaseEngine(): Promise<void> {
+  return new Promise((resolve) => {
+    const scriptPath = path.resolve(process.cwd(), 'django_backend', 'python_db_server.py');
+    if (!fs.existsSync(scriptPath)) {
+      console.warn('[Python DB] Script not found at', scriptPath);
+      resolve();
+      return;
+    }
+
+    const child = spawn('python3', [scriptPath], {
+      cwd: process.cwd(),
+      env: {
+        ...process.env,
+        PYTHON_DB_HOST: '127.0.0.1',
+        PYTHON_DB_PORT: String(PYTHON_DB_PORT),
+        PYTHON_DB_IPC_SECRET,
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    pythonDbProcess = child;
+
+    child.stdout?.on('data', (chunk) => {
+      process.stdout.write(chunk);
+    });
+    child.stderr?.on('data', (chunk) => {
+      process.stderr.write(chunk);
+    });
+    child.on('exit', (code) => {
+      if (code !== 0 && code !== null) {
+        console.warn(`[Python DB] exited with code ${code}`);
+      }
+      pythonDbProcess = null;
+    });
+
+    const startedAt = Date.now();
+    const pollHealth = async () => {
+      try {
+        const res = await fetch(`${PYTHON_DB_BASE_URL}/health`, {
+          headers: { 'X-Python-DB-Secret': PYTHON_DB_IPC_SECRET },
+        });
+        if (res.ok) {
+          resolve();
+          return;
+        }
+      } catch {
+        // Still booting
+      }
+      if (Date.now() - startedAt > 5000) {
+        resolve();
+        return;
+      }
+      setTimeout(pollHealth, 120);
+    };
+    setTimeout(pollHealth, 80);
+  });
 }
 
-let db: any = null;
-let adminApp: any = null;
-try {
-  adminApp = initializeApp({
-    credential: applicationDefault(),
-    projectId: appletConfig.projectId
-  });
-  db = appletConfig.firestoreDatabaseId ? getFirestore(adminApp, appletConfig.firestoreDatabaseId) : getFirestore(adminApp);
-} catch (error) {
-  try {
-    db = appletConfig.firestoreDatabaseId ? getFirestore(appletConfig.firestoreDatabaseId) : getFirestore();
-  } catch (e) {
-    console.log('Firebase Admin Firestore fallback note:', e);
+async function callPythonDb(
+  targetPath: string,
+  init: { method?: string; body?: unknown } = {}
+): Promise<Response> {
+  const headers: Record<string, string> = {
+    'X-Python-DB-Secret': PYTHON_DB_IPC_SECRET,
+  };
+  let bodyStr: string | undefined;
+  if (init.body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+    bodyStr = JSON.stringify(init.body);
   }
+  return fetch(`${PYTHON_DB_BASE_URL}${targetPath}`, {
+    method: init.method || 'GET',
+    headers,
+    body: bodyStr,
+  });
 }
+
+process.on('SIGTERM', () => {
+  if (pythonDbProcess) pythonDbProcess.kill('SIGTERM');
+});
+process.on('SIGINT', () => {
+  if (pythonDbProcess) pythonDbProcess.kill('SIGINT');
+});
 
 // Email Transporter (uses SMTP if configured, structured JSON transport in dev/local)
 const transporter = process.env.SMTP_HOST
@@ -254,7 +324,7 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = 3000;
 
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '15mb' }));
 
 // Centralized API latency & error telemetry middleware for System Optimisation Centre
 app.use('/api', (req, res, next) => {
@@ -317,6 +387,10 @@ app.post('/api/auth/register', (req, res) => {
   if (!result.ok) {
     return res.status(result.status).json({ ok: false, error: result.error });
   }
+  callPythonDb('/v1/users/sync', {
+    method: 'POST',
+    body: { ...result.user, sendWelcomeNotification: true },
+  }).catch(() => undefined);
   return res.json({ ok: true, token: result.token, user: result.user });
 });
 
@@ -659,36 +733,272 @@ app.post('/api/auth/superadmin/login', (req, res) => {
   return res.json({ ok: true, token: result.token, user: result.user });
 });
 
-app.post('/api/auth/firebase-exchange', async (req, res) => {
+// =========================================================================
+// PYTHON SQLITE BACKEND DATABASE API BRIDGE (/api/pydb/*)
+// =========================================================================
+
+const ADMIN_ROLES_PYDB = new Set([
+  'SUPER_ADMIN',
+  'MD',
+  'PRINCIPAL',
+  'ADMIN',
+  'ACADEMIC_ADMIN',
+  'EXAM_CONTROLLER',
+  'COURSE_DIRECTOR',
+  'HOD',
+  'INSTRUCTOR',
+  'TRAINER',
+  'REVIEWER',
+  'FINANCE',
+  'EVENT_COORDINATOR',
+]);
+
+const PUBLIC_READ_COLLECTIONS = new Set([
+  'blogs',
+  'reviews',
+  'exam_announcements',
+  'courses',
+  'library_posts',
+  'site_settings',
+]);
+
+app.get('/api/pydb/health', async (_req, res) => {
   try {
-    const { idToken, tenantId, roleHint } = req.body || {};
-    if (!idToken || typeof idToken !== 'string') {
-      return res.status(400).json({ ok: false, error: 'Missing Firebase ID token.' });
-    }
-    const decoded = await (adminApp ? getAuth(adminApp) : getAuth()).verifyIdToken(idToken);
-    const email = (decoded.email || '').toLowerCase();
-    let role: ServerUserRole = 'STUDENT';
-    if (email === 'swanayamediaenterprisesadmins@gmail.com') {
-      role = 'SUPER_ADMIN';
-    } else if (email === 'aadithyan@swanayamedia.com') {
-      role = 'MD';
-    } else if (roleHint && typeof roleHint === 'string') {
-      role = roleHint.toUpperCase() as ServerUserRole;
-    }
-
-    const token = signAuthToken({
-      sub: decoded.uid,
-      username: email.split('@')[0] || decoded.uid.slice(0, 8),
-      email,
-      name: decoded.name || email,
-      role,
-      tenantId: typeof tenantId === 'string' && tenantId.trim() ? tenantId.trim() : 'ten-swanaya-academy',
-      isDemo: false,
-    });
-
-    return res.json({ ok: true, token, role });
+    const pyRes = await callPythonDb('/health');
+    const data = await pyRes.json();
+    return res.status(pyRes.status).json(data);
   } catch (err: any) {
-    return res.status(401).json({ ok: false, error: err?.message || 'Unable to verify Firebase session.' });
+    return res.status(503).json({ ok: false, error: err?.message || 'Python database unavailable.' });
+  }
+});
+
+app.get('/api/pydb/files/raw', async (req, res) => {
+  const storagePath = typeof req.query.path === 'string' ? req.query.path : '';
+  if (!storagePath || storagePath.includes('..') || storagePath.startsWith('/')) {
+    return res.status(400).json({ ok: false, error: 'Invalid file path.' });
+  }
+  try {
+    const pyRes = await callPythonDb(`/files/raw?path=${encodeURIComponent(storagePath)}`);
+    if (!pyRes.ok) {
+      return res.status(pyRes.status).json({ ok: false, error: 'File not found.' });
+    }
+    const contentType = pyRes.headers.get('content-type') || 'application/octet-stream';
+    const buf = Buffer.from(await pyRes.arrayBuffer());
+    res.setHeader('Content-Type', contentType);
+    return res.send(buf);
+  } catch (err: any) {
+    return res.status(502).json({ ok: false, error: err?.message || 'Unable to read file.' });
+  }
+});
+
+app.post('/api/pydb/files/upload', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const { storagePath, contentType, dataBase64 } = req.body || {};
+  if (
+    typeof storagePath !== 'string' ||
+    !storagePath ||
+    storagePath.includes('..') ||
+    storagePath.startsWith('/') ||
+    typeof dataBase64 !== 'string' ||
+    !dataBase64
+  ) {
+    return res.status(400).json({ ok: false, error: 'Valid storagePath and base64 payload required.' });
+  }
+  try {
+    const pyRes = await callPythonDb('/files/upload', {
+      method: 'POST',
+      body: {
+        storagePath,
+        contentType: typeof contentType === 'string' ? contentType : 'application/octet-stream',
+        dataBase64,
+        uploadedBy: req.authUser?.sub || '',
+      },
+    });
+    const data = await pyRes.json();
+    if (!pyRes.ok) return res.status(pyRes.status).json(data);
+    return res.status(201).json({
+      ok: true,
+      storagePath,
+      url: `/api/pydb/files/raw?path=${encodeURIComponent(storagePath)}`,
+      sizeBytes: data.sizeBytes,
+    });
+  } catch (err: any) {
+    return res.status(502).json({ ok: false, error: err?.message || 'Upload failed.' });
+  }
+});
+
+app.delete('/api/pydb/files/raw', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const storagePath = typeof req.query.path === 'string' ? req.query.path : '';
+  if (!storagePath || storagePath.includes('..') || storagePath.startsWith('/')) {
+    return res.status(400).json({ ok: false, error: 'Invalid storage path.' });
+  }
+  try {
+    const pyRes = await callPythonDb(`/files/raw?path=${encodeURIComponent(storagePath)}`, { method: 'DELETE' });
+    const data = await pyRes.json();
+    return res.status(pyRes.status).json(data);
+  } catch (err: any) {
+    return res.status(502).json({ ok: false, error: err?.message || 'Delete failed.' });
+  }
+});
+
+app.get('/api/pydb/collections/:collection', async (req, res) => {
+  const collection = req.params.collection;
+  const token = extractBearerToken(req);
+  const authUser = token ? verifyAuthToken(token) : null;
+
+  if (!authUser) {
+    if (!PUBLIC_READ_COLLECTIONS.has(collection)) {
+      return res.status(401).json({ ok: false, error: 'Authentication required for private collections.' });
+    }
+  }
+
+  const params = new URLSearchParams();
+  for (const key of ['status', 'userId', 'tenantId', 'active', 'approvalStatus']) {
+    if (typeof req.query[key] === 'string') {
+      params.set(key, req.query[key] as string);
+    }
+  }
+  if (!authUser && collection === 'blogs') params.set('status', 'PUBLISHED');
+  if (!authUser && collection === 'reviews') params.set('status', 'PUBLISHED');
+  if (!authUser && collection === 'exam_announcements') {
+    params.set('active', 'true');
+    params.set('approvalStatus', 'OFFICIAL');
+  }
+  if (authUser && !ADMIN_ROLES_PYDB.has(authUser.role) && ['registrations', 'exam_submissions', 'notifications'].includes(collection)) {
+    params.set('userId', authUser.sub);
+  }
+
+  try {
+    const qs = params.toString();
+    const pyRes = await callPythonDb(`/collections/${encodeURIComponent(collection)}${qs ? `?${qs}` : ''}`);
+    const data = await pyRes.json();
+    return res.status(pyRes.status).json(data);
+  } catch (err: any) {
+    return res.status(502).json({ ok: false, error: err?.message || 'Python database query error.' });
+  }
+});
+
+app.get('/api/pydb/collections/:collection/:docId', async (req, res) => {
+  const { collection, docId } = req.params;
+  const token = extractBearerToken(req);
+  const authUser = token ? verifyAuthToken(token) : null;
+
+  const isPublicDoc =
+    (collection === 'site_settings' && docId === 'front_page') ||
+    PUBLIC_READ_COLLECTIONS.has(collection);
+  if (!authUser && !isPublicDoc) {
+    return res.status(401).json({ ok: false, error: 'Authentication required.' });
+  }
+  if (authUser && collection === 'users' && !ADMIN_ROLES_PYDB.has(authUser.role) && docId !== authUser.sub) {
+    return res.status(403).json({ ok: false, error: 'Forbidden: Cannot inspect another user profile.' });
+  }
+
+  try {
+    const pyRes = await callPythonDb(
+      `/collections/${encodeURIComponent(collection)}/${encodeURIComponent(docId)}`
+    );
+    const data = await pyRes.json();
+    return res.status(pyRes.status).json(data);
+  } catch (err: any) {
+    return res.status(502).json({ ok: false, error: err?.message || 'Python database read error.' });
+  }
+});
+
+app.post('/api/pydb/collections/:collection', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const collection = req.params.collection;
+  const body = { ...(req.body || {}) };
+  if (req.authUser && !body.userId && collection !== 'users') {
+    body.userId = req.authUser.sub;
+  }
+  if (req.authUser && !body.tenantId) {
+    body.tenantId = req.authUser.tenantId;
+  }
+  try {
+    const pyRes = await callPythonDb(`/collections/${encodeURIComponent(collection)}`, {
+      method: 'POST',
+      body,
+    });
+    const data = await pyRes.json();
+
+    if (pyRes.ok && collection === 'registrations') {
+      await callPythonDb('/audit', {
+        method: 'POST',
+        body: {
+          event: 'STUDENT_REGISTRATION_RECORDED',
+          actorId: req.authUser?.sub || 'SYSTEM',
+          tenantId: body.tenantId || '',
+          details: { registrationId: data.id, courseId: body.courseId, studentEmail: body.studentEmail },
+        },
+      }).catch(() => undefined);
+    }
+
+    return res.status(pyRes.status).json(data);
+  } catch (err: any) {
+    return res.status(502).json({ ok: false, error: err?.message || 'Python database insert error.' });
+  }
+});
+
+app.put('/api/pydb/collections/:collection/:docId', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const { collection, docId } = req.params;
+  const user = req.authUser!;
+  if (collection === 'users' && !ADMIN_ROLES_PYDB.has(user.role) && docId !== user.sub) {
+    return res.status(403).json({ ok: false, error: 'Forbidden: Cannot overwrite another user record.' });
+  }
+  const body = { ...(req.body || {}) };
+  if (collection === 'users' && !ADMIN_ROLES_PYDB.has(user.role)) {
+    delete body.role;
+  }
+  if (!body.tenantId) body.tenantId = user.tenantId;
+
+  try {
+    const pyRes = await callPythonDb(
+      `/collections/${encodeURIComponent(collection)}/${encodeURIComponent(docId)}`,
+      { method: 'PUT', body }
+    );
+    const data = await pyRes.json();
+    return res.status(pyRes.status).json(data);
+  } catch (err: any) {
+    return res.status(502).json({ ok: false, error: err?.message || 'Python database write error.' });
+  }
+});
+
+app.patch('/api/pydb/collections/:collection/:docId', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const { collection, docId } = req.params;
+  const user = req.authUser!;
+  if (collection === 'users' && !ADMIN_ROLES_PYDB.has(user.role) && docId !== user.sub) {
+    return res.status(403).json({ ok: false, error: 'Forbidden: Cannot update another user record.' });
+  }
+  const body = { ...(req.body || {}) };
+  if (collection === 'users' && !ADMIN_ROLES_PYDB.has(user.role)) {
+    delete body.role;
+  }
+
+  try {
+    const pyRes = await callPythonDb(
+      `/collections/${encodeURIComponent(collection)}/${encodeURIComponent(docId)}`,
+      { method: 'PATCH', body }
+    );
+    const data = await pyRes.json();
+    return res.status(pyRes.status).json(data);
+  } catch (err: any) {
+    return res.status(502).json({ ok: false, error: err?.message || 'Python database update error.' });
+  }
+});
+
+app.delete('/api/pydb/collections/:collection/:docId', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const { collection, docId } = req.params;
+  const user = req.authUser!;
+  if (!ADMIN_ROLES_PYDB.has(user.role)) {
+    return res.status(403).json({ ok: false, error: 'Admin or faculty authorization required to delete records.' });
+  }
+  try {
+    const pyRes = await callPythonDb(
+      `/collections/${encodeURIComponent(collection)}/${encodeURIComponent(docId)}`,
+      { method: 'DELETE' }
+    );
+    const data = await pyRes.json();
+    return res.status(pyRes.status).json(data);
+  } catch (err: any) {
+    return res.status(502).json({ ok: false, error: err?.message || 'Python database delete error.' });
   }
 });
 
@@ -3791,90 +4101,85 @@ app.post('/api/registrations/welcome', async (req, res) => {
   }
 });
 
-// "Cloud Function" Listener - Watches for new registrations
-function setupRegistrationTrigger() {
-  // If running without Google Cloud Application Default Credentials (ADC) or db is unavailable,
-  // do not open long-polling gRPC streams that cause retry-exhaustion crashes in dev.
-  if (!process.env.GOOGLE_APPLICATION_CREDENTIALS || !db) {
-    console.log('[Server] Registration background trigger: Operating in dev mode without ADC credentials. Welcome emails routed via /api/registrations/welcome.');
-    return;
-  }
-
-  try {
-    const startTime = Date.now();
-
-    db.collection('registrations')
-      .where('createdAt', '>=', Timestamp.fromMillis(startTime))
-      .onSnapshot(async (snapshot: QuerySnapshot) => {
-        for (const change of snapshot.docChanges()) {
-          if (change.type === 'added') {
-            const registrationData = change.doc.data();
-            const registrationId = change.doc.id;
-
-            try {
-              console.log(`New registration detected: ${registrationId}. Triggering welcome sequence...`);
-
-              // 1. Fetch student details
-              const studentDoc = await db.collection('users').doc(registrationData.studentId).get();
-              if (!studentDoc.exists) {
-                console.error(`Student ${registrationData.studentId} not found for registration ${registrationId}`);
-                continue;
-              }
-              const student = studentDoc.data();
-
-              // 2. Fetch course details
-              const courseDoc = await db.collection('courses').doc(registrationData.courseId).get();
-              const course = courseDoc.exists ? courseDoc.data() : { title: 'Selected Course', category: 'Media Science' };
-
-              // 3. Prepare Email
-              const emailHtml = WELCOME_EMAIL_TEMPLATE
-                .replace('{{studentName}}', student?.name || 'Student')
-                .replace('{{courseName}}', course?.title || 'Selected Course')
-                .replace('{{courseCategory}}', course?.category || 'Media Science')
-                .replace('{{portalUrl}}', 'http://localhost:3000');
-
-              // 4. Send Email
-              const mailInfo = await transporter.sendMail({
-                from: '"Swanaya Media Academy" <noreply@swanayamedia.com>',
-                to: student?.email,
-                subject: `Welcome to ${course?.title} - Swanaya Media Academy`,
-                html: emailHtml,
-              });
-
-              console.log(`Welcome email sent to ${student?.email}. Message ID: ${JSON.parse(mailInfo.message).messageId}`);
-
-              // 5. Log to Audit Ledger
-              await db.collection('audit_ledger').add({
-                event: 'STUDENT_REGISTRATION_WELCOME_EMAIL',
-                timestamp: FieldValue.serverTimestamp(),
-                actorId: 'SYSTEM',
-                details: {
-                  registrationId,
-                  studentId: registrationData.studentId,
-                  studentEmail: student?.email,
-                  courseId: registrationData.courseId,
-                  courseTitle: course?.title,
-                  emailMessageId: JSON.parse(mailInfo.message).messageId
-                }
-              });
-
-              console.log(`Audit log created for registration ${registrationId}`);
-
-            } catch (error) {
-              console.error(`Error in registration trigger for ${registrationId}:`, error);
-            }
-          }
-        }
-      }, (error: Error) => {
-        console.warn('Registration trigger listener note:', error.message);
-      });
-  } catch (err: any) {
-    console.warn('Could not initialize registration background listener:', err?.message);
-  }
-}
-
-// Vite middleware integration for full-stack dev execution
+// Vite middleware integration & WebSocket server for full-stack dev/prod execution
 async function startServer() {
+  await startPythonDatabaseEngine();
+
+  const httpServer = http.createServer(app);
+  const facilityWss = new WebSocketServer({ noServer: true });
+  const facilityWsClients = new Map<WebSocket, { organizationId: string; userId: string }>();
+
+  facilityWss.on('connection', (ws) => {
+    const authTimer = setTimeout(() => {
+      if (!facilityWsClients.has(ws) && ws.readyState === WebSocket.OPEN) {
+        ws.close(4001, 'Authentication timeout');
+      }
+    }, 5000);
+
+    ws.on('message', (raw) => {
+      try {
+        const msg = JSON.parse(raw.toString());
+        if (msg?.type === 'AUTH' && typeof msg.token === 'string') {
+          const session = verifyAuthToken(msg.token);
+          if (!session) {
+            clearTimeout(authTimer);
+            ws.close(4001, 'Invalid session token');
+            return;
+          }
+          clearTimeout(authTimer);
+          const orgId = session.tenantId || 'ten-swanaya-academy';
+          facilityWsClients.set(ws, { organizationId: orgId, userId: session.sub });
+          ws.send(JSON.stringify({ type: 'AUTH_OK', organizationId: orgId }));
+          return;
+        }
+        if (msg?.type === 'PING' && facilityWsClients.has(ws)) {
+          ws.send(JSON.stringify({ type: 'PONG', timestamp: new Date().toISOString() }));
+        }
+      } catch {
+        // Ignore malformed frames
+      }
+    });
+
+    ws.on('close', () => {
+      clearTimeout(authTimer);
+      facilityWsClients.delete(ws);
+    });
+    ws.on('error', () => {
+      clearTimeout(authTimer);
+      facilityWsClients.delete(ws);
+    });
+  });
+
+  httpServer.on('upgrade', (request, socket, head) => {
+    try {
+      const reqPath = new URL(request.url || '/', 'http://localhost').pathname;
+      if (reqPath !== '/ws/facilities') {
+        return;
+      }
+      facilityWss.handleUpgrade(request, socket, head, (ws) => {
+        facilityWss.emit('connection', ws, request);
+      });
+    } catch {
+      socket.destroy();
+    }
+  });
+
+  const broadcastFacilityEvent: FacilityEventBroadcaster = (organizationId, payload) => {
+    const serialized = JSON.stringify({ type: 'FACILITY_EVENT', organizationId, ...payload });
+    for (const [client, meta] of facilityWsClients.entries()) {
+      if (meta.organizationId === organizationId && client.readyState === WebSocket.OPEN) {
+        try {
+          client.send(serialized);
+        } catch {
+          // Socket close listener handles cleanup
+        }
+      }
+    }
+  };
+
+  app.use('/api', createFacilityApiRouter(callPythonDb, broadcastFacilityEvent));
+  app.use('/api/v1', createV1ApiRouter(callPythonDb));
+
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
@@ -3889,11 +4194,8 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Express server running on http://0.0.0.0:${PORT}`);
-    
-    // Start the background trigger
-    setupRegistrationTrigger();
+  httpServer.listen(PORT, '0.0.0.0', () => {
+    console.log(`Express + WS server running on http://0.0.0.0:${PORT} (Python SQLite DB active on 127.0.0.1:${PYTHON_DB_PORT})`);
   });
 }
 

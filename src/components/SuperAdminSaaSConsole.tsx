@@ -1462,15 +1462,15 @@ export default function SuperAdminSaaSConsole({
               {[
                 {
                   id: 'gcp-cloudrun',
-                  name: 'Google Cloud Run + Firestore',
-                  desc: 'Serverless containers with Firebase Authentication and isolated tenant stores.',
+                  name: 'Google Cloud Run + Python DB',
+                  desc: 'Serverless containers with Python SQLite / PostgreSQL persistence and tenant isolation.',
                   latency: '14ms',
                 },
                 {
-                  id: 'firebase-edge',
-                  name: 'Firebase Hosting & Functions',
-                  desc: 'Edge distribution with Firestore rules enforcement and zero-downtime releases.',
-                  latency: '22ms',
+                  id: 'python-django-postgres',
+                  name: 'Django + PostgreSQL + Celery',
+                  desc: 'Dedicated multi-tenant Django REST cluster with Redis queues and S3 storage.',
+                  latency: '16ms',
                 },
                 {
                   id: 'aws-ecs',

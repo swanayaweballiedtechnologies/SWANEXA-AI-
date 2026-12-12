@@ -13,10 +13,11 @@ import {
   SwanayaDatabase, Student, Course, Batch, User, Instructor, Semester, Subject, AdmissionApplication, Lead, ExamCenter
 } from '../db/mockDb';
 import InstructorAllocation from './InstructorAllocation';
+import AdminFormsAndApplicationsHub from './AdminFormsAndApplicationsHub';
 import { academyService } from '../services/academyService';
 
 interface AdminPortalProps {
-  activeRole: 'SUPER_ADMIN' | 'ADMIN' | 'ACADEMIC_ADMIN' | 'MD' | 'PRINCIPAL' | 'REVIEWER';
+  activeRole: 'SUPER_ADMIN' | 'ADMIN' | 'ACADEMIC_ADMIN' | 'MD' | 'PRINCIPAL' | 'REVIEWER' | 'STAFF' | 'COURSE_MANAGER';
   currentUser: User;
   onRefreshAllData: () => void;
   onOpenProfile?: (target: { type: 'STUDENT' | 'INSTRUCTOR' | 'USER'; id: string }) => void;
@@ -48,7 +49,7 @@ export default function AdminPortal({ activeRole, currentUser, onRefreshAllData,
   const [studentModalCapacityWarning, setStudentModalCapacityWarning] = useState<string | null>(null);
 
   // Navigation Sub-tab within Admin portal
-  const [activeSubTab, setActiveSubTab] = useState<string>('registrations');
+  const [activeSubTab, setActiveSubTab] = useState<string>('forms-hub');
   const [adminNotice, setAdminNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
 
@@ -501,6 +502,15 @@ export default function AdminPortal({ activeRole, currentUser, onRefreshAllData,
 
       {/* Dynamic Navigation Sub-tabs */}
       <div className="flex flex-wrap items-center gap-1 bg-slate-900/60 border border-slate-800 p-1 rounded-md">
+        <button
+          onClick={() => setActiveSubTab('forms-hub')}
+          className={`px-4 py-2 text-xs font-semibold uppercase tracking-wider rounded transition-all cursor-pointer ${
+            activeSubTab === 'forms-hub' ? 'bg-amber-500 text-black shadow-lg shadow-amber-500/10' : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          Forms &amp; Applications Hub
+        </button>
+
         <button 
           onClick={() => setActiveSubTab('registrations')}
           className={`px-4 py-2 text-xs font-semibold uppercase tracking-wider rounded transition-all cursor-pointer ${
@@ -548,6 +558,15 @@ export default function AdminPortal({ activeRole, currentUser, onRefreshAllData,
           </button>
         )}
       </div>
+
+      {/* UNIFIED FORMS, APPLICATIONS & GOVERNANCE HUB */}
+      {activeSubTab === 'forms-hub' && (
+        <AdminFormsAndApplicationsHub
+          currentUserRole={activeRole}
+          isDemo={Boolean(currentUser?.isDemo)}
+          onDataChanged={onRefreshAllData}
+        />
+      )}
 
       {/* COURSES & SYLLABUS SECTION */}
       {activeSubTab === 'courses' && (

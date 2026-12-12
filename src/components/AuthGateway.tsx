@@ -25,6 +25,7 @@ import {
   MapPin,
   Sparkles,
   Building2,
+  ShieldCheck,
 } from 'lucide-react';
 import { User, UserRole, SwanayaDatabase, Student, Instructor, Course } from '../db/mockDb';
 import type { Tenant } from '../types/saas';
@@ -41,8 +42,6 @@ import {
   pbRequestVerification,
   syncPocketBaseSession,
 } from '../lib/pocketbaseClient';
-import { auth } from '../firebase';
-import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { academyService } from '../services/academyService';
 import campusStudioImg from '../assets/images/academy_campus_studio_1794672061245.jpg';
 import filmProductionImg from '../assets/images/academy_film_production_1794672061497.jpg';
@@ -261,46 +260,11 @@ export default function AuthGateway({
         return;
       }
 
-      const provider = new GoogleAuthProvider();
-      const result = await signInWithPopup(auth, provider);
-      const firebaseUser = result.user;
-
-      try {
-        const idToken = await firebaseUser.getIdToken();
-        const exRes = await fetch('/api/auth/firebase-exchange', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ idToken }),
-        });
-        const exData = await exRes.json();
-        if (exRes.ok && exData?.token) {
-          setAuthToken(exData.token);
-          syncPocketBaseSession(exData.token, {
-            id: firebaseUser.uid,
-            email: firebaseUser.email,
-            name: firebaseUser.displayName,
-            role: exData.role || 'STUDENT',
-          });
-        }
-      } catch {
-        // Offline exchange fallback still permits Firebase session
-      }
-
-      let userProfile = await academyService.getUserProfile(firebaseUser.uid);
-      if (!userProfile) {
-        userProfile = {
-          id: firebaseUser.uid,
-          name: firebaseUser.displayName || 'New Scholar',
-          email: firebaseUser.email,
-          role: 'STUDENT',
-          status: 'ACTIVE',
-        };
-        await academyService.createUserProfile(firebaseUser.uid, userProfile);
-      }
-
-      onLoginSuccess(userProfile as User);
+      throw new Error(
+        'Firebase has been removed in favor of the Python Backend Database. Please sign in with your username/email and password or enable PocketBase OAuth2.'
+      );
     } catch (err: any) {
-      setError('Google Login failed: ' + (err?.message || 'Unable to complete OAuth2 flow.'));
+      setError('OAuth2 Notice: ' + (err?.message || 'Unable to complete OAuth2 flow.'));
     } finally {
       setLoading(false);
     }
@@ -1021,15 +985,10 @@ export default function AuthGateway({
                     type="button"
                     onClick={handleGoogleLogin}
                     disabled={loading}
-                    className="w-full py-2.5 bg-[#f8fafc] hover:bg-white text-slate-900 font-bold uppercase text-xs tracking-wider rounded-lg transition-all cursor-pointer shadow-md flex items-center justify-center gap-3 border border-slate-200"
+                    className="w-full py-2.5 bg-[#f8fafc] hover:bg-white text-slate-900 font-bold uppercase text-xs tracking-wider rounded-lg transition-all cursor-pointer shadow-md flex items-center justify-center gap-2 border border-slate-200"
                   >
-                    <img
-                      src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg"
-                      alt="Google"
-                      referrerPolicy="no-referrer"
-                      className="w-5 h-5"
-                    />
-                    {loading ? 'Processing...' : 'Continue with Google'}
+                    <ShieldCheck className="w-4 h-4 text-blue-600" />
+                    {loading ? 'Processing...' : 'PocketBase OAuth2 SSO'}
                   </button>
 
                   {/* Synthetic Demo Sandbox Section */}

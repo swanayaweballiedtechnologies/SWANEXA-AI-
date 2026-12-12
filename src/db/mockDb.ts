@@ -28,7 +28,10 @@ export type UserRole =
   | 'COUNSELLOR'
   | 'CAREER'
   | 'EMPLOYER'
-  | 'PARENT';
+  | 'PARENT'
+  | 'STAFF'
+  | 'COURSE_MANAGER'
+  | 'REGISTERED_USER';
 
 export interface User {
   id: string;

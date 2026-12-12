@@ -1,20 +1,38 @@
-import { initializeApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
-import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
-import { getStorage } from 'firebase/storage';
-import firebaseConfig from '../firebase-applet-config.json';
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
-const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
-export const auth = getAuth(app);
-export const storage = getStorage(app);
+// Zero-Firebase Python Backend Session Bridge
+// Replaces legacy firebase-applet-config.json initialization completely.
 
-async function testConnection() {
-  try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-  } catch {
-    // Gracefully operate in offline/local fallback mode without disrupting console logs
+export interface BackendSessionUser {
+  uid: string;
+  email: string | null;
+  displayName: string | null;
+  role?: string;
+  tenantId?: string;
+  emailVerified?: boolean;
+}
+
+class BackendAuthAdapter {
+  public currentUser: BackendSessionUser | null = null;
+}
+
+export const auth = new BackendAuthAdapter();
+export const db: null = null;
+export const storage: null = null;
+
+export function setBackendAuthUser(user: BackendSessionUser | null) {
+  auth.currentUser = user;
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('swanexa-auth-changed', { detail: user }));
   }
 }
-testConnection();
 
+export async function signOutBackendAuth() {
+  auth.currentUser = null;
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('swanexa-auth-changed', { detail: null }));
+  }
+}

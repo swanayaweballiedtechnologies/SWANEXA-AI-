@@ -6,7 +6,7 @@
 import React, { useState, useEffect } from 'react';
 import { 
   SwanayaDatabase, User, Student, Course, Batch, Instructor, Invoice, 
-  Lead, AdmissionApplication, Notification, AuditLog, AcademySettings, Project, ClassSchedule, Semester, Subject, FrontPageConfig 
+  Lead, AdmissionApplication, Notification, AuditLog, AcademySettings, Project, Semester, Subject, FrontPageConfig 
 } from './db/mockDb';
 import { applyDocumentFavicon } from './utils/favicon';
 
@@ -20,6 +20,7 @@ import CourseSelectionPage from './components/CourseSelectionPage';
 import CourseVerificationPortal from './components/CourseVerificationPortal';
 
 import AdminPortal from './components/AdminPortal';
+import AdminFormsAndApplicationsHub from './components/AdminFormsAndApplicationsHub';
 import InstructorPortal from './components/InstructorPortal';
 import StudentPortal from './components/StudentPortal';
 import FinancePortal from './components/FinancePortal';
@@ -57,6 +58,7 @@ import { SystemOptimisationCenter } from './components/SystemOptimisationCenter'
 import { EcosystemHubPortal } from './components/EcosystemHubPortal';
 import FacultyOsPortal from './components/FacultyOsPortal';
 import DjangoMigrationPortal from './components/DjangoMigrationPortal';
+import { FacilitySchedulerModule } from './components/facility/FacilitySchedulerModule';
 import { TrialRequestModal, QuoteEnquiryModal, InstitutionLoginModal } from './components/SwanexaModals';
 import type { Tenant } from './types/saas';
 import type { EarlyAccessTrack } from './types/earlyAccess';
@@ -108,11 +110,13 @@ import {
   Award,
   QrCode,
   Server,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { useAuth } from './components/FirebaseAuthProvider';
-import { collection, query, where, onSnapshot } from 'firebase/firestore';
-import { db, auth } from './firebase';
-import { signOut } from 'firebase/auth';
+import { auth, signOutBackendAuth } from './firebase';
+import { academyService } from './services/academyService';
+import { platformApi } from './services/platformApi';
 
 export default function App() {
   // Initialize standard local db on boot
@@ -195,7 +199,6 @@ export default function App() {
   // Quick-Access Modal States (New focused features!)
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [isEnrollModalOpen, setIsEnrollModalOpen] = useState(false);
-  const [isSchedModalOpen, setIsSchedModalOpen] = useState(false);
 
   // Fast Student Enrollment Form State & Capacity Verification
   const [fastStudent, setFastStudent] = useState({
@@ -214,19 +217,6 @@ export default function App() {
   const [studentsList, setStudentsList] = useState<Student[]>(() => SwanayaDatabase.get<Student[]>("students"));
   const [coursesList, setCoursesList] = useState<Course[]>(() => SwanayaDatabase.get<Course[]>("courses"));
   const [subjectsList, setSubjectsList] = useState<Subject[]>(() => SwanayaDatabase.get<Subject[]>("subjects"));
-
-  // Fast Batch Scheduler Form State
-  const [fastSchedule, setFastSchedule] = useState({
-    courseId: 'c-1',
-    batchId: 'b-1',
-    subjectId: 'sub-101',
-    date: '2026-10-05',
-    startTime: '10:00 AM',
-    endTime: '01:00 PM',
-    room: 'Lab Alpha (2nd Floor)',
-    type: 'HYBRID' as 'PHYSICAL' | 'ONLINE' | 'HYBRID' | 'WORKSHOP' | 'LAB' | 'HACKATHON'
-  });
-  const [scheduleSuccess, setScheduleSuccess] = useState(false);
 
   // Report Export State
   const [exportingReport, setExportingReport] = useState(false);
@@ -262,7 +252,7 @@ export default function App() {
     setStudentsList(SwanayaDatabase.get<Student[]>("students"));
     setCoursesList(SwanayaDatabase.get<Course[]>("courses"));
     setSubjectsList(SwanayaDatabase.get<Subject[]>("subjects"));
-  }, [refreshTrigger, isEnrollModalOpen, isSchedModalOpen]);
+  }, [refreshTrigger, isEnrollModalOpen]);
 
   // Submit Fast Student Enrollment
   const handleFastEnrollSubmit = (e: React.FormEvent) => {
@@ -339,37 +329,6 @@ export default function App() {
     }, 1500);
   };
 
-  // Submit Fast Class Batch Scheduling
-  const handleFastScheduleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setScheduleSuccess(true);
-    setTimeout(() => {
-      const listClasses = SwanayaDatabase.get<ClassSchedule[]>("classes");
-      
-      const newClass: ClassSchedule = {
-        id: `cls-${Date.now()}`,
-        courseId: fastSchedule.courseId,
-        batchId: fastSchedule.batchId,
-        subjectId: fastSchedule.subjectId,
-        instructorId: 'inst-1', // Default instructor
-        date: fastSchedule.date,
-        startTime: fastSchedule.startTime,
-        endTime: fastSchedule.endTime,
-        room: fastSchedule.room,
-        meetingLink: fastSchedule.type === 'ONLINE' || fastSchedule.type === 'HYBRID' ? 'https://zoom.us/j/944600123' : undefined,
-        type: fastSchedule.type
-      };
-
-      SwanayaDatabase.set("classes", [...listClasses, newClass]);
-      SwanayaDatabase.log(activeUser?.email || 'admin@swanayamedia.com', activeUser?.name || 'Administrator', "BATCH_FAST_SCHEDULE", `Scheduled Hour/Class for subject: ${fastSchedule.subjectId}`);
-      
-      setScheduleSuccess(false);
-      setIsSchedModalOpen(false);
-      setScheduleSuccess(false);
-      handleRefreshAllData();
-    }, 1500);
-  };
-
   // Submit Fast Report Export
   const handleExportReportSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -402,39 +361,55 @@ export default function App() {
     setSettings(SwanayaDatabase.get<AcademySettings>("settings"));
     setUsers(SwanayaDatabase.get<User[]>("users"));
     
-    // Real-time synchronization of notifications across devices
-    let unsubscribeNotifs: (() => void) | null = null;
-    
-    // Always initialize notifications from local database
+    // Synchronization of notifications from Python SQLite backend
+    let cancelled = false;
     const localNotifs = SwanayaDatabase.get<Notification[]>("notifications") || [];
     setNotifications(localNotifs);
 
     if (auth.currentUser && activeUser) {
-      try {
-        const isUserAdmin = isAdmin || activeUser.role === 'SUPER_ADMIN' || activeUser.role === 'MD' || activeUser.role === 'PRINCIPAL';
-        const q = isUserAdmin
-          ? query(collection(db, "notifications"))
-          : query(collection(db, "notifications"), where('userId', '==', auth.currentUser.uid));
-
-        unsubscribeNotifs = onSnapshot(q, (snapshot) => {
-          if (!snapshot.empty) {
-            const list = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Notification));
-            setNotifications(list);
+      const isUserAdmin = isAdmin || activeUser.role === 'SUPER_ADMIN' || activeUser.role === 'MD' || activeUser.role === 'PRINCIPAL';
+      academyService
+        .getNotifications(isUserAdmin ? undefined : auth.currentUser.uid)
+        .then((list) => {
+          if (!cancelled && Array.isArray(list) && list.length > 0) {
+            setNotifications(list as Notification[]);
           }
-        }, (error) => {
-          // Gracefully handle permission errors when using local demo profiles
-          console.warn("Notifications sync notice (using local data store):", error.message);
-          setNotifications(SwanayaDatabase.get<Notification[]>("notifications") || []);
+        })
+        .catch(() => {
+          // Retain local cache if transient error
         });
-      } catch (err: any) {
-        console.warn("Notifications listener setup skipped:", err?.message);
-      }
     } else if (!activeUser) {
       setNotifications([]);
     }
 
+    if (activeUser && getAuthToken()) {
+      platformApi
+        .listNotifications()
+        .then((res) => {
+          if (cancelled || !res?.items?.length) return;
+          const mappedV1: Notification[] = res.items.map((n) => ({
+            id: n.id,
+            userId: n.userId,
+            title: n.title,
+            message: n.message,
+            type: (n.category === 'SUCCESS' || n.category === 'WARNING' || n.category === 'ERROR' || n.category === 'INFO'
+              ? n.category
+              : 'INFO') as Notification['type'],
+            read: Boolean(n.isRead),
+            createdAt: n.createdAt,
+          }));
+          setNotifications((prev) => {
+            const seen = new Set(mappedV1.map((item) => item.id));
+            return [...mappedV1, ...prev.filter((item) => !seen.has(item.id))];
+          });
+        })
+        .catch(() => {
+          // Retain local/academy notifications when v1 session token is absent
+        });
+    }
+
     return () => {
-      if (unsubscribeNotifs) unsubscribeNotifs();
+      cancelled = true;
     };
   }, [activeUser, refreshTrigger, isAdmin]);
 
@@ -527,6 +502,15 @@ export default function App() {
   // Navigation Sidemenu logic (Dynamic depending on active role)
   // 'overview' | 'students' | 'courses' | 'curriculum' | 'attendance' | 'assignments' | 'projects' | 'finance' | 'cRM' | 'career' | 'settings' | 'media'
   const [activePortalTab, setActivePortalTab] = useState<string>('overview');
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(() =>
+    typeof document !== 'undefined' ? document.documentElement.classList.contains('dark') : true
+  );
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.toggle('dark', isDarkMode);
+    }
+  }, [isDarkMode]);
 
   // Triggered when RoleSwitcher or login changes user context
   const handleSelectUser = (user: User, tenantContext?: Tenant | null) => {
@@ -571,6 +555,10 @@ export default function App() {
       setActivePortalTab('ecosystem-hub');
     } else if (user.role === 'TRAINER') {
       setActivePortalTab('trainer-desk');
+    } else if (user.role === 'STAFF' || user.role === 'COURSE_MANAGER') {
+      setActivePortalTab('dynamic-forms-hub');
+    } else if (user.role === 'REGISTERED_USER') {
+      setActivePortalTab('registration');
     } else if (user.role === 'STUDENT' || user.role === 'ALUMNI') {
       setActivePortalTab('student');
     } else if (user.role === 'INSTRUCTOR') {
@@ -604,6 +592,14 @@ export default function App() {
     const list = SwanayaDatabase.get<Notification[]>("notifications");
     const updated = list.map(n => n.userId === activeUser.id || activeUser.role === 'SUPER_ADMIN' ? { ...n, read: true } : n);
     SwanayaDatabase.set("notifications", updated);
+    if (getAuthToken()) {
+      notifications
+        .filter((n) => !n.read)
+        .slice(0, 15)
+        .forEach((n) => {
+          platformApi.markNotificationRead(n.id).catch(() => {});
+        });
+    }
     handleRefreshAllData();
   };
 
@@ -1071,7 +1067,16 @@ export default function App() {
         </div>
 
         {/* Zone 2: Notifications & Active Profile */}
-        <div className="flex items-center gap-6 shrink-0">
+        <div className="flex items-center gap-4 shrink-0">
+          <button
+            type="button"
+            onClick={() => setIsDarkMode((prev) => !prev)}
+            title={isDarkMode ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
+            aria-label="Toggle Light or Dark Theme"
+            className="p-1.5 bg-[#0b132b] border border-slate-700 rounded-lg text-slate-300 hover:text-amber-300 hover:border-blue-500/40 transition-colors cursor-pointer"
+          >
+            {isDarkMode ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4 text-blue-300" />}
+          </button>
           <div className="relative">
             <button
               type="button"
@@ -1207,7 +1212,7 @@ export default function App() {
               clearPocketBaseSession();
               setEarlyAccessSessionId(null);
               try {
-                await signOut(auth);
+                await signOutBackendAuth();
               } catch {
                 // Ignore if signed in via local/server username auth
               }
@@ -1590,6 +1595,25 @@ export default function App() {
               </button>
             )}
 
+            {/* SMART FACILITY SCHEDULER & ALLOCATOR */}
+            {activeUser.role !== 'EMPLOYER' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActivePortalTab('facility-scheduler');
+                  setMobileMenuOpen(false);
+                }}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer ${
+                  activePortalTab === 'facility-scheduler'
+                    ? 'bg-blue-500/15 text-blue-200 border border-blue-500/30'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Building2 className="w-4 h-4 text-cyan-400" />
+                Smart Facility Scheduler
+              </button>
+            )}
+
             {/* ECOSYSTEM HUB: PASSPORT, EMPLOYERS, RESEARCH & DIGITAL TWIN */}
             <button
               type="button"
@@ -1675,6 +1699,36 @@ export default function App() {
               >
                 <BarChart3 className="w-4 h-4 text-blue-400" />
                 Business Intelligence
+              </button>
+            )}
+
+            {/* DYNAMIC COURSE FORMS, APPLICATIONS & GOVERNANCE HUB */}
+            {(activeUser.role === 'SUPER_ADMIN' ||
+              activeUser.role === 'ADMIN' ||
+              activeUser.role === 'MD' ||
+              activeUser.role === 'PRINCIPAL' ||
+              activeUser.role === 'ACADEMIC_ADMIN' ||
+              activeUser.role === 'STAFF' ||
+              activeUser.role === 'COURSE_MANAGER' ||
+              activeUser.role === 'COURSE_DIRECTOR' ||
+              activeUser.role === 'HOD' ||
+              activeUser.role === 'INSTRUCTOR' ||
+              activeUser.role === 'TRAINER' ||
+              activeUser.role === 'REVIEWER') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActivePortalTab('dynamic-forms-hub');
+                  setMobileMenuOpen(false);
+                }}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer ${
+                  activePortalTab === 'dynamic-forms-hub'
+                    ? 'bg-amber-500/15 text-amber-200 border border-amber-500/30'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <ClipboardCheck className="w-4 h-4 text-amber-400" />
+                Course Forms &amp; Review
               </button>
             )}
 
@@ -1892,7 +1946,7 @@ export default function App() {
               ChatGPT Astra Support
             </button>
 
-            {activeUser.role === 'STUDENT' && (
+            {(activeUser.role === 'STUDENT' || activeUser.role === 'REGISTERED_USER' || activeUser.role === 'ALUMNI') && (
               <button
                 type="button"
                 onClick={() => {
@@ -2335,6 +2389,26 @@ export default function App() {
               />
             )}
 
+            {activePortalTab === 'dynamic-forms-hub' &&
+              (activeUser.role === 'SUPER_ADMIN' ||
+                activeUser.role === 'ADMIN' ||
+                activeUser.role === 'MD' ||
+                activeUser.role === 'PRINCIPAL' ||
+                activeUser.role === 'ACADEMIC_ADMIN' ||
+                activeUser.role === 'STAFF' ||
+                activeUser.role === 'COURSE_MANAGER' ||
+                activeUser.role === 'COURSE_DIRECTOR' ||
+                activeUser.role === 'HOD' ||
+                activeUser.role === 'INSTRUCTOR' ||
+                activeUser.role === 'TRAINER' ||
+                activeUser.role === 'REVIEWER') && (
+                <AdminFormsAndApplicationsHub
+                  currentUserRole={activeUser.role}
+                  isDemo={Boolean(isSyntheticDemo)}
+                  onDataChanged={handleRefreshAllData}
+                />
+              )}
+
             {(activePortalTab === 'overview' || activePortalTab === 'students' || activePortalTab === 'courses') &&
               (activeUser.role === 'SUPER_ADMIN' ||
                 activeUser.role === 'MD' ||
@@ -2516,8 +2590,30 @@ export default function App() {
 
             {activePortalTab === 'library' && <LibraryPortal />}
 
-            {activePortalTab === 'registration' && activeStudentProfile && (
-              <CourseRegistrationPortal studentUser={activeStudentProfile} onRefreshAllData={handleRefreshAllData} />
+            {activePortalTab === 'registration' && (
+              <CourseRegistrationPortal
+                studentUser={
+                  (activeStudentProfile || {
+                    id: activeUser.id,
+                    userId: activeUser.id,
+                    studentId: activeUser.id,
+                    name: activeUser.name,
+                    email: activeUser.email,
+                    phone: activeUser.phone || '',
+                    courseId: '',
+                    batchId: '',
+                    semesterId: '',
+                    guardianName: '',
+                    guardianPhone: '',
+                    academicBackground: '',
+                    skills: [],
+                    outstandingBalance: 0,
+                    enrollmentDate: activeUser.createdAt || new Date().toISOString().split('T')[0],
+                    status: 'ACTIVE',
+                  }) as Student
+                }
+                onRefreshAllData={handleRefreshAllData}
+              />
             )}
 
             {activePortalTab === 'approval-center' &&
@@ -2601,6 +2697,16 @@ export default function App() {
                 institutionName={activeTenant?.institutionName || settings.logoText || 'Swanaya Media Academy'}
                 isDemoSandbox={Boolean(isSyntheticDemo)}
                 onRefreshAllData={handleRefreshAllData}
+              />
+            )}
+
+            {activePortalTab === 'facility-scheduler' && activeUser.role !== 'EMPLOYER' && (
+              <FacilitySchedulerModule
+                organizationId={activeTenant?.id || 'ten-swanaya-academy'}
+                userRole={activeUser.role}
+                userName={activeUser.name}
+                isDarkTheme={isDarkMode}
+                onToggleTheme={() => setIsDarkMode((prev) => !prev)}
               />
             )}
 
@@ -2977,173 +3083,6 @@ export default function App() {
                       className="px-5 py-2 bg-amber-500 hover:bg-amber-400 text-black text-xs font-mono font-bold uppercase rounded cursor-pointer transition-colors shadow-md shadow-amber-500/10"
                     >
                       Issue Scholar Admission
-                    </button>
-                  </div>
-                </>
-              )}
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* QUICK MODAL 3: BATCH HOUR SCHEDULER */}
-      {isSchedModalOpen && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-950 border border-slate-800 rounded-lg max-w-md w-full p-6 space-y-5 relative shadow-2xl">
-            <button 
-              onClick={() => setIsSchedModalOpen(false)}
-              className="absolute top-4 right-4 p-1.5 bg-slate-900 border border-slate-800 rounded text-slate-400 hover:text-white"
-            >
-              <X className="w-4 h-4" />
-            </button>
-
-            <div className="space-y-1 border-b border-slate-850 pb-3">
-              <span className="text-[9px] font-mono font-bold text-amber-500 uppercase tracking-wider block">CLASSROOM COORDINATOR</span>
-              <h3 className="text-base font-serif font-bold text-white">Schedule Batch Hourly Session</h3>
-              <p className="text-[11px] text-slate-500">Configure custom daily time slots, assign rooms, and provision online study room links dynamically.</p>
-            </div>
-
-            <form onSubmit={handleFastScheduleSubmit} className="space-y-4">
-              {scheduleSuccess ? (
-                <div className="p-4 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-lg text-center space-y-2 animate-pulse">
-                  <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto" />
-                  <p className="text-xs font-bold uppercase tracking-wider">Session Registered & Synced!</p>
-                  <p className="text-[11px] text-slate-400">Batch timetable updated. Notification dispatched to students.</p>
-                </div>
-              ) : (
-                <>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <label className="text-[10px] text-slate-500 uppercase font-bold font-mono">Target Batch</label>
-                      <select 
-                        value={fastSchedule.batchId}
-                        onChange={(e) => setFastSchedule({ ...fastSchedule, batchId: e.target.value })}
-                        className="w-full bg-slate-900 border border-slate-800 rounded px-3 py-2 text-xs text-slate-200 focus:outline-none"
-                      >
-                        <option value="b-1">Web Dev Elite Batch A</option>
-                        <option value="b-2">Integrated Marketing Cohort B</option>
-                        <option value="b-3">AI Business Weekend</option>
-                      </select>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label className="text-[10px] text-slate-500 uppercase font-bold font-mono">Course Syllabus</label>
-                      {coursesList.length === 0 ? (
-                        <div className="p-2 bg-amber-500/10 border border-amber-500/30 rounded text-[10px] text-amber-300">
-                          No active courses available.
-                        </div>
-                      ) : (
-                        <select 
-                          value={fastSchedule.courseId}
-                          onChange={(e) => setFastSchedule({ ...fastSchedule, courseId: e.target.value })}
-                          className="w-full bg-slate-900 border border-slate-800 rounded px-3 py-2 text-xs text-slate-200 focus:outline-none"
-                        >
-                          {coursesList.map((c) => (
-                            <option key={c.id} value={c.id}>
-                              {c.name}
-                            </option>
-                          ))}
-                        </select>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-[10px] text-slate-500 uppercase font-bold font-mono">Subject Paper</label>
-                    {subjectsList.length === 0 ? (
-                      <div className="p-2 bg-amber-500/10 border border-amber-500/30 rounded text-[10px] text-amber-300">
-                        No subjects published yet.
-                      </div>
-                    ) : (
-                      <select 
-                        value={fastSchedule.subjectId}
-                        onChange={(e) => setFastSchedule({ ...fastSchedule, subjectId: e.target.value })}
-                        className="w-full bg-slate-900 border border-slate-800 rounded px-3 py-2 text-xs text-slate-200 focus:outline-none"
-                      >
-                        {subjectsList.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.name} ({s.code})
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <label className="text-[10px] text-slate-500 uppercase font-bold font-mono">Physical Room Lab</label>
-                      <input 
-                        type="text" 
-                        required
-                        value={fastSchedule.room}
-                        onChange={(e) => setFastSchedule({ ...fastSchedule, room: e.target.value })}
-                        className="w-full bg-slate-900 border border-slate-800 rounded px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-amber-400"
-                      />
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label className="text-[10px] text-slate-500 uppercase font-bold font-mono">Session Mode</label>
-                      <select 
-                        value={fastSchedule.type}
-                        onChange={(e) => setFastSchedule({ ...fastSchedule, type: e.target.value as any })}
-                        className="w-full bg-slate-900 border border-slate-800 rounded px-3 py-2 text-xs text-slate-200 focus:outline-none"
-                      >
-                        <option value="HYBRID">Hybrid Broadcast</option>
-                        <option value="PHYSICAL">Physical Attendance only</option>
-                        <option value="ONLINE">Zoom Streaming Link</option>
-                        <option value="LAB">Concept Sandbox Laboratory</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2">
-                    <div className="space-y-1.5 col-span-1">
-                      <label className="text-[10px] text-slate-500 uppercase font-bold font-mono">Date</label>
-                      <input 
-                        type="date" 
-                        required
-                        value={fastSchedule.date}
-                        onChange={(e) => setFastSchedule({ ...fastSchedule, date: e.target.value })}
-                        className="w-full bg-slate-900 border border-slate-800 rounded px-2 py-2 text-xs text-slate-100 font-mono"
-                      />
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label className="text-[10px] text-slate-500 uppercase font-bold font-mono">Start Time</label>
-                      <input 
-                        type="text" 
-                        required
-                        value={fastSchedule.startTime}
-                        onChange={(e) => setFastSchedule({ ...fastSchedule, startTime: e.target.value })}
-                        className="w-full bg-slate-900 border border-slate-800 rounded px-2 py-2 text-xs text-slate-100 font-mono"
-                      />
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label className="text-[10px] text-slate-500 uppercase font-bold font-mono">End Time</label>
-                      <input 
-                        type="text" 
-                        required
-                        value={fastSchedule.endTime}
-                        onChange={(e) => setFastSchedule({ ...fastSchedule, endTime: e.target.value })}
-                        className="w-full bg-slate-900 border border-slate-800 rounded px-2 py-2 text-xs text-slate-100 font-mono"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="pt-2 border-t border-slate-850 flex justify-end gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => setIsSchedModalOpen(false)}
-                      className="px-4 py-2 bg-slate-900 hover:bg-slate-850 border border-slate-800 rounded text-xs text-slate-400 font-bold uppercase"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      className="px-5 py-2 bg-amber-500 hover:bg-amber-400 text-black text-xs font-mono font-bold uppercase rounded cursor-pointer transition-colors shadow-md shadow-amber-500/10"
-                    >
-                      Deploy Hour Slot
                     </button>
                   </div>
                 </>
