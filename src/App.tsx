@@ -56,6 +56,7 @@ import { PrincipalApprovalCenter } from './components/PrincipalApprovalCenter';
 import { SystemOptimisationCenter } from './components/SystemOptimisationCenter';
 import { EcosystemHubPortal } from './components/EcosystemHubPortal';
 import FacultyOsPortal from './components/FacultyOsPortal';
+import DjangoMigrationPortal from './components/DjangoMigrationPortal';
 import { TrialRequestModal, QuoteEnquiryModal, InstitutionLoginModal } from './components/SwanexaModals';
 import type { Tenant } from './types/saas';
 import type { EarlyAccessTrack } from './types/earlyAccess';
@@ -65,6 +66,7 @@ import {
   EARLY_ACCESS_ACADEMY_TENANT,
 } from './db/tenantSeed';
 import { setAuthToken, getAuthToken } from './utils/authSession';
+import { clearPocketBaseSession } from './lib/pocketbaseClient';
 
 import {
   Home,
@@ -105,6 +107,7 @@ import {
   Globe,
   Award,
   QrCode,
+  Server,
 } from 'lucide-react';
 import { useAuth } from './components/FirebaseAuthProvider';
 import { collection, query, where, onSnapshot } from 'firebase/firestore';
@@ -780,6 +783,11 @@ export default function App() {
             handleTenantLaunch(tenant, role, user);
           }}
           onOpenSuperAdminConsole={() => setCurrentView('super-admin')}
+          onOpenManualAuthGateway={(mode = 'signin') => {
+            setIsInstitutionLoginOpen(false);
+            setAuthInitialMode(mode);
+            setCurrentView('login');
+          }}
         />
       </div>
     );
@@ -831,6 +839,11 @@ export default function App() {
             handleTenantLaunch(tenant, role, user);
           }}
           onOpenSuperAdminConsole={() => setCurrentView('super-admin')}
+          onOpenManualAuthGateway={(mode = 'signin') => {
+            setIsInstitutionLoginOpen(false);
+            setAuthInitialMode(mode);
+            setCurrentView('login');
+          }}
         />
       </div>
     );
@@ -900,6 +913,11 @@ export default function App() {
             handleTenantLaunch(tenant, role, user);
           }}
           onOpenSuperAdminConsole={() => setCurrentView('super-admin')}
+          onOpenManualAuthGateway={(mode = 'signin') => {
+            setIsInstitutionLoginOpen(false);
+            setAuthInitialMode(mode);
+            setCurrentView('login');
+          }}
         />
       </div>
     );
@@ -969,7 +987,7 @@ export default function App() {
             if (currentActive) {
               setActiveTenant(currentActive);
             }
-            handleSelectUser(user);
+            handleSelectUser(user, currentActive);
             setCurrentView('portal');
             handleRefreshAllData();
           }}
@@ -983,6 +1001,11 @@ export default function App() {
             handleTenantLaunch(tenant, role, user);
           }}
           onOpenSuperAdminConsole={() => setCurrentView('super-admin')}
+          onOpenManualAuthGateway={(mode = 'signin') => {
+            setIsInstitutionLoginOpen(false);
+            setAuthInitialMode(mode);
+            setCurrentView('login');
+          }}
         />
       </>
     );
@@ -1181,6 +1204,7 @@ export default function App() {
                 }).catch(() => {});
               }
               setAuthToken(null);
+              clearPocketBaseSession();
               setEarlyAccessSessionId(null);
               try {
                 await signOut(auth);
@@ -1386,10 +1410,14 @@ export default function App() {
             )}
 
             {/* COURSE MANAGEMENT & TIMETABLE SCHEDULER */}
-            {(activeUser.role === 'SUPER_ADMIN' ||
+            {(isSyntheticDemo ||
+              activeUser.role === 'SUPER_ADMIN' ||
               activeUser.role === 'MD' ||
               activeUser.role === 'PRINCIPAL' ||
               activeUser.role === 'HOD' ||
+              activeUser.role === 'COURSE_DIRECTOR' ||
+              activeUser.role === 'TUTOR' ||
+              activeUser.role === 'EXAM_CONTROLLER' ||
               activeUser.role === 'ADMIN' ||
               activeUser.role === 'ACADEMIC_ADMIN' ||
               activeUser.role === 'INSTRUCTOR' ||
@@ -1415,7 +1443,8 @@ export default function App() {
             )}
 
             {/* COURSE CREATOR & ONLINE SYLLABUS */}
-            {(activeUser.role === 'SUPER_ADMIN' ||
+            {(isSyntheticDemo ||
+              activeUser.role === 'SUPER_ADMIN' ||
               activeUser.role === 'MD' ||
               activeUser.role === 'PRINCIPAL' ||
               activeUser.role === 'HOD' ||
@@ -1444,7 +1473,8 @@ export default function App() {
             )}
 
             {/* SEMESTER & ACADEMIC PLANNER */}
-            {(activeUser.role === 'SUPER_ADMIN' ||
+            {(isSyntheticDemo ||
+              activeUser.role === 'SUPER_ADMIN' ||
               activeUser.role === 'MD' ||
               activeUser.role === 'PRINCIPAL' ||
               activeUser.role === 'HOD' ||
@@ -1599,6 +1629,28 @@ export default function App() {
               >
                 <Cpu className="w-4 h-4 text-emerald-400" />
                 System Optimisation
+              </button>
+            )}
+
+            {(activeUser.role === 'SUPER_ADMIN' ||
+              activeUser.role === 'MD' ||
+              activeUser.role === 'PRINCIPAL' ||
+              activeUser.role === 'ADMIN' ||
+              activeUser.role === 'ACADEMIC_ADMIN') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActivePortalTab('django-migration');
+                  setMobileMenuOpen(false);
+                }}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer ${
+                  activePortalTab === 'django-migration'
+                    ? 'bg-blue-500/15 text-blue-200 border border-blue-500/30'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Server className="w-4 h-4 text-blue-400" />
+                Django Migration
               </button>
             )}
 
@@ -2598,6 +2650,10 @@ export default function App() {
                 onRefreshAllData={handleRefreshAllData}
               />
             )}
+
+            {activePortalTab === 'django-migration' && (
+              <DjangoMigrationPortal tenantId={activeTenant?.id} />
+            )}
           </div>
         </div>
       </div>
@@ -3146,6 +3202,11 @@ export default function App() {
           handleTenantLaunch(tenant, role, user);
         }}
         onOpenSuperAdminConsole={() => setCurrentView('super-admin')}
+        onOpenManualAuthGateway={(mode = 'signin') => {
+          setIsInstitutionLoginOpen(false);
+          setAuthInitialMode(mode);
+          setCurrentView('login');
+        }}
       />
 
     </div>

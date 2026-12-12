@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   BookOpen,
   Building2,
@@ -12,6 +12,7 @@ import {
   Clock,
   Layers,
   Plus,
+  Trash2,
   Users,
   Video,
 } from 'lucide-react';
@@ -35,12 +36,13 @@ import type {
   TrainerRecord,
   WeekdayCode,
 } from '../types/courseTimetable';
-import { getAuthHeaders } from '../utils/authSession';
+import { demoAuthorizedFetch } from '../utils/authSession';
 
 interface CurriculumManagerPanelProps {
   workspace: CourseTimetableWorkspacePayload;
   educationType: EducationType;
   environment: EnvironmentScope;
+  actorRole?: string;
   canEdit: boolean;
   canEditTemplates: boolean;
   activeSubSection: 'curriculum' | 'availability' | 'templates';
@@ -63,6 +65,7 @@ export default function CurriculumManagerPanel({
   workspace,
   educationType,
   environment,
+  actorRole = 'PRINCIPAL',
   canEdit,
   canEditTemplates,
   activeSubSection,
@@ -182,18 +185,37 @@ export default function CurriculumManagerPanel({
 
   const [submitting, setSubmitting] = useState(false);
 
+  const demoCtx = {
+    isDemo: environment === 'DEMO',
+    role: actorRole,
+    tenantId: workspace.institution_id,
+  };
+
+  useEffect(() => {
+    setTplTimezone(activeTemplate?.timezone || 'Asia/Kolkata');
+    setTplWeekdays(
+      activeTemplate?.active_weekdays ||
+        (isCollege ? ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'] : WEEKDAY_OPTIONS)
+    );
+    setTplRequiresPrincipal(activeTemplate?.requires_principal_approval ?? isCollege);
+    setTplAllowWeekend(activeTemplate?.allow_weekend_sessions ?? !isCollege);
+  }, [activeTemplate?.id, educationType, isCollege]);
+
   const postEntity = async (table: string, record: Record<string, any>, successLabel: string) => {
     setSubmitting(true);
     try {
-      const res = await fetch(`/api/course-timetable/entities/${table}`, {
-        method: 'POST',
-        headers: getAuthHeaders(),
-        body: JSON.stringify({
-          institutionId: workspace.institution_id,
-          environment,
-          record,
-        }),
-      });
+      const res = await demoAuthorizedFetch(
+        `/api/course-timetable/entities/${table}`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            institutionId: workspace.institution_id,
+            environment,
+            record,
+          }),
+        },
+        demoCtx
+      );
       const data = await res.json();
       if (!res.ok || !data.ok) {
         onStatusBanner('error', data.error || `Unable to create record in ${table}.`);
@@ -210,19 +232,50 @@ export default function CurriculumManagerPanel({
     }
   };
 
+  const deleteEntity = async (table: string, id: string, successLabel: string) => {
+    setSubmitting(true);
+    try {
+      const qs = new URLSearchParams({
+        institutionId: workspace.institution_id,
+        environment,
+      });
+      const res = await demoAuthorizedFetch(
+        `/api/course-timetable/entities/${table}/${id}?${qs.toString()}`,
+        { method: 'DELETE' },
+        demoCtx
+      );
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        onStatusBanner('error', data.error || `Unable to remove record from ${table}.`);
+        return false;
+      }
+      onStatusBanner('success', successLabel);
+      onWorkspaceUpdated();
+      return true;
+    } catch {
+      onStatusBanner('error', 'Network error while deleting academic record.');
+      return false;
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const patchTemplate = async (updates: Partial<TimetableTemplate>, successMsg: string) => {
     if (!activeTemplate) return;
     setSubmitting(true);
     try {
-      const res = await fetch(`/api/course-timetable/templates/${activeTemplate.id}`, {
-        method: 'PATCH',
-        headers: getAuthHeaders(),
-        body: JSON.stringify({
-          institutionId: workspace.institution_id,
-          environment,
-          updates,
-        }),
-      });
+      const res = await demoAuthorizedFetch(
+        `/api/course-timetable/templates/${activeTemplate.id}`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({
+            institutionId: workspace.institution_id,
+            environment,
+            updates,
+          }),
+        },
+        demoCtx
+      );
       const data = await res.json();
       if (!res.ok || !data.ok) {
         onStatusBanner('error', data.error || 'Unable to update template settings.');
@@ -758,12 +811,24 @@ export default function CurriculumManagerPanel({
               return (
                 <div
                   key={ra.id}
-                  className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/25 flex justify-between text-amber-800 dark:text-amber-300"
+                  className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/25 flex items-center justify-between gap-2 text-amber-800 dark:text-amber-300"
                 >
                   <span>
                     {rm?.code || ra.room_id} · {ra.weekday} {ra.open_from}–{ra.open_to}
                   </span>
-                  <span>{ra.maintenance_note}</span>
+                  <div className="flex items-center gap-2">
+                    <span>{ra.maintenance_note}</span>
+                    {canEdit && (
+                      <button
+                        type="button"
+                        title="Remove Room Block"
+                        onClick={() => deleteEntity('room_availability', ra.id, 'Removed room maintenance block.')}
+                        className="text-rose-500 hover:text-rose-400 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
                 </div>
               );
             })}
@@ -856,7 +921,7 @@ export default function CurriculumManagerPanel({
             {workspace.faculty_availability.map((fa: FacultyAvailabilityRecord) => (
               <div
                 key={fa.id}
-                className={`p-2.5 rounded-lg border flex justify-between ${
+                className={`p-2.5 rounded-lg border flex items-center justify-between gap-2 ${
                   fa.is_unavailable_block
                     ? 'bg-rose-500/10 border-rose-500/25 text-rose-800 dark:text-rose-300'
                     : 'bg-emerald-500/10 border-emerald-500/25 text-emerald-800 dark:text-emerald-300'
@@ -866,7 +931,19 @@ export default function CurriculumManagerPanel({
                   {teacherNameById(fa.teacher_id)} · {fa.weekday} {fa.available_from}–{fa.available_to} (
                   {fa.is_unavailable_block ? 'Unavailable Block' : 'Preferred Window'})
                 </span>
-                <span>{fa.reason}</span>
+                <div className="flex items-center gap-2">
+                  <span>{fa.reason}</span>
+                  {canEdit && (
+                    <button
+                      type="button"
+                      title="Remove Availability Rule"
+                      onClick={() => deleteEntity('faculty_availability', fa.id, 'Removed teacher availability rule.')}
+                      className="text-rose-500 hover:text-rose-400 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
 
@@ -1046,7 +1123,7 @@ export default function CurriculumManagerPanel({
             {(activeTemplate?.periods_config || []).map((slot, idx) => (
               <div
                 key={`${slot.label}-${idx}`}
-                className={`p-2.5 rounded-xl border flex items-center justify-between ${
+                className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 ${
                   slot.is_break
                     ? 'bg-amber-500/10 border-amber-500/30 text-amber-800 dark:text-amber-300'
                     : 'bg-slate-100/80 dark:bg-[#050918]/75 border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200'
@@ -1055,9 +1132,26 @@ export default function CurriculumManagerPanel({
                 <span className="font-semibold">
                   {slot.label} {slot.is_break ? '· Protected Recess (Scheduling Blocked)' : ''}
                 </span>
-                <span className="font-mono tabular-nums">
-                  {slot.start_time} – {slot.end_time}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="font-mono tabular-nums">
+                    {slot.start_time} – {slot.end_time}
+                  </span>
+                  {canEditTemplates && activeTemplate && (activeTemplate.periods_config.length > 1) && (
+                    <button
+                      type="button"
+                      title="Remove Slot"
+                      onClick={() =>
+                        patchTemplate(
+                          { periods_config: activeTemplate.periods_config.filter((_, i) => i !== idx) },
+                          `Removed "${slot.label}" from bell schedule.`
+                        )
+                      }
+                      className="text-rose-500 hover:text-rose-400 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>
@@ -1117,13 +1211,30 @@ export default function CurriculumManagerPanel({
           {(activeTemplate?.holidays || []).map((h, i) => (
             <div
               key={`${h.date}-${i}`}
-              className="p-3 rounded-xl bg-slate-100/80 dark:bg-[#050918]/75 border border-slate-200 dark:border-slate-800 flex items-center justify-between"
+              className="p-3 rounded-xl bg-slate-100/80 dark:bg-[#050918]/75 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2"
             >
               <div>
                 <p className="font-semibold text-slate-900 dark:text-white">{h.title}</p>
                 <p className="font-mono text-slate-500 dark:text-slate-400">{h.date}</p>
               </div>
-              <span className={`font-mono font-semibold ${accentText}`}>{h.category}</span>
+              <div className="flex items-center gap-2">
+                <span className={`font-mono font-semibold ${accentText}`}>{h.category}</span>
+                {canEditTemplates && activeTemplate && (
+                  <button
+                    type="button"
+                    title="Remove Calendar Event"
+                    onClick={() =>
+                      patchTemplate(
+                        { holidays: activeTemplate.holidays.filter((_, idx) => idx !== i) },
+                        `Removed calendar event "${h.title}".`
+                      )
+                    }
+                    className="text-rose-500 hover:text-rose-400 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
           ))}
         </div>

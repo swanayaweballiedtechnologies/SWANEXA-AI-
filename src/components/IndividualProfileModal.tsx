@@ -18,6 +18,11 @@ import {
 import { academyService } from '../services/academyService';
 import { auth } from '../firebase';
 import {
+  pbConfirmEmailChange,
+  pbRequestEmailChange,
+  pbRequestVerification,
+} from '../lib/pocketbaseClient';
+import {
   MAX_FACE_IMAGE_BYTES,
   formatMediaBytes,
   optimizeFaceImageForProfile
@@ -77,6 +82,15 @@ export default function IndividualProfileModal({
   const [isDragOverFace, setIsDragOverFace] = useState(false);
   const [avatarLoadFailed, setAvatarLoadFailed] = useState(false);
   const lastUploadedFileRef = useRef<File | null>(null);
+
+  // Email verification & email change request state
+  const [pendingNewEmail, setPendingNewEmail] = useState('');
+  const [emailChangeToken, setEmailChangeToken] = useState('');
+  const [emailChangePassword, setEmailChangePassword] = useState('');
+  const [accountSecurityBusy, setAccountSecurityBusy] = useState(false);
+  const [accountSecurityNotice, setAccountSecurityNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(
+    null
+  );
 
   const resolvedProfile = useMemo(() => {
     if (!isOpen || !target) return null;
@@ -482,6 +496,68 @@ export default function IndividualProfileModal({
 
   const handlePrintIdCard = () => {
     window.print();
+  };
+
+  const isOwnNonDemoAccount = !currentUser.isDemo && (target?.id === currentUser.id || userObj?.id === currentUser.id);
+
+  const handleSendVerificationFromProfile = async () => {
+    if (!displayEmail || displayEmail === 'N/A') return;
+    setAccountSecurityBusy(true);
+    setAccountSecurityNotice(null);
+    const res = await pbRequestVerification(displayEmail);
+    setAccountSecurityBusy(false);
+    setAccountSecurityNotice(
+      res.ok
+        ? { type: 'success', text: `Verification email requested for ${displayEmail}.` }
+        : { type: 'error', text: res.error }
+    );
+  };
+
+  const handleRequestEmailChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pendingNewEmail.trim()) return;
+    setAccountSecurityBusy(true);
+    setAccountSecurityNotice(null);
+    const res = await pbRequestEmailChange(pendingNewEmail);
+    setAccountSecurityBusy(false);
+    setAccountSecurityNotice(
+      res.ok
+        ? {
+            type: 'success',
+            text: `Email change requested to ${pendingNewEmail.trim().toLowerCase()}. Enter the confirmation token and password below to finalize.`,
+          }
+        : { type: 'error', text: res.error }
+    );
+  };
+
+  const handleConfirmEmailChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!emailChangeToken.trim() || !emailChangePassword) return;
+    setAccountSecurityBusy(true);
+    setAccountSecurityNotice(null);
+    const res = await pbConfirmEmailChange(emailChangeToken, emailChangePassword);
+    setAccountSecurityBusy(false);
+    if (!res.ok) {
+      setAccountSecurityNotice({ type: 'error', text: res.error });
+      return;
+    }
+    const confirmedEmail = pendingNewEmail.trim().toLowerCase();
+    if (confirmedEmail && userObj) {
+      const updated = { ...userObj, email: confirmedEmail, isVerified: true };
+      SwanayaDatabase.set(
+        'users',
+        allUsers.map((u) => (u.id === userObj.id ? updated : u))
+      );
+      onUserUpdated?.(updated);
+      onRefreshAllData();
+    }
+    setPendingNewEmail('');
+    setEmailChangeToken('');
+    setEmailChangePassword('');
+    setAccountSecurityNotice({
+      type: 'success',
+      text: 'Email address updated and verified. Sign in again if your session refreshes.',
+    });
   };
 
   const avatarObjectClass = editForm.avatarFocus === 'top' ? 'object-cover object-top' : 'object-cover object-center';
@@ -1153,6 +1229,103 @@ export default function IndividualProfileModal({
                         .join(' · ') || 'None specified'}
                     </p>
                   </div>
+
+                  {/* Email Verification & Email Change Controls (Authenticated Non-Demo Own Profile) */}
+                  {isOwnNonDemoAccount && (
+                    <div className="p-4 bg-slate-900/50 border border-slate-800 rounded-lg space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+                        <div>
+                          <h4 className="text-xs font-mono font-bold text-amber-400 uppercase tracking-wider">
+                            Account Email &amp; Verification
+                          </h4>
+                          <p className="text-[11px] text-slate-400">
+                            Manage email verification and request a primary email change.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={accountSecurityBusy}
+                          onClick={handleSendVerificationFromProfile}
+                          className="px-3 py-1.5 bg-slate-950 hover:bg-slate-800 border border-amber-500/35 text-amber-300 rounded text-xs font-mono font-semibold cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+                        >
+                          Send Verification Email
+                        </button>
+                      </div>
+
+                      {accountSecurityNotice && (
+                        <div
+                          className={`p-2.5 rounded border text-xs flex items-center gap-2 ${
+                            accountSecurityNotice.type === 'success'
+                              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                              : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+                          }`}
+                        >
+                          {accountSecurityNotice.type === 'success' ? (
+                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                          ) : (
+                            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                          )}
+                          <span>{accountSecurityNotice.text}</span>
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <form onSubmit={handleRequestEmailChange} className="space-y-2.5">
+                          <label className="block text-[10px] font-mono font-bold text-slate-400 uppercase">
+                            Request Email Change
+                          </label>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="email"
+                              required
+                              value={pendingNewEmail}
+                              onChange={(e) => setPendingNewEmail(e.target.value)}
+                              placeholder="new.email@campus.edu.in"
+                              className="flex-1 bg-slate-950 border border-slate-800 rounded px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-amber-500"
+                            />
+                            <button
+                              type="submit"
+                              disabled={accountSecurityBusy}
+                              className="px-3 py-2 bg-amber-500 hover:bg-amber-400 text-black text-xs font-mono font-bold rounded cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+                            >
+                              Request
+                            </button>
+                          </div>
+                        </form>
+
+                        <form onSubmit={handleConfirmEmailChange} className="space-y-2.5">
+                          <label className="block text-[10px] font-mono font-bold text-slate-400 uppercase">
+                            Confirm Email Change
+                          </label>
+                          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                            <input
+                              type="text"
+                              required
+                              value={emailChangeToken}
+                              onChange={(e) => setEmailChangeToken(e.target.value)}
+                              placeholder="Email change token"
+                              className="flex-1 bg-slate-950 border border-slate-800 rounded px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-amber-500"
+                            />
+                            <input
+                              type="password"
+                              required
+                              value={emailChangePassword}
+                              onChange={(e) => setEmailChangePassword(e.target.value)}
+                              placeholder="Password"
+                              className="w-full sm:w-28 bg-slate-950 border border-slate-800 rounded px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-amber-500"
+                            />
+                            <button
+                              type="submit"
+                              disabled={accountSecurityBusy}
+                              className="px-3 py-2 bg-slate-950 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-mono font-semibold rounded cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+                            >
+                              Confirm
+                            </button>
+                          </div>
+                        </form>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 

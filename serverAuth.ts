@@ -46,6 +46,14 @@ export interface StoredAuthUser {
   whatsappPhone?: string;
   preferredCourseId?: string;
   status: 'ACTIVE' | 'INACTIVE';
+  verified?: boolean;
+  verificationTokenHash?: string;
+  verificationExpiresAt?: number;
+  resetTokenHash?: string;
+  resetTokenExpiresAt?: number;
+  pendingEmail?: string;
+  emailChangeTokenHash?: string;
+  emailChangeExpiresAt?: number;
   createdAt: string;
 }
 
@@ -114,31 +122,52 @@ function timingSafeEqualString(a: string, b: string): boolean {
 }
 
 export function signAuthToken(payload: Omit<AuthTokenPayload, 'jti' | 'exp'>, ttlHours = 12): string {
-  const fullPayload: AuthTokenPayload = {
+  const expSeconds = Math.floor((Date.now() + ttlHours * 60 * 60 * 1000) / 1000);
+  const fullPayload = {
     ...payload,
+    id: payload.sub,
+    type: 'auth',
+    collectionId: '_pb_users_auth_',
     jti: crypto.randomUUID(),
-    exp: Date.now() + ttlHours * 60 * 60 * 1000,
+    exp: expSeconds,
   };
+  const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' }), 'utf8').toString('base64url');
   const encoded = Buffer.from(JSON.stringify(fullPayload), 'utf8').toString('base64url');
-  const sig = crypto.createHmac('sha256', getTokenSecret()).update(encoded).digest('base64url');
-  return `${encoded}.${sig}`;
+  const sig = crypto.createHmac('sha256', getTokenSecret()).update(`${header}.${encoded}`).digest('base64url');
+  return `${header}.${encoded}.${sig}`;
 }
 
 export function verifyAuthToken(token: string): AuthTokenPayload | null {
   try {
     const parts = token.split('.');
-    if (parts.length !== 2) return null;
-    const [encoded, sig] = parts;
-    const expectedSig = crypto.createHmac('sha256', getTokenSecret()).update(encoded).digest('base64url');
-    if (!timingSafeEqualString(sig, expectedSig)) return null;
-    const payload = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as AuthTokenPayload;
-    if (!payload || !payload.sub || !payload.exp || payload.exp < Date.now()) {
-      return null;
+    if (parts.length === 3) {
+      const [header, encoded, sig] = parts;
+      const expectedSig = crypto
+        .createHmac('sha256', getTokenSecret())
+        .update(`${header}.${encoded}`)
+        .digest('base64url');
+      if (!timingSafeEqualString(sig, expectedSig)) return null;
+      const payload = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as AuthTokenPayload;
+      if (!payload || !payload.sub || !payload.exp) return null;
+      const expMs = payload.exp > 1e12 ? payload.exp : payload.exp * 1000;
+      if (expMs < Date.now()) return null;
+      if (revokedJtis.has(payload.jti)) return null;
+      return payload;
     }
-    if (revokedJtis.has(payload.jti)) {
-      return null;
+    if (parts.length === 2) {
+      const [encoded, sig] = parts;
+      const expectedSig = crypto.createHmac('sha256', getTokenSecret()).update(encoded).digest('base64url');
+      if (!timingSafeEqualString(sig, expectedSig)) return null;
+      const payload = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as AuthTokenPayload;
+      if (!payload || !payload.sub || !payload.exp || payload.exp < Date.now()) {
+        return null;
+      }
+      if (revokedJtis.has(payload.jti)) {
+        return null;
+      }
+      return payload;
     }
-    return payload;
+    return null;
   } catch {
     return null;
   }
@@ -448,8 +477,52 @@ export function sanitizeUserForClient(user: StoredAuthUser) {
     whatsappPhone: user.whatsappPhone,
     preferredCourseId: user.preferredCourseId,
     status: user.status,
-    isVerified: true,
+    isVerified: user.verified !== false,
     createdAt: user.createdAt.split('T')[0],
+  };
+}
+
+export function toPocketBaseUserRecord(user: {
+  id: string;
+  username: string;
+  email: string;
+  name: string;
+  role: ServerUserRole;
+  tenantId: string;
+  isDemo?: boolean;
+  department?: string;
+  phone?: string;
+  whatsappPhone?: string;
+  preferredCourseId?: string;
+  status: 'ACTIVE' | 'INACTIVE';
+  verified?: boolean;
+  isVerified?: boolean;
+  createdAt?: string;
+}) {
+  const isoTimestamp = user.createdAt
+    ? user.createdAt.includes('T')
+      ? user.createdAt.replace('T', ' ').replace('Z', '')
+      : `${user.createdAt} 00:00:00.000Z`
+    : new Date().toISOString().replace('T', ' ');
+  return {
+    id: user.id,
+    collectionId: '_pb_users_auth_',
+    collectionName: 'users',
+    username: user.username,
+    email: user.email,
+    emailVisibility: true,
+    verified: user.verified !== undefined ? Boolean(user.verified) : user.isVerified !== false,
+    name: user.name,
+    role: user.role,
+    tenantId: user.tenantId,
+    isDemo: Boolean(user.isDemo),
+    department: user.department || '',
+    phone: user.phone || '',
+    whatsappPhone: user.whatsappPhone || '',
+    preferredCourseId: user.preferredCourseId || '',
+    status: user.status || 'ACTIVE',
+    created: isoTimestamp,
+    updated: isoTimestamp,
   };
 }
 
@@ -565,6 +638,80 @@ export function registerAccountOnServer(payload: {
   };
 }
 
+export function checkAccountAvailabilityOnServer(payload: {
+  username: string;
+  email: string;
+  tenantId?: string;
+}) {
+  const store = readAuthStore();
+  const cleanUsername = (payload.username || '').trim().toLowerCase();
+  const cleanEmail = (payload.email || '').trim().toLowerCase();
+  const tenantId = payload.tenantId?.trim() || 'ten-swanaya-academy';
+
+  if (!cleanUsername || !cleanEmail) {
+    return { available: false, reason: 'Username and email address are required.' };
+  }
+
+  const expectedSuperUsername = (process.env.SUPERADMIN_USERNAME || 'AADITHYAN M MENON').trim().toLowerCase();
+  if (cleanUsername === expectedSuperUsername) {
+    return { available: false, reason: 'This username is reserved for platform administration.' };
+  }
+
+  const conflict = store.users.find(
+    (u) =>
+      (u.tenantId === tenantId || u.isDemo) &&
+      (u.username.toLowerCase() === cleanUsername || u.email.toLowerCase() === cleanEmail)
+  );
+  if (conflict) {
+    return {
+      available: false,
+      reason: 'An account with this username or email already exists for this institution.',
+    };
+  }
+
+  return { available: true };
+}
+
+export function changePasswordWithVerification(payload: {
+  userId: string;
+  currentPassword: string;
+  newPassword: string;
+}) {
+  const store = readAuthStore();
+  const userIndex = store.users.findIndex((u) => u.id === payload.userId);
+  if (userIndex === -1) {
+    return { ok: false as const, status: 404, error: 'Account not found.' };
+  }
+
+  const user = store.users[userIndex];
+  if (user.isDemo) {
+    return { ok: false as const, status: 403, error: 'Demo sandbox account credentials cannot be modified.' };
+  }
+
+  if (!payload.newPassword || payload.newPassword.length < 6) {
+    return { ok: false as const, status: 400, error: 'New password must be at least 6 characters long.' };
+  }
+
+  if (!verifyPassword(payload.currentPassword || '', user.passwordSalt, user.passwordHash)) {
+    return { ok: false as const, status: 401, error: 'Current password is incorrect.' };
+  }
+
+  const { salt, hash } = hashPassword(payload.newPassword);
+  store.users[userIndex] = { ...user, passwordSalt: salt, passwordHash: hash };
+  writeAuthStore(store);
+
+  appendServerAuditLog({
+    actorId: user.id,
+    actorName: user.name,
+    actorRole: user.role,
+    tenantId: user.tenantId,
+    action: 'PASSWORD_CHANGED',
+    details: `Updated password for @${user.username}`,
+  });
+
+  return { ok: true as const };
+}
+
 export function authenticateUserWithPassword(payload: {
   usernameOrEmail: string;
   password: string;
@@ -572,7 +719,11 @@ export function authenticateUserWithPassword(payload: {
 }) {
   const store = readAuthStore();
   const cleanId = (payload.usernameOrEmail || '').trim().toLowerCase();
-  const pwd = payload.password || '';
+  const pwd = typeof payload.password === 'string' ? payload.password : '';
+  const requestedTenant =
+    typeof payload.tenantId === 'string' && payload.tenantId.trim() && payload.tenantId.trim() !== 'ALL'
+      ? payload.tenantId.trim()
+      : undefined;
 
   if (!cleanId || !pwd) {
     return {
@@ -588,12 +739,18 @@ export function authenticateUserWithPassword(payload: {
     return authenticateSuperAdmin({ username: payload.usernameOrEmail, password: pwd });
   }
 
-  // Match across requested tenant or demo sandbox
-  const candidate = store.users.find(
-    (u) =>
-      (!payload.tenantId || u.tenantId === payload.tenantId || u.isDemo) &&
-      (u.username.toLowerCase() === cleanId || u.email.toLowerCase() === cleanId)
-  );
+  const matchesIdentity = (u: StoredAuthUser) =>
+    u.username.toLowerCase() === cleanId || u.email.toLowerCase() === cleanId;
+
+  // Priority 1: Non-demo account matching requested tenant
+  // Priority 2: Any non-demo account (when auto-detecting across campuses)
+  // Priority 3: Synthetic demo sandbox persona
+  const candidate =
+    (requestedTenant
+      ? store.users.find((u) => !u.isDemo && u.tenantId === requestedTenant && matchesIdentity(u))
+      : undefined) ||
+    (!requestedTenant ? store.users.find((u) => !u.isDemo && matchesIdentity(u)) : undefined) ||
+    store.users.find((u) => Boolean(u.isDemo) && matchesIdentity(u));
 
   if (!candidate) {
     return {
@@ -888,6 +1045,428 @@ export function authenticateSuperAdmin(payload: { username: string; password: st
   return { ok: true as const, token, user: sanitizeUserForClient(storedSuper) };
 }
 
+// PocketBase-compatible User Collection Flows (Sign-Up, Verification, Password Reset, Email Change)
+function hashActionToken(rawToken: string): string {
+  return crypto.createHash('sha256').update(rawToken).digest('hex');
+}
+
+function createSignedActionToken(userId: string, purpose: 'verify' | 'reset' | 'email_change', ttlMs: number): string {
+  const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' }), 'utf8').toString('base64url');
+  const body = Buffer.from(
+    JSON.stringify({
+      id: userId,
+      collectionId: '_pb_users_auth_',
+      type: purpose,
+      jti: crypto.randomUUID(),
+      exp: Math.floor((Date.now() + ttlMs) / 1000),
+    }),
+    'utf8'
+  ).toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', getTokenSecret())
+    .update(`${header}.${body}`)
+    .digest('base64url');
+  return `${header}.${body}.${sig}`;
+}
+
+function verifySignedActionToken(
+  token: string,
+  expectedPurpose: 'verify' | 'reset' | 'email_change'
+): { id: string; exp: number } | null {
+  try {
+    const parts = (token || '').split('.');
+    if (parts.length !== 3) return null;
+    const [header, body, sig] = parts;
+    const expectedSig = crypto
+      .createHmac('sha256', getTokenSecret())
+      .update(`${header}.${body}`)
+      .digest('base64url');
+    if (!timingSafeEqualString(sig, expectedSig)) return null;
+    const parsed = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
+    if (!parsed || typeof parsed.id !== 'string' || parsed.type !== expectedPurpose) return null;
+    if (!parsed.exp || parsed.exp * 1000 < Date.now()) return null;
+    return { id: parsed.id, exp: parsed.exp * 1000 };
+  } catch {
+    return null;
+  }
+}
+
+export function createPocketBaseUserRecord(payload: {
+  email?: string;
+  username?: string;
+  password?: string;
+  passwordConfirm?: string;
+  name?: string;
+  role?: string;
+  tenantId?: string;
+  phone?: string;
+  whatsappPhone?: string;
+  preferredCourseId?: string;
+  verified?: boolean;
+}) {
+  const email = typeof payload.email === 'string' ? payload.email.trim().toLowerCase() : '';
+  const name = typeof payload.name === 'string' && payload.name.trim() ? payload.name.trim() : email.split('@')[0] || '';
+  const password = typeof payload.password === 'string' ? payload.password : '';
+  const passwordConfirm = typeof payload.passwordConfirm === 'string' ? payload.passwordConfirm : password;
+
+  if (!email || !email.includes('@')) {
+    return { ok: false as const, status: 400, message: 'A valid email address is required.', data: { email: { code: 'validation_invalid_email', message: 'Invalid email address.' } } };
+  }
+  if (!password || password.length < 6) {
+    return { ok: false as const, status: 400, message: 'Password must be at least 6 characters long.', data: { password: { code: 'validation_length_out_of_range', message: 'The length must be at least 6 characters.' } } };
+  }
+  if (password !== passwordConfirm) {
+    return { ok: false as const, status: 400, message: 'Passwords do not match.', data: { passwordConfirm: { code: 'validation_values_mismatch', message: 'Values do not match.' } } };
+  }
+
+  const store = readAuthStore();
+  const baseHandle = (payload.username || email.split('@')[0] || 'user')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]/g, '');
+  let candidateUsername = baseHandle || `user${Math.floor(1000 + Math.random() * 9000)}`;
+  const tenantId = typeof payload.tenantId === 'string' && payload.tenantId.trim() ? payload.tenantId.trim() : 'ten-swanaya-academy';
+
+  const expectedSuperUsername = (process.env.SUPERADMIN_USERNAME || 'AADITHYAN M MENON').trim().toLowerCase();
+  if (candidateUsername === expectedSuperUsername) {
+    return { ok: false as const, status: 400, message: 'This username is reserved.', data: { username: { code: 'validation_reserved', message: 'Username is reserved.' } } };
+  }
+
+  // If username wasn't explicitly supplied and collides, append suffix cleanly; if explicitly supplied, reject duplicate
+  const explicitUsername = typeof payload.username === 'string' && payload.username.trim().length > 0;
+  if (explicitUsername && store.users.some((u) => u.tenantId === tenantId && u.username.toLowerCase() === candidateUsername)) {
+    return { ok: false as const, status: 400, message: 'Failed to create record.', data: { username: { code: 'validation_not_unique', message: 'Value must be unique.' } } };
+  }
+  if (!explicitUsername) {
+    while (store.users.some((u) => u.tenantId === tenantId && u.username.toLowerCase() === candidateUsername)) {
+      candidateUsername = `${baseHandle}_${Math.random().toString(36).slice(2, 6)}`;
+    }
+  }
+
+  if (store.users.some((u) => u.tenantId === tenantId && u.email.toLowerCase() === email)) {
+    return { ok: false as const, status: 400, message: 'Failed to create record.', data: { email: { code: 'validation_not_unique', message: 'Value must be unique.' } } };
+  }
+
+  const regRes = registerAccountOnServer({
+    name,
+    username: candidateUsername,
+    email,
+    password,
+    role: payload.role || 'STUDENT',
+    tenantId,
+    phone: payload.phone,
+    whatsappPhone: payload.whatsappPhone,
+    preferredCourseId: payload.preferredCourseId,
+  });
+
+  if (!regRes.ok) {
+    return { ok: false as const, status: regRes.status, message: regRes.error, data: {} };
+  }
+
+  const updatedStore = readAuthStore();
+  const idx = updatedStore.users.findIndex((u) => u.id === regRes.user.id);
+  if (idx !== -1) {
+    updatedStore.users[idx] = {
+      ...updatedStore.users[idx],
+      verified: payload.verified !== undefined ? Boolean(payload.verified) : false,
+    };
+    writeAuthStore(updatedStore);
+    return {
+      ok: true as const,
+      token: regRes.token,
+      record: toPocketBaseUserRecord(updatedStore.users[idx]),
+    };
+  }
+
+  return {
+    ok: true as const,
+    token: regRes.token,
+    record: toPocketBaseUserRecord(regRes.user),
+  };
+}
+
+export function refreshPocketBaseAuth(authPayload: AuthTokenPayload) {
+  const store = readAuthStore();
+  const stored = store.users.find((u) => u.id === authPayload.sub);
+  const freshToken = signAuthToken({
+    sub: authPayload.sub,
+    username: stored?.username || authPayload.username,
+    email: stored?.email || authPayload.email,
+    name: stored?.name || authPayload.name,
+    role: stored?.role || authPayload.role,
+    tenantId: stored?.tenantId || authPayload.tenantId,
+    isDemo: Boolean(authPayload.isDemo),
+  });
+  const record = stored
+    ? toPocketBaseUserRecord({ ...stored, tenantId: authPayload.tenantId, isDemo: Boolean(authPayload.isDemo) })
+    : toPocketBaseUserRecord({
+        id: authPayload.sub,
+        username: authPayload.username,
+        email: authPayload.email,
+        name: authPayload.name,
+        role: authPayload.role,
+        tenantId: authPayload.tenantId,
+        isDemo: Boolean(authPayload.isDemo),
+        status: 'ACTIVE',
+        verified: true,
+      });
+  return { ok: true as const, token: freshToken, record };
+}
+
+export function createVerificationRequest(emailInput: string) {
+  const cleanEmail = (emailInput || '').trim().toLowerCase();
+  if (!cleanEmail || !cleanEmail.includes('@')) {
+    return { ok: false as const, status: 400, message: 'A valid email address is required.' };
+  }
+  const store = readAuthStore();
+  const idx = store.users.findIndex((u) => !u.isDemo && u.email.toLowerCase() === cleanEmail);
+  if (idx === -1) {
+    // Silent non-enumeration success matching PocketBase behavior
+    return { ok: true as const, dispatched: false };
+  }
+  const token = createSignedActionToken(store.users[idx].id, 'verify', 60 * 60 * 1000);
+  store.users[idx] = {
+    ...store.users[idx],
+    verificationTokenHash: hashActionToken(token),
+    verificationExpiresAt: Date.now() + 60 * 60 * 1000,
+  };
+  writeAuthStore(store);
+
+  appendServerAuditLog({
+    actorId: store.users[idx].id,
+    actorName: store.users[idx].name,
+    actorRole: store.users[idx].role,
+    tenantId: store.users[idx].tenantId,
+    action: 'EMAIL_VERIFICATION_REQUESTED',
+    details: `Dispatched verification token for ${cleanEmail}`,
+  });
+
+  return {
+    ok: true as const,
+    dispatched: true,
+    email: store.users[idx].email,
+    name: store.users[idx].name,
+    token,
+  };
+}
+
+export function confirmVerificationToken(rawToken: string) {
+  const verifiedPayload = verifySignedActionToken(rawToken, 'verify');
+  if (!verifiedPayload) {
+    return { ok: false as const, status: 400, message: 'Invalid or expired verification token.' };
+  }
+  const store = readAuthStore();
+  const tokenHash = hashActionToken(rawToken);
+  const idx = store.users.findIndex((u) => u.id === verifiedPayload.id);
+  if (
+    idx === -1 ||
+    !store.users[idx].verificationTokenHash ||
+    !timingSafeEqualString(store.users[idx].verificationTokenHash!, tokenHash) ||
+    (store.users[idx].verificationExpiresAt || 0) < Date.now()
+  ) {
+    return { ok: false as const, status: 400, message: 'Verification token is invalid or has expired.' };
+  }
+
+  store.users[idx] = {
+    ...store.users[idx],
+    verified: true,
+    verificationTokenHash: undefined,
+    verificationExpiresAt: undefined,
+  };
+  writeAuthStore(store);
+
+  appendServerAuditLog({
+    actorId: store.users[idx].id,
+    actorName: store.users[idx].name,
+    actorRole: store.users[idx].role,
+    tenantId: store.users[idx].tenantId,
+    action: 'EMAIL_VERIFIED',
+    details: `Verified email ${store.users[idx].email}`,
+  });
+
+  return { ok: true as const, record: toPocketBaseUserRecord(store.users[idx]) };
+}
+
+export function createPasswordResetRequest(emailInput: string) {
+  const cleanEmail = (emailInput || '').trim().toLowerCase();
+  if (!cleanEmail || !cleanEmail.includes('@')) {
+    return { ok: false as const, status: 400, message: 'A valid email address is required.' };
+  }
+  const store = readAuthStore();
+  const idx = store.users.findIndex((u) => !u.isDemo && u.email.toLowerCase() === cleanEmail);
+  if (idx === -1) {
+    return { ok: true as const, dispatched: false };
+  }
+  const token = createSignedActionToken(store.users[idx].id, 'reset', 30 * 60 * 1000);
+  store.users[idx] = {
+    ...store.users[idx],
+    resetTokenHash: hashActionToken(token),
+    resetTokenExpiresAt: Date.now() + 30 * 60 * 1000,
+  };
+  writeAuthStore(store);
+
+  appendServerAuditLog({
+    actorId: store.users[idx].id,
+    actorName: store.users[idx].name,
+    actorRole: store.users[idx].role,
+    tenantId: store.users[idx].tenantId,
+    action: 'PASSWORD_RESET_REQUESTED',
+    details: `Generated password reset token for ${cleanEmail}`,
+  });
+
+  return {
+    ok: true as const,
+    dispatched: true,
+    email: store.users[idx].email,
+    name: store.users[idx].name,
+    token,
+  };
+}
+
+export function confirmPasswordResetToken(payload: {
+  token: string;
+  password: string;
+  passwordConfirm: string;
+}) {
+  if (!payload.password || payload.password.length < 6) {
+    return { ok: false as const, status: 400, message: 'New password must be at least 6 characters long.' };
+  }
+  if (payload.password !== payload.passwordConfirm) {
+    return { ok: false as const, status: 400, message: 'Passwords do not match.' };
+  }
+  const verifiedPayload = verifySignedActionToken(payload.token, 'reset');
+  if (!verifiedPayload) {
+    return { ok: false as const, status: 400, message: 'Invalid or expired password reset token.' };
+  }
+  const store = readAuthStore();
+  const tokenHash = hashActionToken(payload.token);
+  const idx = store.users.findIndex((u) => u.id === verifiedPayload.id);
+  if (
+    idx === -1 ||
+    !store.users[idx].resetTokenHash ||
+    !timingSafeEqualString(store.users[idx].resetTokenHash!, tokenHash) ||
+    (store.users[idx].resetTokenExpiresAt || 0) < Date.now()
+  ) {
+    return { ok: false as const, status: 400, message: 'Password reset token is invalid or expired.' };
+  }
+
+  const { salt, hash } = hashPassword(payload.password);
+  store.users[idx] = {
+    ...store.users[idx],
+    passwordSalt: salt,
+    passwordHash: hash,
+    resetTokenHash: undefined,
+    resetTokenExpiresAt: undefined,
+  };
+  writeAuthStore(store);
+
+  appendServerAuditLog({
+    actorId: store.users[idx].id,
+    actorName: store.users[idx].name,
+    actorRole: store.users[idx].role,
+    tenantId: store.users[idx].tenantId,
+    action: 'PASSWORD_RESET_COMPLETED',
+    details: `Completed password reset for @${store.users[idx].username}`,
+  });
+
+  return { ok: true as const };
+}
+
+export function createEmailChangeRequest(userId: string, newEmailInput: string) {
+  const newEmail = (newEmailInput || '').trim().toLowerCase();
+  if (!newEmail || !newEmail.includes('@')) {
+    return { ok: false as const, status: 400, message: 'A valid new email address is required.' };
+  }
+  const store = readAuthStore();
+  const idx = store.users.findIndex((u) => u.id === userId);
+  if (idx === -1) {
+    return { ok: false as const, status: 404, message: 'Authenticated account not found.' };
+  }
+  const user = store.users[idx];
+  if (user.isDemo) {
+    return { ok: false as const, status: 403, message: 'Demo sandbox account email cannot be changed.' };
+  }
+  if (user.email.toLowerCase() === newEmail) {
+    return { ok: false as const, status: 400, message: 'New email must differ from your current email address.' };
+  }
+  const duplicate = store.users.some(
+    (u) => u.id !== user.id && u.tenantId === user.tenantId && u.email.toLowerCase() === newEmail
+  );
+  if (duplicate) {
+    return { ok: false as const, status: 400, message: 'Another account already uses this email address.' };
+  }
+
+  const token = createSignedActionToken(user.id, 'email_change', 30 * 60 * 1000);
+  store.users[idx] = {
+    ...user,
+    pendingEmail: newEmail,
+    emailChangeTokenHash: hashActionToken(token),
+    emailChangeExpiresAt: Date.now() + 30 * 60 * 1000,
+  };
+  writeAuthStore(store);
+
+  appendServerAuditLog({
+    actorId: user.id,
+    actorName: user.name,
+    actorRole: user.role,
+    tenantId: user.tenantId,
+    action: 'EMAIL_CHANGE_REQUESTED',
+    details: `Requested email change from ${user.email} to ${newEmail}`,
+  });
+
+  return {
+    ok: true as const,
+    email: newEmail,
+    previousEmail: user.email,
+    name: user.name,
+    token,
+  };
+}
+
+export function confirmEmailChangeToken(payload: { token: string; password: string }) {
+  const verifiedPayload = verifySignedActionToken(payload.token, 'email_change');
+  if (!verifiedPayload) {
+    return { ok: false as const, status: 400, message: 'Invalid or expired email change token.' };
+  }
+  const store = readAuthStore();
+  const tokenHash = hashActionToken(payload.token);
+  const idx = store.users.findIndex((u) => u.id === verifiedPayload.id);
+  if (
+    idx === -1 ||
+    !store.users[idx].pendingEmail ||
+    !store.users[idx].emailChangeTokenHash ||
+    !timingSafeEqualString(store.users[idx].emailChangeTokenHash!, tokenHash) ||
+    (store.users[idx].emailChangeExpiresAt || 0) < Date.now()
+  ) {
+    return { ok: false as const, status: 400, message: 'Email change token is invalid or expired.' };
+  }
+  if (!verifyPassword(payload.password || '', store.users[idx].passwordSalt, store.users[idx].passwordHash)) {
+    return { ok: false as const, status: 400, message: 'Invalid account password.' };
+  }
+
+  const updatedEmail = store.users[idx].pendingEmail!;
+  store.users[idx] = {
+    ...store.users[idx],
+    email: updatedEmail,
+    verified: true,
+    pendingEmail: undefined,
+    emailChangeTokenHash: undefined,
+    emailChangeExpiresAt: undefined,
+  };
+  writeAuthStore(store);
+
+  appendServerAuditLog({
+    actorId: store.users[idx].id,
+    actorName: store.users[idx].name,
+    actorRole: store.users[idx].role,
+    tenantId: store.users[idx].tenantId,
+    action: 'EMAIL_CHANGE_CONFIRMED',
+    details: `Confirmed new email ${updatedEmail}`,
+  });
+
+  return { ok: true as const, record: toPocketBaseUserRecord(store.users[idx]) };
+}
+
 // Express Auth Middleware
 export interface AuthenticatedRequest extends Request {
   authUser?: AuthTokenPayload;
@@ -895,8 +1474,15 @@ export interface AuthenticatedRequest extends Request {
 
 export function extractBearerToken(req: Request): string | null {
   const header = req.headers.authorization;
-  if (!header || !header.startsWith('Bearer ')) return null;
-  return header.slice(7).trim() || null;
+  if (!header) return null;
+  if (header.startsWith('Bearer ')) {
+    return header.slice(7).trim() || null;
+  }
+  // Support PocketBase JS SDK Authorization: <token> header directly
+  if (!header.includes(' ')) {
+    return header.trim() || null;
+  }
+  return null;
 }
 
 export function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction) {

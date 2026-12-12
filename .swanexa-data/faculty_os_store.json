@@ -23,8 +23,8 @@
             "AI Research Colloquium registrations open for Sem 4 & 6."
           ],
           "status": "ACTIVE",
-          "createdAt": "2026-12-11T14:17:38.018Z",
-          "updatedAt": "2026-12-11T14:17:38.018Z"
+          "createdAt": "2026-12-11T17:01:25.953Z",
+          "updatedAt": "2026-12-11T17:01:25.953Z"
         },
         {
           "id": "dept-ten-demo-sandbox-media",
@@ -43,8 +43,8 @@
             "Broadcast Studio acoustic upgrades completed."
           ],
           "status": "ACTIVE",
-          "createdAt": "2026-12-11T14:17:38.018Z",
-          "updatedAt": "2026-12-11T14:17:38.018Z"
+          "createdAt": "2026-12-11T17:01:25.953Z",
+          "updatedAt": "2026-12-11T17:01:25.953Z"
         },
         {
           "id": "dept-ten-demo-sandbox-mgmt",
@@ -63,8 +63,8 @@
             "Case-study symposium timetable synced with FacultyOS."
           ],
           "status": "ACTIVE",
-          "createdAt": "2026-12-11T14:17:38.018Z",
-          "updatedAt": "2026-12-11T14:17:38.018Z"
+          "createdAt": "2026-12-11T17:01:25.953Z",
+          "updatedAt": "2026-12-11T17:01:25.953Z"
         }
       ],
       "faculty": [
@@ -102,8 +102,8 @@
               "uploadedAt": "2025-08-10"
             }
           ],
-          "createdAt": "2026-12-11T14:17:38.018Z",
-          "updatedAt": "2026-12-11T14:17:38.018Z"
+          "createdAt": "2026-12-11T17:01:25.953Z",
+          "updatedAt": "2026-12-11T17:01:25.953Z"
         },
         {
           "id": "fac-ten-demo-sandbox-2",
@@ -139,8 +139,8 @@
               "uploadedAt": "2025-08-14"
             }
           ],
-          "createdAt": "2026-12-11T14:17:38.018Z",
-          "updatedAt": "2026-12-11T14:17:38.018Z"
+          "createdAt": "2026-12-11T17:01:25.953Z",
+          "updatedAt": "2026-12-11T17:01:25.953Z"
         },
         {
           "id": "fac-ten-demo-sandbox-3",
@@ -166,8 +166,8 @@
           "joiningDate": "2022-06-01",
           "qrBadgeCode": "SWNX-FAC-DBOX-003",
           "documents": [],
-          "createdAt": "2026-12-11T14:17:38.018Z",
-          "updatedAt": "2026-12-11T14:17:38.018Z"
+          "createdAt": "2026-12-11T17:01:25.953Z",
+          "updatedAt": "2026-12-11T17:01:25.953Z"
         },
         {
           "id": "fac-ten-demo-sandbox-4",
@@ -192,8 +192,8 @@
           "joiningDate": "2023-08-20",
           "qrBadgeCode": "SWNX-FAC-DBOX-004",
           "documents": [],
-          "createdAt": "2026-12-11T14:17:38.018Z",
-          "updatedAt": "2026-12-11T14:17:38.018Z"
+          "createdAt": "2026-12-11T17:01:25.953Z",
+          "updatedAt": "2026-12-11T17:01:25.953Z"
         }
       ],
       "staff": [
@@ -214,8 +214,8 @@
           "employmentStatus": "ACTIVE",
           "joiningDate": "2019-03-04",
           "qrBadgeCode": "SWNX-STF-DBOX-101",
-          "createdAt": "2026-12-11T14:17:38.018Z",
-          "updatedAt": "2026-12-11T14:17:38.018Z"
+          "createdAt": "2026-12-11T17:01:25.953Z",
+          "updatedAt": "2026-12-11T17:01:25.953Z"
         },
         {
           "id": "stf-ten-demo-sandbox-2",
@@ -233,8 +233,8 @@
           "employmentStatus": "ACTIVE",
           "joiningDate": "2021-11-18",
           "qrBadgeCode": "SWNX-STF-DBOX-102",
-          "createdAt": "2026-12-11T14:17:38.018Z",
-          "updatedAt": "2026-12-11T14:17:38.018Z"
+          "createdAt": "2026-12-11T17:01:25.953Z",
+          "updatedAt": "2026-12-11T17:01:25.953Z"
         }
       ],
       "classrooms": [
@@ -333,7 +333,7 @@
           "facultyId": "fac-ten-demo-sandbox-1",
           "classroomId": "cls-ten-demo-sandbox-1",
           "periodStatus": "SCHEDULED",
-          "updatedAt": "2026-12-11T14:17:38.018Z"
+          "updatedAt": "2026-12-11T17:01:25.953Z"
         },
         {
           "id": "tt-ten-demo-sandbox-2",
@@ -352,7 +352,7 @@
           "facultyId": "fac-ten-demo-sandbox-4",
           "classroomId": "cls-ten-demo-sandbox-2",
           "periodStatus": "SCHEDULED",
-          "updatedAt": "2026-12-11T14:17:38.018Z"
+          "updatedAt": "2026-12-11T17:01:25.953Z"
         },
         {
           "id": "tt-ten-demo-sandbox-3",
@@ -371,7 +371,7 @@
           "facultyId": "fac-ten-demo-sandbox-2",
           "classroomId": "cls-ten-demo-sandbox-3",
           "periodStatus": "SCHEDULED",
-          "updatedAt": "2026-12-11T14:17:38.018Z"
+          "updatedAt": "2026-12-11T17:01:25.953Z"
         },
         {
           "id": "tt-ten-demo-sandbox-4",
@@ -390,7 +390,7 @@
           "facultyId": "fac-ten-demo-sandbox-1",
           "classroomId": "cls-ten-demo-sandbox-1",
           "periodStatus": "SCHEDULED",
-          "updatedAt": "2026-12-11T14:17:38.018Z"
+          "updatedAt": "2026-12-11T17:01:25.953Z"
         },
         {
           "id": "tt-ten-demo-sandbox-5",
@@ -409,7 +409,7 @@
           "facultyId": "fac-ten-demo-sandbox-3",
           "classroomId": "cls-ten-demo-sandbox-1",
           "periodStatus": "SCHEDULED",
-          "updatedAt": "2026-12-11T14:17:38.018Z"
+          "updatedAt": "2026-12-11T17:01:25.953Z"
         }
       ],
       "students": [
@@ -476,14 +476,14 @@
           "locationNote": "Turing Lecture Theatre A-201 · Wing B",
           "qrWindowSeconds": 30,
           "status": "OPEN",
-          "openedAt": "2026-12-11T14:17:38.018Z",
+          "openedAt": "2026-12-11T17:01:25.953Z",
           "activeQrToken": {
-            "id": "qrt-2C3BE657AE7F",
+            "id": "qrt-4FEFF50FFD8F",
             "sessionId": "ses-ten-demo-sandbox-live",
-            "nonce": "2C3BE657AE7F",
-            "tokenString": "SWXQR1.eyJ0aWQiOiJ0ZW4tZGVtby1zYW5kYm94Iiwic2lkIjoic2VzLXRlbi1kZW1vLXNhbmRib3gtbGl2ZSIsIm5vbmNlIjoiMkMzQkU2NTdBRTdGIiwiZXhwIjoxNzk2OTk4Njg4MDE4LCJzdWIiOiJDUzQwMSJ9.3sn8QdGTQHRC3H86gNdJlwShcIo5YPI0K2Xwpn877KU",
-            "issuedAt": "2026-12-11T14:17:38.018Z",
-            "expiresAt": "2026-12-11T14:18:08.018Z",
+            "nonce": "4FEFF50FFD8F",
+            "tokenString": "SWXQR1.eyJ0aWQiOiJ0ZW4tZGVtby1zYW5kYm94Iiwic2lkIjoic2VzLXRlbi1kZW1vLXNhbmRib3gtbGl2ZSIsIm5vbmNlIjoiNEZFRkY1MEZGRDhGIiwiZXhwIjoxNzk3MDA4NTE1OTUzLCJzdWIiOiJDUzQwMSJ9.s5Z5bANypSq1PYRDyq4PMPzMsBp2zOHybR6fNd65Zv4",
+            "issuedAt": "2026-12-11T17:01:25.953Z",
+            "expiresAt": "2026-12-11T17:01:55.953Z",
             "windowSeconds": 30
           }
         },
@@ -597,7 +597,7 @@
           "status": "PRESENT",
           "verificationMethod": "QR_SCAN",
           "markedBy": "QR Self Scan",
-          "markedAt": "2026-12-11T14:17:38.018Z",
+          "markedAt": "2026-12-11T17:01:25.953Z",
           "correctionCount": 0
         }
       ],
@@ -797,9 +797,9 @@
           "attachmentName": "summit_invitation_2026.pdf",
           "workflowStatus": "HOD_APPROVED",
           "hodReviewedBy": "Prof. Arjun Menon",
-          "hodReviewedAt": "2026-12-11T14:17:38.018Z",
+          "hodReviewedAt": "2026-12-11T17:01:25.953Z",
           "createdAt": "2026-12-10",
-          "updatedAt": "2026-12-11T14:17:38.018Z"
+          "updatedAt": "2026-12-11T17:01:25.953Z"
         },
         {
           "id": "lv-ten-demo-sandbox-2",
@@ -815,8 +815,8 @@
           "totalDays": 1,
           "reason": "Family personal obligation; handoff completed with Lab Coordinator.",
           "workflowStatus": "SUBMITTED",
-          "createdAt": "2026-12-11T14:17:38.018Z",
-          "updatedAt": "2026-12-11T14:17:38.018Z"
+          "createdAt": "2026-12-11T17:01:25.953Z",
+          "updatedAt": "2026-12-11T17:01:25.953Z"
         }
       ],
       "notifications": [
@@ -828,7 +828,7 @@
           "title": "Live QR Attendance Session Open",
           "message": "Prof. Arjun Menon opened QR attendance for CS401 · Distributed AI Systems (Period 2 (10:05 - 11:05)).",
           "read": false,
-          "createdAt": "2026-12-11T14:17:38.018Z"
+          "createdAt": "2026-12-11T17:01:25.953Z"
         },
         {
           "id": "fnot-ten-demo-sandbox-2",
@@ -838,7 +838,7 @@
           "title": "Attendance Shortage Warning (<75%)",
           "message": "Karthik Rao (REG26CS103) dropped to 0% in CS401 due to 1 unverified absence.",
           "read": false,
-          "createdAt": "2026-12-11T14:17:38.018Z"
+          "createdAt": "2026-12-11T17:01:25.953Z"
         },
         {
           "id": "fnot-ten-demo-sandbox-3",
@@ -848,7 +848,7 @@
           "title": "Leave Request Awaiting Final Approval",
           "message": "Ananya Deshmukh (ON_DUTY · 2 days) approved by HOD and pending Principal sign-off.",
           "read": false,
-          "createdAt": "2026-12-11T14:17:38.018Z"
+          "createdAt": "2026-12-11T17:01:25.953Z"
         }
       ],
       "timeline": [
@@ -860,7 +860,7 @@
           "actorRole": "HOD",
           "eventType": "QR_SESSION_OPENED",
           "summary": "Opened rotating QR attendance window (30s) for CS401 · Sem 4 Section A.",
-          "timestamp": "2026-12-11T14:17:38.018Z"
+          "timestamp": "2026-12-11T17:01:25.953Z"
         },
         {
           "id": "tl-ten-demo-sandbox-2",

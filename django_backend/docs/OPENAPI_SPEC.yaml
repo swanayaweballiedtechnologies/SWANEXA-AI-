@@ -1,0 +1,176 @@
+openapi: 3.0.3
+info:
+  title: SWANNEXA AI — Multi-Tenant Institutional ERP & LMS API
+  version: 2.0.0
+  description: >
+    Production Django REST Framework API specification for SWANNEXA AI
+    (Swanaya Media Enterprises / Swanaya Web Allied Technologies).
+servers:
+  - url: http://localhost:8000
+    description: Local Django Development Server
+  - url: https://api.swanexa.ai
+    description: Production Nginx + Gunicorn Cluster
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    TenantHeader:
+      in: header
+      name: X-Tenant-ID
+      required: false
+      schema:
+        type: string
+      description: Target institution ID (enforced automatically for non-SuperAdmin users)
+security:
+  - bearerAuth: []
+paths:
+  /health/:
+    get:
+      summary: Service healthcheck
+      security: []
+      responses:
+        "200":
+          description: Healthy Django ERP API
+  /api/v1/tenancy/public-institutions/:
+    get:
+      tags: [Tenancy]
+      summary: List active institutions for login selector
+      security: []
+      responses:
+        "200":
+          description: Public tenant directory
+  /api/v1/tenancy/packages/:
+    get:
+      tags: [Tenancy]
+      summary: Finalized commercial pricing packages (INR 1,000 / 50,000 / 2,00,000)
+      security: []
+      responses:
+        "200":
+          description: Commercial tier catalog
+  /api/v1/tenancy/institutions/:
+    get:
+      tags: [Tenancy]
+      summary: List institutions (Super Admin sees all; Institution Admin sees own tenant)
+      responses:
+        "200":
+          description: Institutions list
+  /api/v1/accounts/login/:
+    post:
+      tags: [Accounts]
+      summary: Authenticate with username/email + password (supports scrypt legacy compatibility)
+      security: []
+      responses:
+        "200":
+          description: JWT access/refresh pair & 21-role profile
+  /api/v1/academics/departments/:
+    get:
+      tags: [Academics]
+      parameters:
+        - $ref: "#/components/parameters/TenantHeader"
+      summary: List tenant departments
+      responses:
+        "200":
+          description: Departments list
+  /api/v1/academics/timetable/:
+    post:
+      tags: [Academics]
+      summary: Create clash-validated timetable period
+      responses:
+        "201":
+          description: Timetable period created
+        "400":
+          description: Faculty, classroom, or batch slot clash detected
+  /api/v1/facultyos/faculty/:
+    get:
+      tags: [FacultyOS]
+      summary: List institutional faculty profiles & workload targets
+      responses:
+        "200":
+          description: Faculty profiles
+  /api/v1/facultyos/leaves/{id}/approve/:
+    post:
+      tags: [FacultyOS]
+      summary: Two-stage HOD -> Principal leave approval
+      responses:
+        "200":
+          description: Leave workflow updated
+  /api/v1/attendance/sessions/{id}/rotate-qr/:
+    post:
+      tags: [Attendance]
+      summary: Rotate cryptographic QR attendance nonce
+      responses:
+        "200":
+          description: Fresh QR payload & expiry timestamp
+  /api/v1/attendance/sessions/scan-qr/:
+    post:
+      tags: [Attendance]
+      summary: Student QR attendance verification
+      responses:
+        "201":
+          description: Attendance marked PRESENT
+  /api/v1/fees/invoices/{id}/record-payment/:
+    post:
+      tags: [Fees]
+      summary: Record online/offline payment and update invoice balance
+      responses:
+        "201":
+          description: Fee payment receipt generated
+  /api/v1/fees/payments/{id}/receipt-pdf/:
+    get:
+      tags: [Fees]
+      summary: Download PDF receipt
+      responses:
+        "200":
+          description: Binary application/pdf receipt
+  /api/v1/examinations/sessions/{id}/auto-allocate/:
+    post:
+      tags: [Examinations]
+      summary: Auto-assign seats across exam room row/column grid
+      responses:
+        "200":
+          description: Seat allocations generated
+  /api/v1/examinations/seats/verify-qr/:
+    post:
+      tags: [Examinations]
+      summary: Exam centre QR hall ticket verification
+      responses:
+        "200":
+          description: Candidate verified
+  /api/v1/examinations/seats/{id}/hall-ticket-pdf/:
+    get:
+      tags: [Examinations]
+      summary: Download PDF Examination Hall Ticket
+      responses:
+        "200":
+          description: Binary application/pdf hall ticket
+  /api/v1/lms/submissions/{id}/grade/:
+    post:
+      tags: [LMS]
+      summary: Grade student assignment submission
+      responses:
+        "200":
+          description: Score & feedback saved
+  /api/v1/campus/route/:
+    post:
+      tags: [Campus]
+      summary: Compute shortest Dijkstra campus navigation route
+      responses:
+        "200":
+          description: Ordered list of campus nodes and distance in meters
+  /api/v1/ai-analytics/kpis/:
+    get:
+      tags: [AI Analytics]
+      summary: Aggregate institutional attendance, exam, LMS & fee KPIs
+      responses:
+        "200":
+          description: KPI snapshot
+  /api/v1/audit-ops/logs/:
+    get:
+      tags: [Audit & Ops]
+      summary: Read immutable security & action audit trail
+      responses:
+        "200":
+          description: Audit log entries

@@ -75,7 +75,7 @@
       "frequency": "SEMESTER",
       "dueDate": "2027-01-15",
       "active": true,
-      "createdAt": "2026-12-11T14:17:38.009Z"
+      "createdAt": "2026-12-11T17:01:25.942Z"
     },
     {
       "id": "fh-ten-demo-sandbox-exam",
@@ -86,7 +86,7 @@
       "frequency": "SEMESTER",
       "dueDate": "2027-01-15",
       "active": true,
-      "createdAt": "2026-12-11T14:17:38.009Z"
+      "createdAt": "2026-12-11T17:01:25.942Z"
     },
     {
       "id": "fh-ten-demo-sandbox-lab",
@@ -97,7 +97,7 @@
       "frequency": "SEMESTER",
       "dueDate": "2027-01-15",
       "active": true,
-      "createdAt": "2026-12-11T14:17:38.009Z"
+      "createdAt": "2026-12-11T17:01:25.942Z"
     }
   ],
   "invoices": [

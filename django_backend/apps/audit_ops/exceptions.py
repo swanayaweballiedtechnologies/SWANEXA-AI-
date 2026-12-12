@@ -1,0 +1,13 @@
+"""Centralized exception handler keeping internal tracebacks out of API responses."""
+from rest_framework.views import exception_handler
+
+
+def swanexa_exception_handler(exc, context):
+    response = exception_handler(exc, context)
+    if response is not None:
+        response.data = {
+            "ok": False,
+            "status_code": response.status_code,
+            "detail": response.data,
+        }
+    return response

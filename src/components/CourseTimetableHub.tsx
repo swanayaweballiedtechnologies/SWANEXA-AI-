@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  ClipboardCheck,
   Clock,
   Download,
   Edit3,
@@ -23,6 +24,7 @@ import {
   Plus,
   Printer,
   RefreshCw,
+  RotateCcw,
   ShieldCheck,
   Sun,
   Trash2,
@@ -40,10 +42,11 @@ import type {
   PeriodType,
   RecurrenceRule,
   ScheduleStatus,
+  SessionAttendanceRecord,
   TimetableEntry,
   WeekdayCode,
 } from '../types/courseTimetable';
-import { getAuthHeaders } from '../utils/authSession';
+import { demoAuthorizedFetch, ensureDemoAuthToken, getAuthHeaders, getAuthToken } from '../utils/authSession';
 import CurriculumManagerPanel from './CurriculumManagerPanel';
 
 interface CourseTimetableHubProps {
@@ -52,7 +55,7 @@ interface CourseTimetableHubProps {
   institutionName?: string;
   isDemoSandbox?: boolean;
   defaultEducationType?: EducationType;
-  initialSubTab?: 'scheduler' | 'curriculum' | 'availability' | 'templates' | 'history';
+  initialSubTab?: 'scheduler' | 'curriculum' | 'availability' | 'templates' | 'sessions' | 'history';
   compactPersonalFilter?: 'ALL' | 'MY_TEACHING' | 'MY_STUDENT_BATCH';
   onRefreshGlobalData?: () => void;
 }
@@ -98,7 +101,7 @@ export default function CourseTimetableHub({
       : 'PRODUCTION';
 
   const [activeSubTab, setActiveSubTab] = useState<
-    'scheduler' | 'curriculum' | 'availability' | 'templates' | 'history'
+    'scheduler' | 'curriculum' | 'availability' | 'templates' | 'sessions' | 'history'
   >(initialSubTab);
 
   const [calendarView, setCalendarView] = useState<'DAY' | 'WEEK' | 'MONTH'>('WEEK');
@@ -124,10 +127,12 @@ export default function CourseTimetableHub({
   // Server Workspace State
   const [workspace, setWorkspace] = useState<CourseTimetableWorkspacePayload | null>(null);
   const [loading, setLoading] = useState(true);
+  const [resettingDemo, setResettingDemo] = useState(false);
   const [banner, setBanner] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   // Filters
   const [batchFilter, setBatchFilter] = useState<string>('ALL');
+  const [teacherFilter, setTeacherFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [periodTypeFilter, setPeriodTypeFilter] = useState<string>('ALL');
   const [onlyMySchedule, setOnlyMySchedule] = useState<boolean>(compactPersonalFilter !== 'ALL');
@@ -151,6 +156,7 @@ export default function CourseTimetableHub({
     end_time: string;
     period_type: PeriodType;
     delivery_mode: DeliveryMode;
+    meeting_link: string;
     recurrence_rule: RecurrenceRule;
     effective_date: string;
     module_title: string;
@@ -167,6 +173,7 @@ export default function CourseTimetableHub({
     end_time: '09:55',
     period_type: 'THEORY',
     delivery_mode: 'OFFLINE',
+    meeting_link: '',
     recurrence_rule: 'WEEKLY',
     effective_date: '2026-12-07',
     module_title: '',
@@ -180,18 +187,47 @@ export default function CourseTimetableHub({
   const [substituteTeacherId, setSubstituteTeacherId] = useState<string>('');
   const [substituteReason, setSubstituteReason] = useState<string>('Faculty on Academic Duty / Leave');
 
-  const canEditSchedule = [
-    'SUPER_ADMIN',
-    'MD',
-    'PRINCIPAL',
-    'HOD',
-    'ADMIN',
-    'ACADEMIC_ADMIN',
-    'INSTRUCTOR',
-    'TRAINER',
-  ].includes(roleUpper);
-  const canApprovePublish = ['SUPER_ADMIN', 'MD', 'PRINCIPAL', 'ADMIN'].includes(roleUpper);
-  const canEditTemplates = ['SUPER_ADMIN', 'MD', 'PRINCIPAL', 'HOD', 'ADMIN', 'ACADEMIC_ADMIN'].includes(roleUpper);
+  // Class Session & Attendance Log Forms
+  const [sessionForm, setSessionForm] = useState({
+    timetable_entry_id: '',
+    session_date: '2026-12-11',
+    topic_covered: '',
+    status: 'COMPLETED' as 'SCHEDULED' | 'COMPLETED' | 'CANCELLED' | 'SUBSTITUTED',
+  });
+  const [attendanceForm, setAttendanceForm] = useState({
+    class_session_id: '',
+    student_id: 'demo-st-1',
+    status: 'PRESENT' as SessionAttendanceRecord['status'],
+    remarks: 'Verified in Demo Session Register',
+  });
+
+  const isDemoMode = environment === 'DEMO';
+  const demoContext = { isDemo: isDemoMode, role: roleUpper, tenantId: institutionId };
+
+  // In Demo Version every timetable feature, role action, workflow transition, and template rule is unlocked
+  const canEditSchedule =
+    isDemoMode ||
+    [
+      'SUPER_ADMIN',
+      'MD',
+      'PRINCIPAL',
+      'HOD',
+      'COURSE_DIRECTOR',
+      'TUTOR',
+      'ADMIN',
+      'ACADEMIC_ADMIN',
+      'INSTRUCTOR',
+      'TRAINER',
+    ].includes(roleUpper);
+  const canApprovePublish = isDemoMode || ['SUPER_ADMIN', 'MD', 'PRINCIPAL', 'ADMIN'].includes(roleUpper);
+  const canEditTemplates =
+    isDemoMode || ['SUPER_ADMIN', 'MD', 'PRINCIPAL', 'HOD', 'ADMIN', 'ACADEMIC_ADMIN'].includes(roleUpper);
+
+  useEffect(() => {
+    if (isDemoMode && !getAuthToken()) {
+      ensureDemoAuthToken(roleUpper, institutionId);
+    }
+  }, [isDemoMode, roleUpper, institutionId]);
 
   const loadWorkspace = useCallback(async () => {
     setLoading(true);
@@ -253,11 +289,14 @@ export default function CourseTimetableHub({
   const scopedEntries = (workspace?.timetable_entries || []).filter((e) => {
     if (e.education_type !== educationType) return false;
     if (batchFilter !== 'ALL' && e.batch_id !== batchFilter) return false;
+    if (teacherFilter !== 'ALL' && (e.substitute_teacher_id || e.assigned_teacher_id) !== teacherFilter) {
+      return false;
+    }
     if (statusFilter !== 'ALL' && e.schedule_status !== statusFilter) return false;
     if (periodTypeFilter !== 'ALL' && e.period_type !== periodTypeFilter) return false;
 
-    // Students & Parents only see PUBLISHED timetables unless viewing demo/staff previews
-    if ((roleUpper === 'STUDENT' || roleUpper === 'PARENT') && e.schedule_status !== 'PUBLISHED') {
+    // Students & Parents only see PUBLISHED timetables in Production; Demo shows all workflow stages
+    if (!isDemoMode && (roleUpper === 'STUDENT' || roleUpper === 'PARENT') && e.schedule_status !== 'PUBLISHED') {
       return false;
     }
 
@@ -308,6 +347,7 @@ export default function CourseTimetableHub({
         end_time: e.end_time,
         period_type: e.period_type,
         delivery_mode: e.delivery_mode,
+        meeting_link: e.meeting_link || '',
         recurrence_rule: e.recurrence_rule,
         effective_date: e.effective_date || '2026-12-07',
         module_title: e.module_title || '',
@@ -327,6 +367,7 @@ export default function CourseTimetableHub({
         end_time: preset?.end_time || (isCollege ? '09:55' : '20:30'),
         period_type: isCollege ? 'THEORY' : 'ONLINE_LIVE',
         delivery_mode: isCollege ? 'OFFLINE' : 'ONLINE',
+        meeting_link: '',
         recurrence_rule: 'WEEKLY',
         effective_date: '2026-12-07',
         module_title: '',
@@ -338,19 +379,22 @@ export default function CourseTimetableHub({
 
   const handleValidateDryRun = async () => {
     try {
-      const res = await fetch('/api/course-timetable/entries/validate', {
-        method: 'POST',
-        headers: getAuthHeaders(),
-        body: JSON.stringify({
-          institutionId,
-          environment,
-          candidate: {
-            id: editingEntry?.id,
-            education_type: educationType,
-            ...entryForm,
-          },
-        }),
-      });
+      const res = await demoAuthorizedFetch(
+        '/api/course-timetable/entries/validate',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            institutionId,
+            environment,
+            candidate: {
+              id: editingEntry?.id,
+              education_type: educationType,
+              ...entryForm,
+            },
+          }),
+        },
+        demoContext
+      );
       const data = await res.json();
       setDryRunConflicts(data.conflicts || []);
       if (data.valid) {
@@ -384,11 +428,14 @@ export default function CourseTimetableHub({
             entry: { education_type: educationType, ...entryForm },
           };
 
-      const res = await fetch(url, {
-        method,
-        headers: getAuthHeaders(),
-        body: JSON.stringify(bodyPayload),
-      });
+      const res = await demoAuthorizedFetch(
+        url,
+        {
+          method,
+          body: JSON.stringify(bodyPayload),
+        },
+        demoContext
+      );
       const data = await res.json();
       if (!res.ok || !data.ok) {
         setDryRunConflicts(data.conflicts || [{ conflictType: 'RULE_VIOLATION', message: data.error }]);
@@ -435,20 +482,23 @@ export default function CourseTimetableHub({
     setDraggedEntryId(null);
 
     try {
-      const res = await fetch(`/api/course-timetable/entries/${draggedId}`, {
-        method: 'PATCH',
-        headers: getAuthHeaders(),
-        body: JSON.stringify({
-          institutionId,
-          environment,
-          updates: {
-            weekday: targetWeekday,
-            start_time: targetStartTime,
-            end_time: targetEndTime,
-            moveReason: `Drag-and-drop move to ${targetWeekday} ${targetStartTime}–${targetEndTime}`,
-          },
-        }),
-      });
+      const res = await demoAuthorizedFetch(
+        `/api/course-timetable/entries/${draggedId}`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({
+            institutionId,
+            environment,
+            updates: {
+              weekday: targetWeekday,
+              start_time: targetStartTime,
+              end_time: targetEndTime,
+              moveReason: `Drag-and-drop move to ${targetWeekday} ${targetStartTime}–${targetEndTime}`,
+            },
+          }),
+        },
+        demoContext
+      );
       const data = await res.json();
       if (!res.ok || !data.ok) {
         setBanner({
@@ -469,16 +519,19 @@ export default function CourseTimetableHub({
 
   const handleWorkflowAction = async (action: 'SUBMIT' | 'APPROVE_PUBLISH' | 'RETURN_DRAFT') => {
     try {
-      const res = await fetch('/api/course-timetable/workflow', {
-        method: 'POST',
-        headers: getAuthHeaders(),
-        body: JSON.stringify({
-          institutionId,
-          environment,
-          educationType,
-          action,
-        }),
-      });
+      const res = await demoAuthorizedFetch(
+        '/api/course-timetable/workflow',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            institutionId,
+            environment,
+            educationType,
+            action,
+          }),
+        },
+        demoContext
+      );
       const data = await res.json();
       if (!res.ok || !data.ok) {
         setBanner({ type: 'error', text: data.error || 'Workflow transition failed.' });
@@ -503,16 +556,19 @@ export default function CourseTimetableHub({
     e.preventDefault();
     if (!substituteTarget) return;
     try {
-      const res = await fetch(`/api/course-timetable/entries/${substituteTarget.id}/substitute`, {
-        method: 'POST',
-        headers: getAuthHeaders(),
-        body: JSON.stringify({
-          institutionId,
-          environment,
-          substituteTeacherId,
-          reason: substituteReason,
-        }),
-      });
+      const res = await demoAuthorizedFetch(
+        `/api/course-timetable/entries/${substituteTarget.id}/substitute`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            institutionId,
+            environment,
+            substituteTeacherId,
+            reason: substituteReason,
+          }),
+        },
+        demoContext
+      );
       const data = await res.json();
       if (!res.ok || !data.ok) {
         setBanner({ type: 'error', text: data.error || 'Substitute faculty conflict detected.' });
@@ -532,10 +588,11 @@ export default function CourseTimetableHub({
   const handleDeleteEntry = async (entryId: string) => {
     try {
       const qs = new URLSearchParams({ institutionId, environment });
-      const res = await fetch(`/api/course-timetable/entries/${entryId}?${qs.toString()}`, {
-        method: 'DELETE',
-        headers: getAuthHeaders(),
-      });
+      const res = await demoAuthorizedFetch(
+        `/api/course-timetable/entries/${entryId}?${qs.toString()}`,
+        { method: 'DELETE' },
+        demoContext
+      );
       const data = await res.json();
       if (!res.ok || !data.ok) {
         setBanner({ type: 'error', text: data.error || 'Unable to delete entry.' });
@@ -545,6 +602,117 @@ export default function CourseTimetableHub({
       await loadWorkspace();
     } catch {
       setBanner({ type: 'error', text: 'Network error while deleting slot.' });
+    }
+  };
+
+  const handleCreateClassSession = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const fallbackEntry = scopedEntries[0] || workspace?.timetable_entries[0];
+    const targetEntry =
+      workspace?.timetable_entries.find((item) => item.id === sessionForm.timetable_entry_id) ||
+      fallbackEntry;
+    if (!targetEntry) {
+      setBanner({ type: 'error', text: 'Create a timetable period first before logging a class session.' });
+      return;
+    }
+    try {
+      const res = await demoAuthorizedFetch(
+        '/api/course-timetable/entities/class_sessions',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            institutionId,
+            environment,
+            record: {
+              education_type: targetEntry.education_type,
+              timetable_entry_id: targetEntry.id,
+              batch_id: targetEntry.batch_id,
+              subject_id: targetEntry.subject_id,
+              teacher_id: targetEntry.substitute_teacher_id || targetEntry.assigned_teacher_id,
+              room_id: targetEntry.room_id,
+              session_date: sessionForm.session_date,
+              start_time: targetEntry.start_time,
+              end_time: targetEntry.end_time,
+              topic_covered: sessionForm.topic_covered.trim() || targetEntry.module_title || 'Scheduled Topic Session',
+              delivery_mode: targetEntry.delivery_mode,
+              status: sessionForm.status,
+            },
+          }),
+        },
+        demoContext
+      );
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setBanner({ type: 'error', text: data.error || 'Unable to log class session.' });
+        return;
+      }
+      setSessionForm((prev) => ({ ...prev, topic_covered: '' }));
+      setBanner({ type: 'success', text: 'Logged class delivery session into timetable workspace.' });
+      await loadWorkspace();
+    } catch {
+      setBanner({ type: 'error', text: 'Failed to log class session.' });
+    }
+  };
+
+  const handleMarkSessionAttendance = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const targetSessionId = attendanceForm.class_session_id || workspace?.class_sessions[0]?.id;
+    if (!targetSessionId) {
+      setBanner({ type: 'error', text: 'Log or select a class session first to mark attendance.' });
+      return;
+    }
+    try {
+      const res = await demoAuthorizedFetch(
+        '/api/course-timetable/entities/attendance',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            institutionId,
+            environment,
+            record: {
+              class_session_id: targetSessionId,
+              student_id: attendanceForm.student_id.trim() || 'demo-st-1',
+              status: attendanceForm.status,
+              marked_by: currentUser.name,
+              marked_at: new Date().toISOString(),
+              remarks: attendanceForm.remarks.trim(),
+            },
+          }),
+        },
+        demoContext
+      );
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setBanner({ type: 'error', text: data.error || 'Unable to record attendance.' });
+        return;
+      }
+      setBanner({ type: 'success', text: `Recorded ${attendanceForm.status} attendance for ${attendanceForm.student_id}.` });
+      await loadWorkspace();
+    } catch {
+      setBanner({ type: 'error', text: 'Failed to save attendance record.' });
+    }
+  };
+
+  const handleResetDemoTimetable = async () => {
+    if (!isDemoMode) return;
+    setResettingDemo(true);
+    try {
+      const res = await fetch('/api/early-access/workspace/reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tenantId: institutionId }),
+      });
+      if (!res.ok) {
+        setBanner({ type: 'error', text: 'Could not reset demo timetable data.' });
+        return;
+      }
+      setBanner({ type: 'success', text: 'Demo timetable workspace reset cleanly with full sample schedules.' });
+      await loadWorkspace();
+      onRefreshGlobalData?.();
+    } catch {
+      setBanner({ type: 'error', text: 'Network error while resetting demo timetable.' });
+    } finally {
+      setResettingDemo(false);
     }
   };
 
@@ -726,6 +894,18 @@ export default function CourseTimetableHub({
               <Printer className="w-3.5 h-3.5" />
               <span>PDF / Print</span>
             </button>
+
+            {isDemoMode && (
+              <button
+                type="button"
+                disabled={resettingDemo}
+                onClick={handleResetDemoTimetable}
+                className="px-3 py-2 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              >
+                <RotateCcw className={`w-3.5 h-3.5 ${resettingDemo ? 'animate-spin' : ''}`} />
+                <span>{resettingDemo ? 'Resetting...' : 'Reset Demo Timetable'}</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -736,6 +916,7 @@ export default function CourseTimetableHub({
             { id: 'curriculum', label: isCollege ? 'Courses, Semesters & Papers' : 'Academy Courses & Modules', icon: BookOpen },
             { id: 'availability', label: 'Faculty & Classroom Availability', icon: Layers },
             { id: 'templates', label: 'Periods, Breaks & Calendar', icon: Clock },
+            { id: 'sessions', label: 'Sessions & Attendance', icon: ClipboardCheck },
             { id: 'history', label: 'Change History & Student Alerts', icon: History },
           ].map((tab) => {
             const Icon = tab.icon;
@@ -820,6 +1001,19 @@ export default function CourseTimetableHub({
               </select>
 
               <select
+                value={teacherFilter}
+                onChange={(e) => setTeacherFilter(e.target.value)}
+                className="bg-white dark:bg-[#050918] border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-1.5 text-slate-800 dark:text-slate-200"
+              >
+                <option value="ALL">All Faculty &amp; Trainers ({scopedTeachers.length})</option>
+                {scopedTeachers.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+
+              <select
                 value={periodTypeFilter}
                 onChange={(e) => setPeriodTypeFilter(e.target.value)}
                 className="bg-white dark:bg-[#050918] border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-1.5 text-slate-800 dark:text-slate-200"
@@ -827,9 +1021,10 @@ export default function CourseTimetableHub({
                 <option value="ALL">All Period Types</option>
                 <option value="THEORY">Theory Lectures</option>
                 <option value="PRACTICAL">Practical / Labs</option>
+                <option value="TUTORIAL">Tutorials</option>
                 <option value="EXAM">Examinations</option>
-                <option value="ONLINE_LIVE">Online Live Sessions</option>
                 <option value="WORKSHOP">Workshops</option>
+                <option value="ONLINE_LIVE">Online Live Sessions</option>
                 <option value="ASSIGNMENT_DEADLINE">Assignment Deadlines</option>
               </select>
 
@@ -1221,6 +1416,36 @@ export default function CourseTimetableHub({
                         <p className="text-slate-500 dark:text-slate-400">
                           Faculty/Trainer: {getTeacherName(entry.substitute_teacher_id || entry.assigned_teacher_id)}
                         </p>
+                        {canEditSchedule && (
+                          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200 dark:border-slate-800 no-print">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSubstituteTarget(entry);
+                                setSubstituteTeacherId(
+                                  allTeachers.find((t) => t.id !== entry.assigned_teacher_id)?.id || ''
+                                );
+                              }}
+                              className="px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold cursor-pointer"
+                            >
+                              Substitute
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openCreateModal({ entry })}
+                              className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer ${accentPrimary}`}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteEntry(entry.id)}
+                              className="px-2.5 py-1 rounded-lg border border-rose-500/35 text-rose-500 font-semibold cursor-pointer"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        )}
                       </div>
                     );
                   })
@@ -1276,6 +1501,8 @@ export default function CourseTimetableHub({
                             <span>{entry.period_type}</span>
                             <span className="text-slate-400">·</span>
                             <span>{entry.delivery_mode}</span>
+                            <span className="text-slate-400">·</span>
+                            <span>{entry.schedule_status}</span>
                           </div>
                           <p className="text-sm font-bold text-slate-900 dark:text-white">
                             {subj?.code} — {entry.module_title || subj?.name}
@@ -1308,6 +1535,13 @@ export default function CourseTimetableHub({
                                 className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${accentPrimary}`}
                               >
                                 Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteEntry(entry.id)}
+                                className="px-3 py-1.5 rounded-lg border border-rose-500/35 text-rose-500 font-semibold cursor-pointer"
+                              >
+                                Remove
                               </button>
                             </>
                           )}
@@ -1429,6 +1663,7 @@ export default function CourseTimetableHub({
           workspace={workspace}
           educationType={educationType}
           environment={environment}
+          actorRole={roleUpper}
           canEdit={canEditSchedule}
           canEditTemplates={canEditTemplates}
           activeSubSection={activeSubTab}
@@ -1437,7 +1672,188 @@ export default function CourseTimetableHub({
         />
       )}
 
-      {/* TAB 5: CHANGE HISTORY & STUDENT NOTIFICATIONS */}
+      {/* TAB 5: CLASS SESSIONS & ATTENDANCE REGISTER */}
+      {activeSubTab === 'sessions' && workspace && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="glass-card rounded-2xl p-6 space-y-4">
+            <h3 className="text-base font-serif font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <ClipboardCheck className={`w-4 h-4 ${accentText}`} />
+              Conducted &amp; Scheduled Class Sessions ({workspace.class_sessions.length})
+            </h3>
+            <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1 text-xs">
+              {workspace.class_sessions.map((ses) => {
+                const subj = getSubject(ses.subject_id);
+                const batch = getBatch(ses.batch_id);
+                const room = getRoom(ses.room_id);
+                return (
+                  <div
+                    key={ses.id}
+                    className="p-3.5 rounded-xl bg-slate-100/80 dark:bg-[#050918]/75 border border-slate-200 dark:border-slate-800 space-y-1"
+                  >
+                    <div className="flex items-center justify-between font-mono text-[11px]">
+                      <span className={`font-bold ${accentText}`}>
+                        {ses.session_date} · {ses.start_time}–{ses.end_time}
+                      </span>
+                      <span className="font-semibold text-emerald-600 dark:text-emerald-400">{ses.status}</span>
+                    </div>
+                    <p className="font-semibold text-slate-900 dark:text-white">
+                      {subj?.code || ses.subject_id} — {ses.topic_covered}
+                    </p>
+                    <p className="text-slate-500 dark:text-slate-400">
+                      {batch?.code} · {room?.code} · {getTeacherName(ses.teacher_id)} ({ses.delivery_mode})
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+
+            {canEditSchedule && (
+              <form
+                onSubmit={handleCreateClassSession}
+                className="pt-3 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs"
+              >
+                <select
+                  value={sessionForm.timetable_entry_id || scopedEntries[0]?.id || ''}
+                  onChange={(e) => setSessionForm({ ...sessionForm, timetable_entry_id: e.target.value })}
+                  className="bg-white dark:bg-[#050918] border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 sm:col-span-2"
+                >
+                  {workspace.timetable_entries.map((te) => {
+                    const subj = getSubject(te.subject_id);
+                    return (
+                      <option key={te.id} value={te.id}>
+                        {te.education_type} · {te.weekday} {te.start_time} · {subj?.code || te.period_type} ({getBatch(te.batch_id)?.code})
+                      </option>
+                    );
+                  })}
+                </select>
+                <input
+                  type="date"
+                  value={sessionForm.session_date}
+                  onChange={(e) => setSessionForm({ ...sessionForm, session_date: e.target.value })}
+                  className="bg-white dark:bg-[#050918] border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 font-mono"
+                />
+                <select
+                  value={sessionForm.status}
+                  onChange={(e) => setSessionForm({ ...sessionForm, status: e.target.value as any })}
+                  className="bg-white dark:bg-[#050918] border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100"
+                >
+                  <option value="COMPLETED">COMPLETED</option>
+                  <option value="SCHEDULED">SCHEDULED</option>
+                  <option value="SUBSTITUTED">SUBSTITUTED</option>
+                  <option value="CANCELLED">CANCELLED</option>
+                </select>
+                <input
+                  type="text"
+                  required
+                  placeholder="Topic covered in class / lab"
+                  value={sessionForm.topic_covered}
+                  onChange={(e) => setSessionForm({ ...sessionForm, topic_covered: e.target.value })}
+                  className="bg-white dark:bg-[#050918] border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 sm:col-span-2"
+                />
+                <button
+                  type="submit"
+                  className={`px-4 py-2 rounded-xl font-semibold sm:col-span-2 cursor-pointer ${accentPrimary}`}
+                >
+                  Log Timetable Class Session
+                </button>
+              </form>
+            )}
+          </div>
+
+          <div className="glass-card rounded-2xl p-6 space-y-4">
+            <h3 className="text-base font-serif font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <UserCheck className={`w-4 h-4 ${accentText}`} />
+              Timetable Session Attendance Register ({workspace.attendance.length})
+            </h3>
+            <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1 text-xs">
+              {workspace.attendance.map((att) => {
+                const ses = workspace.class_sessions.find((s) => s.id === att.class_session_id);
+                return (
+                  <div
+                    key={att.id}
+                    className="p-3.5 rounded-xl bg-slate-100/80 dark:bg-[#050918]/75 border border-slate-200 dark:border-slate-800 space-y-1"
+                  >
+                    <div className="flex items-center justify-between font-mono text-[11px]">
+                      <span className="font-bold text-slate-900 dark:text-white">{att.student_id}</span>
+                      <span
+                        className={`font-semibold ${
+                          att.status === 'PRESENT'
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : att.status === 'ABSENT'
+                            ? 'text-rose-500'
+                            : 'text-amber-500'
+                        }`}
+                      >
+                        {att.status}
+                      </span>
+                    </div>
+                    <p className="text-slate-600 dark:text-slate-300">
+                      Session: {ses?.topic_covered || att.class_session_id}
+                    </p>
+                    <p className="text-slate-500 dark:text-slate-400">
+                      Marked by {att.marked_by} · {att.remarks || 'Standard check-in'}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+
+            {canEditSchedule && (
+              <form
+                onSubmit={handleMarkSessionAttendance}
+                className="pt-3 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs"
+              >
+                <select
+                  value={attendanceForm.class_session_id || workspace.class_sessions[0]?.id || ''}
+                  onChange={(e) => setAttendanceForm({ ...attendanceForm, class_session_id: e.target.value })}
+                  className="bg-white dark:bg-[#050918] border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 sm:col-span-2"
+                >
+                  {workspace.class_sessions.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.session_date} {s.start_time} — {s.topic_covered}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  required
+                  placeholder="Student ID (e.g. demo-st-1)"
+                  value={attendanceForm.student_id}
+                  onChange={(e) => setAttendanceForm({ ...attendanceForm, student_id: e.target.value })}
+                  className="bg-white dark:bg-[#050918] border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 font-mono"
+                />
+                <select
+                  value={attendanceForm.status}
+                  onChange={(e) =>
+                    setAttendanceForm({ ...attendanceForm, status: e.target.value as SessionAttendanceRecord['status'] })
+                  }
+                  className="bg-white dark:bg-[#050918] border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100"
+                >
+                  <option value="PRESENT">PRESENT</option>
+                  <option value="LATE">LATE</option>
+                  <option value="EXCUSED">EXCUSED</option>
+                  <option value="ABSENT">ABSENT</option>
+                </select>
+                <input
+                  type="text"
+                  placeholder="Remarks"
+                  value={attendanceForm.remarks}
+                  onChange={(e) => setAttendanceForm({ ...attendanceForm, remarks: e.target.value })}
+                  className="bg-white dark:bg-[#050918] border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 sm:col-span-2"
+                />
+                <button
+                  type="submit"
+                  className={`px-4 py-2 rounded-xl font-semibold sm:col-span-2 cursor-pointer ${accentPrimary}`}
+                >
+                  Record Session Attendance
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 6: CHANGE HISTORY & STUDENT NOTIFICATIONS */}
       {activeSubTab === 'history' && workspace && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="glass-card rounded-2xl p-6 space-y-4">
@@ -1678,6 +2094,32 @@ export default function CourseTimetableHub({
                   className="w-full bg-slate-50 dark:bg-[#050918] border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100"
                 />
               </div>
+
+              <div>
+                <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">Meeting Link (Online / Hybrid)</label>
+                <input
+                  type="url"
+                  placeholder="https://meet.swanexa.ai/session"
+                  value={entryForm.meeting_link}
+                  onChange={(e) => setEntryForm({ ...entryForm, meeting_link: e.target.value })}
+                  className="w-full bg-slate-50 dark:bg-[#050918] border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 font-mono"
+                />
+              </div>
+
+              {canApprovePublish && (
+                <div>
+                  <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">Publication Status</label>
+                  <select
+                    value={entryForm.schedule_status}
+                    onChange={(e) => setEntryForm({ ...entryForm, schedule_status: e.target.value as ScheduleStatus })}
+                    className="w-full bg-slate-50 dark:bg-[#050918] border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100"
+                  >
+                    <option value="DRAFT">DRAFT</option>
+                    <option value="PENDING_APPROVAL">PENDING_APPROVAL</option>
+                    <option value="PUBLISHED">PUBLISHED</option>
+                  </select>
+                </div>
+              )}
 
               <div className="sm:col-span-2 flex flex-wrap justify-between items-center gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
                 <button

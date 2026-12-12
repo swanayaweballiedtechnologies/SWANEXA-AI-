@@ -109,7 +109,7 @@ export default function ExamSeatLocatorPortal({
       case 'MEDIUM':
         return 'transition-all duration-300 ease-out hover:-translate-y-1 hover:scale-[1.02] hover:shadow-md hover:shadow-sky-500/15 cursor-pointer backdrop-blur-sm';
       case 'ULTRA':
-        return 'transition-all duration-400 cubic-bezier(0.175, 0.885, 0.32, 1.275) hover:-translate-y-2 hover:scale-[1.07] hover:z-30 cursor-pointer backdrop-blur-md shadow-lg ' +
+        return 'transition-all duration-[400ms] ease-[cubic-bezier(0.175,0.885,0.32,1.275)] hover:-translate-y-2 hover:scale-[1.07] hover:z-30 cursor-pointer backdrop-blur-md shadow-lg ' +
           (isLocated
             ? 'hover:shadow-[0_0_35px_rgba(251,191,36,0.7)] hover:ring-4 hover:ring-amber-300'
             : hasOccupant
@@ -935,7 +935,7 @@ export default function ExamSeatLocatorPortal({
                                     ? `Vacant seat ${code} · Click to assign candidate`
                                     : `Vacant seat ${code}`
                                 }
-                                className={`group relative text-left p-2.5 rounded-lg border text-xs transition-all duration-300 ease-out hover:-translate-y-1 hover:scale-[1.04] hover:z-20 cursor-pointer backdrop-blur-sm ${
+                                className={`group relative text-left p-2.5 rounded-lg border text-xs ${getCardIntensityClass(isLocated, Boolean(occupant))} ${
                                   isLocated
                                     ? 'bg-amber-500/25 border-amber-300 ring-2 ring-amber-400/60 text-white animate-seat-located hover:bg-amber-500/35 hover:shadow-2xl hover:shadow-amber-500/40 hover:border-amber-200'
                                     : occupant

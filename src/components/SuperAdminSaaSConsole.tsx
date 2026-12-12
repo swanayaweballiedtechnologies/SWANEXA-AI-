@@ -46,6 +46,7 @@ import {
   setAuthToken,
   getSuperAdminAuthHeaders,
 } from '../utils/authSession';
+import DjangoMigrationPortal from './DjangoMigrationPortal';
 
 interface AuditLogEntry {
   id: string;
@@ -96,7 +97,7 @@ export default function SuperAdminSaaSConsole({
 
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<
-    'trials' | 'tenants' | 'quotes' | 'early-access' | 'emails' | 'audit-logs' | 'cloud-platform'
+    'trials' | 'tenants' | 'quotes' | 'early-access' | 'emails' | 'audit-logs' | 'cloud-platform' | 'django-migration'
   >('trials');
   const [searchQuery, setSearchQuery] = useState('');
   const [actionNotice, setActionNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -845,6 +846,19 @@ export default function SuperAdminSaaSConsole({
               <Cloud className="w-3.5 h-3.5" />
               <span>Cloud Platform Selector</span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('django-migration')}
+              className={`px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
+                activeTab === 'django-migration'
+                  ? 'bg-gradient-to-r from-blue-600 to-violet-600 text-white font-bold'
+                  : 'text-emerald-300 hover:text-white hover:bg-emerald-500/10'
+              }`}
+            >
+              <Server className="w-3.5 h-3.5" />
+              <span>Django &amp; Postgres Migration</span>
+            </button>
           </div>
 
           <div className="relative w-full sm:w-64">
@@ -1577,6 +1591,10 @@ export default function SuperAdminSaaSConsole({
               </div>
             </div>
           </div>
+        )}
+
+        {activeTab === 'django-migration' && (
+          <DjangoMigrationPortal useSuperAdminAuth />
         )}
       </main>
 

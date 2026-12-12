@@ -8,6 +8,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, FieldValue, Timestamp, QuerySnapshot } from 'firebase-admin/firestore';
 import nodemailer from 'nodemailer';
 import fs from 'fs';
+import crypto from 'crypto';
 import {
   getPublicTenants,
   getSuperAdminOverview,
@@ -28,6 +29,8 @@ import {
 import {
   authenticateUserWithPassword,
   registerAccountOnServer,
+  checkAccountAvailabilityOnServer,
+  changePasswordWithVerification,
   authenticateDemoPersona,
   isSuperAdminConfigured,
   setupSuperAdminPassphrase,
@@ -41,6 +44,15 @@ import {
   appendServerAuditLog,
   getServerAuditLogs,
   isSafePublicImageUrl,
+  toPocketBaseUserRecord,
+  createPocketBaseUserRecord,
+  refreshPocketBaseAuth,
+  createVerificationRequest,
+  confirmVerificationToken,
+  createPasswordResetRequest,
+  confirmPasswordResetToken,
+  createEmailChangeRequest,
+  confirmEmailChangeToken,
   SYNTHETIC_DEMO_PERSONAS,
   type AuthenticatedRequest,
   type ServerUserRole,
@@ -55,6 +67,7 @@ import {
   deleteTimetableEntryServer,
   updateTemplateConfigServer,
   createRelationalEntityServer,
+  deleteRelationalEntityServer,
 } from './serverCourseTimetable.ts';
 import {
   getTenantFeesOverview,
@@ -207,10 +220,33 @@ try {
   }
 }
 
-// Email Transporter (logs structured MIME/JSON messages cleanly in dev; supports SMTP if configured)
-const transporter = nodemailer.createTransport({
-  jsonTransport: true
-});
+// Email Transporter (uses SMTP if configured, structured JSON transport in dev/local)
+const transporter = process.env.SMTP_HOST
+  ? nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port: Number(process.env.SMTP_PORT || 587),
+      secure: process.env.SMTP_SECURE === 'true',
+      auth:
+        process.env.SMTP_USER && process.env.SMTP_PASS
+          ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
+          : undefined,
+    })
+  : nodemailer.createTransport({
+      jsonTransport: true,
+    });
+
+async function dispatchAuthEmail(to: string, subject: string, text: string) {
+  try {
+    await transporter.sendMail({
+      from: process.env.SMTP_FROM || 'no-reply@swanexa.ai',
+      to,
+      subject,
+      text,
+    });
+  } catch (err) {
+    console.warn('[Auth Mail] Delivery skipped/logged:', err);
+  }
+}
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -284,6 +320,29 @@ app.post('/api/auth/register', (req, res) => {
   return res.json({ ok: true, token: result.token, user: result.user });
 });
 
+app.post('/api/auth/check-availability', (req, res) => {
+  const { username, email, tenantId } = req.body || {};
+  const result = checkAccountAvailabilityOnServer({ username, email, tenantId });
+  return res.json({ ok: true, ...result });
+});
+
+app.post('/api/auth/change-password', requireAuth, (req: AuthenticatedRequest, res) => {
+  const userId = req.authUser?.sub;
+  if (!userId) {
+    return res.status(401).json({ ok: false, error: 'Authentication required.' });
+  }
+  const { currentPassword, newPassword } = req.body || {};
+  const result = changePasswordWithVerification({
+    userId,
+    currentPassword: typeof currentPassword === 'string' ? currentPassword : '',
+    newPassword: typeof newPassword === 'string' ? newPassword : '',
+  });
+  if (!result.ok) {
+    return res.status(result.status).json({ ok: false, error: result.error });
+  }
+  return res.json({ ok: true });
+});
+
 app.get('/api/auth/demo-personas', (_req, res) => {
   const list = SYNTHETIC_DEMO_PERSONAS.map(({ demoPasscode: _hidden, ...safe }) => safe);
   return res.json({ personas: list });
@@ -296,6 +355,171 @@ app.post('/api/auth/demo-login', (req, res) => {
     return res.status(result.status).json({ ok: false, error: result.error });
   }
   return res.json({ ok: true, token: result.token, user: result.user, isDemo: true });
+});
+
+// =========================================================================
+// POCKETBASE JS SDK COMPATIBLE COLLECTION AUTH ROUTES (/api/collections/users/*)
+// =========================================================================
+
+app.get('/api/collections/users/auth-methods', (_req, res) => {
+  return res.json({
+    mfa: { enabled: false, duration: 0 },
+    otp: { enabled: false, duration: 0 },
+    password: { enabled: true, identityFields: ['email', 'username'] },
+    oauth2: {
+      enabled: true,
+      providers: [
+        {
+          name: 'google',
+          displayName: 'Google',
+          state: '',
+          authUrl: '',
+          authURL: '',
+          codeVerifier: '',
+          codeChallenge: '',
+          codeChallengeMethod: 'S256',
+        },
+      ],
+    },
+  });
+});
+
+app.post('/api/collections/users/records', (req, res) => {
+  const body = req.body || {};
+  const result = createPocketBaseUserRecord({
+    email: typeof body.email === 'string' ? body.email : '',
+    username: typeof body.username === 'string' ? body.username : undefined,
+    password: typeof body.password === 'string' ? body.password : '',
+    passwordConfirm: typeof body.passwordConfirm === 'string' ? body.passwordConfirm : undefined,
+    name: typeof body.name === 'string' ? body.name : undefined,
+    role: typeof body.role === 'string' ? body.role : undefined,
+    tenantId: typeof body.tenantId === 'string' ? body.tenantId : undefined,
+    phone: typeof body.phone === 'string' ? body.phone : undefined,
+    whatsappPhone: typeof body.whatsappPhone === 'string' ? body.whatsappPhone : undefined,
+    preferredCourseId: typeof body.preferredCourseId === 'string' ? body.preferredCourseId : undefined,
+  });
+  if (!result.ok) {
+    return res.status(result.status).json({
+      status: result.status,
+      message: result.message,
+      data: result.data,
+    });
+  }
+  return res.status(200).json(result.record);
+});
+
+app.post('/api/collections/users/auth-with-password', (req, res) => {
+  const { identity, usernameOrEmail, password, tenantId } = req.body || {};
+  const result = authenticateUserWithPassword({
+    usernameOrEmail: typeof identity === 'string' ? identity : usernameOrEmail,
+    password,
+    tenantId,
+  });
+  if (!result.ok) {
+    return res.status(result.status).json({
+      status: result.status,
+      message: result.error,
+      data: {},
+    });
+  }
+  return res.json({
+    token: result.token,
+    record: toPocketBaseUserRecord(result.user),
+  });
+});
+
+app.post('/api/collections/users/auth-refresh', requireAuth, (req: AuthenticatedRequest, res) => {
+  if (!req.authUser) {
+    return res.status(401).json({ status: 401, message: 'Authentication required.', data: {} });
+  }
+  const refreshed = refreshPocketBaseAuth(req.authUser);
+  return res.json({ token: refreshed.token, record: refreshed.record });
+});
+
+app.post('/api/collections/users/request-verification', async (req, res) => {
+  const email = typeof req.body?.email === 'string' ? req.body.email : '';
+  const result = createVerificationRequest(email);
+  if (!result.ok) {
+    return res.status(result.status).json({ status: result.status, message: result.message, data: {} });
+  }
+  if (result.dispatched && result.email && result.token) {
+    const appOrigin = process.env.APP_URL || 'http://localhost:3000';
+    await dispatchAuthEmail(
+      result.email,
+      'SWANNEXA AI — Verify Your Email Address',
+      `Hello ${result.name},\n\nUse the following verification token in the SWANNEXA AI portal to verify your email address:\n\nVerification Token: ${result.token}\n\nPortal URL: ${appOrigin}\n`
+    );
+  }
+  return res.status(204).end();
+});
+
+app.post('/api/collections/users/confirm-verification', (req, res) => {
+  const token = typeof req.body?.token === 'string' ? req.body.token : '';
+  const result = confirmVerificationToken(token);
+  if (!result.ok) {
+    return res.status(result.status).json({ status: result.status, message: result.message, data: {} });
+  }
+  return res.status(204).end();
+});
+
+app.post('/api/collections/users/request-password-reset', async (req, res) => {
+  const email = typeof req.body?.email === 'string' ? req.body.email : '';
+  const result = createPasswordResetRequest(email);
+  if (!result.ok) {
+    return res.status(result.status).json({ status: result.status, message: result.message, data: {} });
+  }
+  if (result.dispatched && result.email && result.token) {
+    const appOrigin = process.env.APP_URL || 'http://localhost:3000';
+    await dispatchAuthEmail(
+      result.email,
+      'SWANNEXA AI — Password Reset Instructions',
+      `Hello ${result.name},\n\nUse the following password reset token in the SWANNEXA AI sign-in dialog to reset your password:\n\nReset Token: ${result.token}\n\nPortal URL: ${appOrigin}\n`
+    );
+  }
+  return res.status(204).end();
+});
+
+app.post('/api/collections/users/confirm-password-reset', (req, res) => {
+  const { token, password, passwordConfirm } = req.body || {};
+  const result = confirmPasswordResetToken({
+    token: typeof token === 'string' ? token : '',
+    password: typeof password === 'string' ? password : '',
+    passwordConfirm: typeof passwordConfirm === 'string' ? passwordConfirm : '',
+  });
+  if (!result.ok) {
+    return res.status(result.status).json({ status: result.status, message: result.message, data: {} });
+  }
+  return res.status(204).end();
+});
+
+app.post('/api/collections/users/request-email-change', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const userId = req.authUser?.sub;
+  if (!userId) {
+    return res.status(401).json({ status: 401, message: 'Authentication required.', data: {} });
+  }
+  const newEmail = typeof req.body?.newEmail === 'string' ? req.body.newEmail : '';
+  const result = createEmailChangeRequest(userId, newEmail);
+  if (!result.ok) {
+    return res.status(result.status).json({ status: result.status, message: result.message, data: {} });
+  }
+  await dispatchAuthEmail(
+    result.email,
+    'SWANNEXA AI — Confirm Email Change',
+    `Hello ${result.name},\n\nConfirm changing your SWANNEXA AI account email from ${result.previousEmail} to ${result.email} using this confirmation token:\n\nEmail Change Token: ${result.token}\n`
+  );
+  return res.status(204).end();
+});
+
+app.post('/api/collections/users/confirm-email-change', (req, res) => {
+  const { token, password } = req.body || {};
+  const result = confirmEmailChangeToken({
+    token: typeof token === 'string' ? token : '',
+    password: typeof password === 'string' ? password : '',
+  });
+  if (!result.ok) {
+    return res.status(result.status).json({ status: result.status, message: result.message, data: {} });
+  }
+  return res.status(204).end();
 });
 
 // =========================================================================
@@ -1009,6 +1233,8 @@ const TIMETABLE_EDITOR_ROLES = new Set([
   'MD',
   'PRINCIPAL',
   'HOD',
+  'COURSE_DIRECTOR',
+  'TUTOR',
   'ADMIN',
   'ACADEMIC_ADMIN',
   'INSTRUCTOR',
@@ -1079,11 +1305,12 @@ app.post('/api/course-timetable/entries/validate', requireAuth, (req: Authentica
 
 app.post('/api/course-timetable/entries', requireAuth, (req: AuthenticatedRequest, res) => {
   const role = (req.authUser?.role || '').toUpperCase();
-  if (!TIMETABLE_EDITOR_ROLES.has(role)) {
-    return res.status(403).json({ error: 'Students and Parents have read-only access to timetables.' });
-  }
   const { institutionId, environment, entry } = req.body || {};
   const scope = resolveTimetableMutationScope(req.authUser, institutionId, environment);
+  const isDemoUnlocked = scope.environment === 'DEMO' && Boolean(req.authUser?.isDemo);
+  if (!isDemoUnlocked && !TIMETABLE_EDITOR_ROLES.has(role)) {
+    return res.status(403).json({ error: 'Students and Parents have read-only access to timetables.' });
+  }
   const result = createTimetableEntryServer({
     ...scope,
     actor: {
@@ -1110,11 +1337,12 @@ app.post('/api/course-timetable/entries', requireAuth, (req: AuthenticatedReques
 
 app.patch('/api/course-timetable/entries/:id', requireAuth, (req: AuthenticatedRequest, res) => {
   const role = (req.authUser?.role || '').toUpperCase();
-  if (!TIMETABLE_EDITOR_ROLES.has(role)) {
-    return res.status(403).json({ error: 'Forbidden: Only faculty, trainers, HODs, and admins can modify schedules.' });
-  }
   const { institutionId, environment, updates } = req.body || {};
   const scope = resolveTimetableMutationScope(req.authUser, institutionId, environment);
+  const isDemoUnlocked = scope.environment === 'DEMO' && Boolean(req.authUser?.isDemo);
+  if (!isDemoUnlocked && !TIMETABLE_EDITOR_ROLES.has(role)) {
+    return res.status(403).json({ error: 'Forbidden: Only faculty, trainers, HODs, and admins can modify schedules.' });
+  }
   const result = updateTimetableEntryServer({
     entryId: req.params.id,
     ...scope,
@@ -1134,11 +1362,12 @@ app.patch('/api/course-timetable/entries/:id', requireAuth, (req: AuthenticatedR
 
 app.post('/api/course-timetable/entries/:id/substitute', requireAuth, (req: AuthenticatedRequest, res) => {
   const role = (req.authUser?.role || '').toUpperCase();
-  if (!TIMETABLE_EDITOR_ROLES.has(role)) {
-    return res.status(403).json({ error: 'Forbidden: Substitute allocation requires faculty/admin privileges.' });
-  }
   const { institutionId, environment, substituteTeacherId, reason } = req.body || {};
   const scope = resolveTimetableMutationScope(req.authUser, institutionId, environment);
+  const isDemoUnlocked = scope.environment === 'DEMO' && Boolean(req.authUser?.isDemo);
+  if (!isDemoUnlocked && !TIMETABLE_EDITOR_ROLES.has(role)) {
+    return res.status(403).json({ error: 'Forbidden: Substitute allocation requires faculty/admin privileges.' });
+  }
   const result = assignSubstituteServer({
     entryId: req.params.id,
     ...scope,
@@ -1159,11 +1388,12 @@ app.post('/api/course-timetable/entries/:id/substitute', requireAuth, (req: Auth
 
 app.post('/api/course-timetable/workflow', requireAuth, (req: AuthenticatedRequest, res) => {
   const role = (req.authUser?.role || '').toUpperCase();
-  if (!TIMETABLE_EDITOR_ROLES.has(role)) {
-    return res.status(403).json({ error: 'Forbidden: Insufficient permissions for timetable workflow.' });
-  }
   const { institutionId, environment, educationType, action, entryIds, remarks } = req.body || {};
   const scope = resolveTimetableMutationScope(req.authUser, institutionId, environment);
+  const isDemoUnlocked = scope.environment === 'DEMO' && Boolean(req.authUser?.isDemo);
+  if (!isDemoUnlocked && !TIMETABLE_EDITOR_ROLES.has(role)) {
+    return res.status(403).json({ error: 'Forbidden: Insufficient permissions for timetable workflow.' });
+  }
   const result = transitionWorkflowServer({
     ...scope,
     educationType: educationType || 'COLLEGE',
@@ -1193,12 +1423,13 @@ app.post('/api/course-timetable/workflow', requireAuth, (req: AuthenticatedReque
 
 app.delete('/api/course-timetable/entries/:id', requireAuth, (req: AuthenticatedRequest, res) => {
   const role = (req.authUser?.role || '').toUpperCase();
-  if (!['SUPER_ADMIN', 'MD', 'PRINCIPAL', 'HOD', 'ADMIN', 'ACADEMIC_ADMIN', 'TRAINER'].includes(role)) {
-    return res.status(403).json({ error: 'Forbidden: Deletion requires HOD, Trainer, Principal, or Admin role.' });
-  }
   const institutionId = typeof req.query.institutionId === 'string' ? req.query.institutionId : undefined;
   const environment = typeof req.query.environment === 'string' ? req.query.environment : undefined;
   const scope = resolveTimetableMutationScope(req.authUser, institutionId, environment);
+  const isDemoUnlocked = scope.environment === 'DEMO' && Boolean(req.authUser?.isDemo);
+  if (!isDemoUnlocked && !['SUPER_ADMIN', 'MD', 'PRINCIPAL', 'HOD', 'ADMIN', 'ACADEMIC_ADMIN', 'TRAINER'].includes(role)) {
+    return res.status(403).json({ error: 'Forbidden: Deletion requires HOD, Trainer, Principal, or Admin role.' });
+  }
   const result = deleteTimetableEntryServer({
     entryId: req.params.id,
     ...scope,
@@ -1216,11 +1447,12 @@ app.delete('/api/course-timetable/entries/:id', requireAuth, (req: Authenticated
 
 app.patch('/api/course-timetable/templates/:id', requireAuth, (req: AuthenticatedRequest, res) => {
   const role = (req.authUser?.role || '').toUpperCase();
-  if (!['SUPER_ADMIN', 'MD', 'PRINCIPAL', 'HOD', 'ADMIN', 'ACADEMIC_ADMIN'].includes(role)) {
-    return res.status(403).json({ error: 'Forbidden: Only institutional coordinators or admins may configure bell schedules.' });
-  }
   const { institutionId, environment, updates } = req.body || {};
   const scope = resolveTimetableMutationScope(req.authUser, institutionId, environment);
+  const isDemoUnlocked = scope.environment === 'DEMO' && Boolean(req.authUser?.isDemo);
+  if (!isDemoUnlocked && !['SUPER_ADMIN', 'MD', 'PRINCIPAL', 'HOD', 'ADMIN', 'ACADEMIC_ADMIN'].includes(role)) {
+    return res.status(403).json({ error: 'Forbidden: Only institutional coordinators or admins may configure bell schedules.' });
+  }
   const result = updateTemplateConfigServer({
     templateId: req.params.id,
     ...scope,
@@ -1234,15 +1466,36 @@ app.patch('/api/course-timetable/templates/:id', requireAuth, (req: Authenticate
 
 app.post('/api/course-timetable/entities/:table', requireAuth, (req: AuthenticatedRequest, res) => {
   const role = (req.authUser?.role || '').toUpperCase();
-  if (!TIMETABLE_EDITOR_ROLES.has(role)) {
-    return res.status(403).json({ error: 'Forbidden: Academic staff role required to create curriculum records.' });
-  }
   const { institutionId, environment, record } = req.body || {};
   const scope = resolveTimetableMutationScope(req.authUser, institutionId, environment);
+  const isDemoUnlocked = scope.environment === 'DEMO' && Boolean(req.authUser?.isDemo);
+  if (!isDemoUnlocked && !TIMETABLE_EDITOR_ROLES.has(role)) {
+    return res.status(403).json({ error: 'Forbidden: Academic staff role required to create curriculum records.' });
+  }
   const result = createRelationalEntityServer({
     table: req.params.table,
     ...scope,
     record: record || {},
+  });
+  if (!result.ok) {
+    return res.status(result.status).json(result);
+  }
+  return res.json(result);
+});
+
+app.delete('/api/course-timetable/entities/:table/:id', requireAuth, (req: AuthenticatedRequest, res) => {
+  const role = (req.authUser?.role || '').toUpperCase();
+  const institutionId = typeof req.query.institutionId === 'string' ? req.query.institutionId : undefined;
+  const environment = typeof req.query.environment === 'string' ? req.query.environment : undefined;
+  const scope = resolveTimetableMutationScope(req.authUser, institutionId, environment);
+  const isDemoUnlocked = scope.environment === 'DEMO' && Boolean(req.authUser?.isDemo);
+  if (!isDemoUnlocked && !['SUPER_ADMIN', 'MD', 'PRINCIPAL', 'HOD', 'ADMIN', 'ACADEMIC_ADMIN'].includes(role)) {
+    return res.status(403).json({ error: 'Forbidden: Deletion requires HOD, Principal, or Admin role.' });
+  }
+  const result = deleteRelationalEntityServer({
+    table: req.params.table,
+    id: req.params.id,
+    ...scope,
   });
   if (!result.ok) {
     return res.status(result.status).json(result);
@@ -3254,6 +3507,198 @@ app.get('/api/reports/:kind', requireAuth, (req: AuthenticatedRequest, res) => {
     studentId: typeof req.query.studentId === 'string' ? req.query.studentId : undefined,
   });
   return res.json({ ok: true, report });
+});
+
+// =========================================================================
+// DJANGO MIGRATION AUDIT & NON-DESTRUCTIVE SANITIZED EXPORT ROUTES
+// =========================================================================
+
+function readLegacyJsonStoreSafe(filePath: string): Record<string, any> | null {
+  try {
+    if (!fs.existsSync(filePath)) return null;
+    return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+const MIGRATION_ALLOWED_ROLES = new Set(['SUPER_ADMIN', 'ADMIN', 'PRINCIPAL', 'MD', 'ACADEMIC_ADMIN']);
+
+app.get('/api/django-migration/audit', requireAuth, (req: AuthenticatedRequest, res) => {
+  const user = req.authUser;
+  if (!user || !MIGRATION_ALLOWED_ROLES.has(user.role)) {
+    return res.status(403).json({ ok: false, error: 'Admin or leadership role required for migration audit.' });
+  }
+
+  const dataDir = path.resolve(process.cwd(), '.swanexa-data');
+  const stores: Array<{
+    fileName: string;
+    sizeBytes: number;
+    sha256: string;
+    collections: Record<string, number>;
+  }> = [];
+
+  const totals = {
+    filesAudited: 0,
+    users: 0,
+    scryptCompatibleUsers: 0,
+    auditLogs: 0,
+    tenants: 0,
+    feeRecords: 0,
+    erpRecords: 0,
+    facultyOsScopes: 0,
+    courseTimetableRecords: 0,
+  };
+
+  if (fs.existsSync(dataDir)) {
+    const files = fs.readdirSync(dataDir).filter((f) => f.endsWith('.json')).sort();
+    for (const fileName of files) {
+      const fullPath = path.join(dataDir, fileName);
+      const buf = fs.readFileSync(fullPath);
+      const sha256 = crypto.createHash('sha256').update(buf).digest('hex');
+      const parsed = readLegacyJsonStoreSafe(fullPath) || {};
+      const collections: Record<string, number> = {};
+
+      if (fileName === 'auth_users.json') {
+        const users = Array.isArray(parsed.users) ? parsed.users : [];
+        const logs = Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [];
+        const scryptCount = users.filter((u: any) => u?.passwordSalt && u?.passwordHash).length;
+        collections.users = users.length;
+        collections.auditLogs = logs.length;
+        collections.scryptCompatibleUsers = scryptCount;
+        totals.users += users.length;
+        totals.scryptCompatibleUsers += scryptCount;
+        totals.auditLogs += logs.length;
+      } else if (fileName === 'saas_store.json') {
+        const tenants = Array.isArray(parsed.tenants) ? parsed.tenants : [];
+        collections.tenants = tenants.length;
+        collections.trialRequests = Array.isArray(parsed.trialRequests) ? parsed.trialRequests.length : 0;
+        collections.quoteEnquiries = Array.isArray(parsed.quoteEnquiries) ? parsed.quoteEnquiries.length : 0;
+        collections.emailLogs = Array.isArray(parsed.emailLogs) ? parsed.emailLogs.length : 0;
+        totals.tenants += tenants.length;
+      } else if (fileName === 'fees_store.json') {
+        for (const [k, v] of Object.entries(parsed)) {
+          if (Array.isArray(v)) {
+            collections[k] = v.length;
+            totals.feeRecords += v.length;
+          }
+        }
+      } else if (fileName === 'erp_modules_store.json') {
+        for (const [k, v] of Object.entries(parsed)) {
+          if (Array.isArray(v)) {
+            collections[k] = v.length;
+            totals.erpRecords += v.length;
+          }
+        }
+      } else if (fileName === 'course_timetable_store.json') {
+        for (const bucket of ['production', 'demo']) {
+          const sub = parsed[bucket];
+          if (sub && typeof sub === 'object') {
+            for (const [k, v] of Object.entries(sub)) {
+              if (Array.isArray(v)) {
+                collections[`${bucket}.${k}`] = v.length;
+                totals.courseTimetableRecords += v.length;
+              }
+            }
+          }
+        }
+      } else if (fileName === 'faculty_os_store.json') {
+        const datasets = parsed.datasets && typeof parsed.datasets === 'object' ? parsed.datasets : {};
+        totals.facultyOsScopes = Object.keys(datasets).length;
+        for (const [scopeKey, ds] of Object.entries(datasets)) {
+          if (ds && typeof ds === 'object') {
+            const count = Object.values(ds as Record<string, any>).reduce(
+              (acc, val) => acc + (Array.isArray(val) ? val.length : 0),
+              0
+            );
+            collections[scopeKey] = count;
+          }
+        }
+      } else {
+        for (const [k, v] of Object.entries(parsed)) {
+          if (Array.isArray(v)) collections[k] = v.length;
+        }
+      }
+
+      totals.filesAudited += 1;
+      stores.push({
+        fileName,
+        sizeBytes: buf.length,
+        sha256,
+        collections,
+      });
+    }
+  }
+
+  return res.json({
+    ok: true,
+    generatedAt: new Date().toISOString(),
+    readOnly: true,
+    totals,
+    stores,
+    djangoAppsCount: 11,
+    postgresTablesCount: 27,
+    schemaReconciliations: [
+      {
+        area: 'faculty (001_course_timetable vs 003_facultyos)',
+        legacyConflict: 'Duplicate table name with differing employee_code/employee_id & weekly hour columns.',
+        postgresResolution:
+          'Unified into faculty_profiles preserving weekly_target_hours, max_weekly_hours & qr_badge_code.',
+      },
+      {
+        area: 'classrooms (001_course_timetable vs 003_facultyos)',
+        legacyConflict: 'Separated campus/department attributes across migrations.',
+        postgresResolution: 'Unified into classrooms with campus_id, department_id, room_code, building & capacity.',
+      },
+      {
+        area: 'auth_users passwordHash & passwordSalt (serverAuth.ts)',
+        legacyConflict: 'Node crypto.scryptSync 64-byte hex digests incompatible with stock Django PBKDF2.',
+        postgresResolution: 'SwanexaScryptPasswordHasher verifies scrypt_legacy$<salt>$<hash> and upgrades on login.',
+      },
+    ],
+  });
+});
+
+app.get('/api/django-migration/export-bundle', requireAuth, (req: AuthenticatedRequest, res) => {
+  const user = req.authUser;
+  if (!user || !MIGRATION_ALLOWED_ROLES.has(user.role)) {
+    return res.status(403).json({ ok: false, error: 'Admin or leadership role required.' });
+  }
+
+  const isPlatformSuperAdmin = user.role === 'SUPER_ADMIN' && !user.isDemo;
+  const targetTenantId = user.tenantId;
+  const dataDir = path.resolve(process.cwd(), '.swanexa-data');
+
+  const authStore = readLegacyJsonStoreSafe(path.join(dataDir, 'auth_users.json')) || {};
+  const saasStore = readLegacyJsonStoreSafe(path.join(dataDir, 'saas_store.json')) || {};
+
+  const sanitizedUsers = (Array.isArray(authStore.users) ? authStore.users : [])
+    .filter((u: any) => isPlatformSuperAdmin || u.tenantId === targetTenantId)
+    .map(
+      ({
+        passwordHash: _ph,
+        passwordSalt: _ps,
+        verificationTokenHash: _vth,
+        resetTokenHash: _rth,
+        emailChangeTokenHash: _ect,
+        ...safeUser
+      }: any) => safeUser
+    );
+
+  const scopedTenants = (Array.isArray(saasStore.tenants) ? saasStore.tenants : []).filter(
+    (t: any) => isPlatformSuperAdmin || t.id === targetTenantId
+  );
+
+  return res.json({
+    ok: true,
+    bundle: {
+      exportedAt: new Date().toISOString(),
+      scope: isPlatformSuperAdmin ? 'PLATFORM_ALL_TENANTS' : `TENANT:${targetTenantId}`,
+      note: 'Sanitized JSON preview; run manage.py migrate_from_legacy on backend host for cryptographic scrypt migration.',
+      tenants: scopedTenants,
+      users: sanitizedUsers,
+    },
+  });
 });
 
 // Welcome Email Template

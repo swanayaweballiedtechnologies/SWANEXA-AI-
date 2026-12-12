@@ -53,9 +53,12 @@ interface RelationalBucket {
 }
 
 interface CourseTimetableStoreFile {
+  demoSeedVersion?: number;
   production: RelationalBucket;
   demo: RelationalBucket;
 }
+
+const DEMO_SEED_VERSION = 2;
 
 const DATA_DIR = path.resolve(process.cwd(), '.swanexa-data');
 const STORE_PATH = path.join(DATA_DIR, 'course_timetable_store.json');
@@ -362,6 +365,39 @@ function buildSeedBucket(institutionId: string, isSimulated: boolean): Relationa
       module_number: 2,
       is_simulated: isSimulated,
     },
+    ...(isSimulated
+      ? [
+          {
+            id: `${pfx}-sub-col-4`,
+            institution_id: institutionId,
+            education_type: 'COLLEGE' as EducationType,
+            course_id: courses[1].id,
+            semester_id: semesters[0].id,
+            code: 'FT201',
+            name: 'FinTech Systems & Enterprise Ledger Analytics',
+            paper_type: 'THEORY' as AcademicSubject['paper_type'],
+            credits: 4,
+            weekly_hours: 4,
+            assigned_teacher_id: faculty[2].id,
+            is_simulated: isSimulated,
+          },
+          {
+            id: `${pfx}-sub-aca-3`,
+            institution_id: institutionId,
+            education_type: 'ACADEMY' as EducationType,
+            course_id: courses[2].id,
+            semester_id: semesters[1].id,
+            code: 'MOD-03',
+            name: 'Module 3: Capstone Deployment & Live Client Critique',
+            paper_type: 'PROJECT' as AcademicSubject['paper_type'],
+            credits: 6,
+            weekly_hours: 5,
+            assigned_teacher_id: trainers[0].id,
+            module_number: 3,
+            is_simulated: isSimulated,
+          },
+        ]
+      : []),
   ];
 
   const batches: AcademicBatch[] = [
@@ -380,6 +416,25 @@ function buildSeedBucket(institutionId: string, isSimulated: boolean): Relationa
       status: 'ACTIVE',
       is_simulated: isSimulated,
     },
+    ...(isSimulated
+      ? [
+          {
+            id: `${pfx}-bat-col-2`,
+            institution_id: institutionId,
+            education_type: 'COLLEGE' as EducationType,
+            course_id: courses[1].id,
+            semester_id: semesters[0].id,
+            name: 'B.Com FinTech Batch A',
+            code: 'FT-2A',
+            intake_capacity: 60,
+            enrolled_count: 42,
+            lead_teacher_id: faculty[2].id,
+            mode: 'HYBRID' as DeliveryMode,
+            status: 'ACTIVE' as AcademicBatch['status'],
+            is_simulated: isSimulated,
+          },
+        ]
+      : []),
     {
       id: `${pfx}-bat-aca-1`,
       institution_id: institutionId,
@@ -395,6 +450,25 @@ function buildSeedBucket(institutionId: string, isSimulated: boolean): Relationa
       status: 'ACTIVE',
       is_simulated: isSimulated,
     },
+    ...(isSimulated
+      ? [
+          {
+            id: `${pfx}-bat-aca-2`,
+            institution_id: institutionId,
+            education_type: 'ACADEMY' as EducationType,
+            course_id: courses[2].id,
+            semester_id: semesters[1].id,
+            name: 'Weekend Executive AI Sprint',
+            code: 'PRO-WKND-10',
+            intake_capacity: 30,
+            enrolled_count: 18,
+            lead_teacher_id: trainers[1].id,
+            mode: 'ONLINE' as DeliveryMode,
+            status: 'ACTIVE' as AcademicBatch['status'],
+            is_simulated: isSimulated,
+          },
+        ]
+      : []),
   ];
 
   const classrooms: ClassroomRecord[] = [
@@ -718,6 +792,208 @@ function buildSeedBucket(institutionId: string, isSimulated: boolean): Relationa
       created_at: now,
       updated_at: now,
     },
+    ...(isSimulated
+      ? [
+          {
+            id: `${pfx}-tt-col-5`,
+            institution_id: institutionId,
+            education_type: 'COLLEGE' as EducationType,
+            programme_id: academic_programmes[0].id,
+            course_id: courses[0].id,
+            batch_id: batches[0].id,
+            subject_id: subjects[0].id,
+            assigned_teacher_id: faculty[1].id,
+            substitute_teacher_id: faculty[2].id,
+            room_id: classrooms[0].id,
+            weekday: 'THU' as WeekdayCode,
+            start_time: '11:15',
+            end_time: '12:10',
+            schedule_status: 'PUBLISHED' as ScheduleStatus,
+            semester_id: semesters[0].id,
+            template_id: timetable_templates[0].id,
+            period_type: 'TUTORIAL' as PeriodType,
+            delivery_mode: 'HYBRID' as DeliveryMode,
+            meeting_link: 'https://meet.swanexa.ai/csme-4a-tutorial',
+            recurrence_rule: 'WEEKLY' as RecurrenceRule,
+            effective_date: '2026-12-10',
+            module_title: 'CS401 Query Optimization Clinic (Substitute Covering)',
+            timezone: 'Asia/Kolkata',
+            submitted_by: faculty[1].name,
+            approved_by: 'Principal Executive Desk',
+            approved_at: now,
+            is_simulated: isSimulated,
+            created_at: now,
+            updated_at: now,
+          },
+          {
+            id: `${pfx}-tt-col-6`,
+            institution_id: institutionId,
+            education_type: 'COLLEGE' as EducationType,
+            programme_id: academic_programmes[1].id,
+            course_id: courses[1].id,
+            batch_id: batches[1].id,
+            subject_id: subjects[5].id,
+            assigned_teacher_id: faculty[2].id,
+            room_id: classrooms[4].id,
+            weekday: 'MON' as WeekdayCode,
+            start_time: '10:00',
+            end_time: '10:55',
+            schedule_status: 'PUBLISHED' as ScheduleStatus,
+            semester_id: semesters[0].id,
+            template_id: timetable_templates[0].id,
+            period_type: 'TUTORIAL' as PeriodType,
+            delivery_mode: 'ONLINE' as DeliveryMode,
+            meeting_link: 'https://meet.swanexa.ai/ft-2a-biweekly',
+            recurrence_rule: 'BIWEEKLY' as RecurrenceRule,
+            effective_date: '2026-12-07',
+            timezone: 'Asia/Kolkata',
+            submitted_by: faculty[2].name,
+            approved_by: 'Principal Executive Desk',
+            approved_at: now,
+            is_simulated: isSimulated,
+            created_at: now,
+            updated_at: now,
+          },
+          {
+            id: `${pfx}-tt-col-7`,
+            institution_id: institutionId,
+            education_type: 'COLLEGE' as EducationType,
+            programme_id: academic_programmes[1].id,
+            course_id: courses[1].id,
+            batch_id: batches[1].id,
+            subject_id: subjects[5].id,
+            assigned_teacher_id: faculty[2].id,
+            room_id: classrooms[0].id,
+            weekday: 'FRI' as WeekdayCode,
+            start_time: '12:15',
+            end_time: '13:10',
+            schedule_status: 'DRAFT' as ScheduleStatus,
+            semester_id: semesters[0].id,
+            template_id: timetable_templates[0].id,
+            period_type: 'THEORY' as PeriodType,
+            delivery_mode: 'OFFLINE' as DeliveryMode,
+            recurrence_rule: 'WEEKLY' as RecurrenceRule,
+            effective_date: '2026-12-11',
+            timezone: 'Asia/Kolkata',
+            submitted_by: faculty[2].name,
+            is_simulated: isSimulated,
+            created_at: now,
+            updated_at: now,
+          },
+          {
+            id: `${pfx}-tt-col-8`,
+            institution_id: institutionId,
+            education_type: 'COLLEGE' as EducationType,
+            programme_id: academic_programmes[0].id,
+            course_id: courses[0].id,
+            batch_id: batches[0].id,
+            subject_id: subjects[2].id,
+            assigned_teacher_id: faculty[0].id,
+            room_id: classrooms[3].id,
+            weekday: 'FRI' as WeekdayCode,
+            start_time: '15:50',
+            end_time: '16:45',
+            schedule_status: 'DRAFT' as ScheduleStatus,
+            semester_id: semesters[0].id,
+            template_id: timetable_templates[0].id,
+            period_type: 'EXAM' as PeriodType,
+            delivery_mode: 'OFFLINE' as DeliveryMode,
+            recurrence_rule: 'ONE_TIME' as RecurrenceRule,
+            effective_date: '2026-12-11',
+            module_title: 'CS403 Internal Assessment Viva',
+            timezone: 'Asia/Kolkata',
+            submitted_by: faculty[0].name,
+            is_simulated: isSimulated,
+            created_at: now,
+            updated_at: now,
+          },
+          {
+            id: `${pfx}-tt-aca-4`,
+            institution_id: institutionId,
+            education_type: 'ACADEMY' as EducationType,
+            programme_id: academic_programmes[2].id,
+            course_id: courses[2].id,
+            batch_id: batches[2].id,
+            subject_id: subjects[4].id,
+            assigned_teacher_id: trainers[1].id,
+            room_id: classrooms[2].id,
+            weekday: 'WED' as WeekdayCode,
+            start_time: '18:30',
+            end_time: '20:30',
+            schedule_status: 'DRAFT' as ScheduleStatus,
+            semester_id: semesters[1].id,
+            template_id: timetable_templates[1].id,
+            period_type: 'WORKSHOP' as PeriodType,
+            delivery_mode: 'HYBRID' as DeliveryMode,
+            meeting_link: 'https://meet.swanexa.ai/pro-coh-09-wed',
+            recurrence_rule: 'BIWEEKLY' as RecurrenceRule,
+            effective_date: '2026-12-09',
+            module_title: 'Module 2: Multi-Agent Evaluation Lab (Draft)',
+            timezone: 'Asia/Kolkata',
+            submitted_by: trainers[1].name,
+            is_simulated: isSimulated,
+            created_at: now,
+            updated_at: now,
+          },
+          {
+            id: `${pfx}-tt-aca-5`,
+            institution_id: institutionId,
+            education_type: 'ACADEMY' as EducationType,
+            programme_id: academic_programmes[2].id,
+            course_id: courses[2].id,
+            batch_id: batches[3].id,
+            subject_id: subjects[6].id,
+            assigned_teacher_id: trainers[0].id,
+            room_id: classrooms[2].id,
+            weekday: 'THU' as WeekdayCode,
+            start_time: '14:00',
+            end_time: '16:00',
+            schedule_status: 'PENDING_APPROVAL' as ScheduleStatus,
+            semester_id: semesters[1].id,
+            template_id: timetable_templates[1].id,
+            period_type: 'PRACTICAL' as PeriodType,
+            delivery_mode: 'OFFLINE' as DeliveryMode,
+            recurrence_rule: 'WEEKLY' as RecurrenceRule,
+            effective_date: '2026-12-10',
+            module_title: 'Module 3: Capstone Hardware Studio Review',
+            timezone: 'Asia/Kolkata',
+            submitted_by: trainers[0].name,
+            is_simulated: isSimulated,
+            created_at: now,
+            updated_at: now,
+          },
+          {
+            id: `${pfx}-tt-aca-6`,
+            institution_id: institutionId,
+            education_type: 'ACADEMY' as EducationType,
+            programme_id: academic_programmes[2].id,
+            course_id: courses[2].id,
+            batch_id: batches[3].id,
+            subject_id: subjects[6].id,
+            assigned_teacher_id: trainers[0].id,
+            room_id: classrooms[4].id,
+            weekday: 'SUN' as WeekdayCode,
+            start_time: '10:30',
+            end_time: '13:00',
+            schedule_status: 'PUBLISHED' as ScheduleStatus,
+            semester_id: semesters[1].id,
+            template_id: timetable_templates[1].id,
+            period_type: 'ONLINE_LIVE' as PeriodType,
+            delivery_mode: 'ONLINE' as DeliveryMode,
+            meeting_link: 'https://meet.swanexa.ai/pro-wknd-10-sun',
+            recurrence_rule: 'WEEKLY' as RecurrenceRule,
+            effective_date: '2026-12-13',
+            module_title: 'Weekend Capstone Live Architecture Clinic',
+            timezone: 'Asia/Kolkata',
+            submitted_by: trainers[0].name,
+            approved_by: 'Academy Director',
+            approved_at: now,
+            is_simulated: isSimulated,
+            created_at: now,
+            updated_at: now,
+          },
+        ]
+      : []),
   ];
 
   const faculty_availability: FacultyAvailabilityRecord[] = [
@@ -788,6 +1064,23 @@ function buildSeedBucket(institutionId: string, isSimulated: boolean): Relationa
       is_simulated: isSimulated,
       created_at: now,
     },
+    ...(isSimulated
+      ? [
+          {
+            id: `${pfx}-chg-3`,
+            institution_id: institutionId,
+            education_type: 'COLLEGE' as EducationType,
+            entry_id: `${pfx}-tt-col-5`,
+            action: 'SUBSTITUTE_ASSIGNED' as TimetableChangeRecord['action'],
+            changed_by_id: faculty[1].id,
+            changed_by_name: faculty[1].name,
+            changed_by_role: 'HOD',
+            summary: `Assigned substitute ${faculty[2].name} for Thursday CS401 Hybrid Tutorial`,
+            is_simulated: isSimulated,
+            created_at: now,
+          },
+        ]
+      : []),
   ];
 
   const class_sessions: ClassSessionRecord[] = [
@@ -805,9 +1098,47 @@ function buildSeedBucket(institutionId: string, isSimulated: boolean): Relationa
       end_time: '09:55',
       topic_covered: 'B-Tree Indexing & Exclusion Constraints in PostgreSQL',
       delivery_mode: 'OFFLINE',
-      status: 'SCHEDULED',
+      status: 'COMPLETED',
       is_simulated: isSimulated,
     },
+    ...(isSimulated
+      ? [
+          {
+            id: `${pfx}-ses-2`,
+            institution_id: institutionId,
+            education_type: 'COLLEGE' as EducationType,
+            timetable_entry_id: `${pfx}-tt-col-5`,
+            batch_id: batches[0].id,
+            subject_id: subjects[0].id,
+            teacher_id: faculty[2].id,
+            room_id: classrooms[0].id,
+            session_date: '2026-12-10',
+            start_time: '11:15',
+            end_time: '12:10',
+            topic_covered: 'Substitute Session: Query Execution Plan Tuning',
+            delivery_mode: 'HYBRID' as DeliveryMode,
+            status: 'SUBSTITUTED' as ClassSessionRecord['status'],
+            is_simulated: isSimulated,
+          },
+          {
+            id: `${pfx}-ses-3`,
+            institution_id: institutionId,
+            education_type: 'ACADEMY' as EducationType,
+            timetable_entry_id: `${pfx}-tt-aca-1`,
+            batch_id: batches[2].id,
+            subject_id: subjects[3].id,
+            teacher_id: trainers[0].id,
+            room_id: classrooms[4].id,
+            session_date: '2026-12-07',
+            start_time: '18:30',
+            end_time: '20:30',
+            topic_covered: 'Express API Security, JWT Sessions & Tenant Isolation',
+            delivery_mode: 'ONLINE' as DeliveryMode,
+            status: 'SCHEDULED' as ClassSessionRecord['status'],
+            is_simulated: isSimulated,
+          },
+        ]
+      : []),
   ];
 
   const attendance: SessionAttendanceRecord[] = [
@@ -822,6 +1153,32 @@ function buildSeedBucket(institutionId: string, isSimulated: boolean): Relationa
       remarks: 'Attended morning lecture',
       is_simulated: isSimulated,
     },
+    ...(isSimulated
+      ? [
+          {
+            id: `${pfx}-att-2`,
+            institution_id: institutionId,
+            class_session_id: class_sessions[0].id,
+            student_id: 'demo-st-2',
+            status: 'LATE' as SessionAttendanceRecord['status'],
+            marked_by: faculty[1].name,
+            marked_at: now,
+            remarks: 'Joined 10 mins after bell',
+            is_simulated: isSimulated,
+          },
+          {
+            id: `${pfx}-att-3`,
+            institution_id: institutionId,
+            class_session_id: `${pfx}-ses-3`,
+            student_id: 'demo-st-3',
+            status: 'PRESENT' as SessionAttendanceRecord['status'],
+            marked_by: trainers[0].name,
+            marked_at: now,
+            remarks: 'Verified via Live Online check-in',
+            is_simulated: isSimulated,
+          },
+        ]
+      : []),
   ];
 
   const schedule_notifications: ScheduleNotificationRecord[] = [
@@ -831,9 +1188,9 @@ function buildSeedBucket(institutionId: string, isSimulated: boolean): Relationa
       education_type: 'COLLEGE',
       batch_id: batches[0].id,
       title: isSimulated
-        ? 'Simulated Demo Schedule Active (CSME-4A)'
+        ? 'Simulated Demo Schedule Active (CSME-4A & FT-2A)'
         : 'Semester IV College Timetable Published',
-      message: 'Mon–Sat lecture & Cloud Practical Lab hours are live in your timetable workspace.',
+      message: 'Mon–Sat lecture, Practical Lab, Tutorial, and Exam review slots are active in the timetable engine.',
       audience: 'ALL',
       created_at: now,
       is_simulated: isSimulated,
@@ -842,7 +1199,7 @@ function buildSeedBucket(institutionId: string, isSimulated: boolean): Relationa
       id: `${pfx}-snot-2`,
       institution_id: institutionId,
       education_type: 'ACADEMY',
-      batch_id: batches[1].id,
+      batch_id: isSimulated ? batches[2].id : batches[1].id,
       title: 'Academy Module 1 Assignment Deadline Scheduled',
       message: 'Milestone 1 Architecture Submission is scheduled for Friday 18:30 (Asia/Kolkata).',
       audience: 'STUDENTS',
@@ -878,21 +1235,34 @@ function readFullStore(): CourseTimetableStoreFile {
     }
     if (!fs.existsSync(STORE_PATH)) {
       const initial: CourseTimetableStoreFile = {
+        demoSeedVersion: DEMO_SEED_VERSION,
         production: buildSeedBucket('ten-swanaya-academy', false),
         demo: buildSeedBucket('ten-demo-sandbox', true),
       };
+      ensureBucketTenantSeededInternal(initial.demo, 'ten-early-college', true);
+      ensureBucketTenantSeededInternal(initial.demo, 'ten-early-academy', true);
       fs.writeFileSync(STORE_PATH, JSON.stringify(initial, null, 2), 'utf8');
       return initial;
     }
     const raw = fs.readFileSync(STORE_PATH, 'utf8');
     const parsed = JSON.parse(raw);
-    return {
+    const store: CourseTimetableStoreFile = {
+      demoSeedVersion: parsed.demoSeedVersion || 1,
       production: parsed.production || buildSeedBucket('ten-swanaya-academy', false),
       demo: parsed.demo || buildSeedBucket('ten-demo-sandbox', true),
     };
+    if ((store.demoSeedVersion || 0) < DEMO_SEED_VERSION) {
+      store.demoSeedVersion = DEMO_SEED_VERSION;
+      store.demo = buildSeedBucket('ten-demo-sandbox', true);
+      ensureBucketTenantSeededInternal(store.demo, 'ten-early-college', true);
+      ensureBucketTenantSeededInternal(store.demo, 'ten-early-academy', true);
+      writeFullStore(store);
+    }
+    return store;
   } catch (err) {
     console.warn('[Timetable Store] Falling back to memory seed:', err);
     return {
+      demoSeedVersion: DEMO_SEED_VERSION,
       production: buildSeedBucket('ten-swanaya-academy', false),
       demo: buildSeedBucket('ten-demo-sandbox', true),
     };
@@ -910,57 +1280,60 @@ function writeFullStore(store: CourseTimetableStoreFile) {
   }
 }
 
-function ensureBucketTenantSeeded(
-  store: CourseTimetableStoreFile,
+function ensureBucketTenantSeededInternal(
   bucket: RelationalBucket,
   institutionId: string,
   isSimulated: boolean
-) {
+): boolean {
   const exists = bucket.academic_programmes.some((p) => p.institution_id === institutionId);
-  if (!exists) {
-    const seeded = buildSeedBucket(institutionId, isSimulated);
-    const idPrefix = institutionId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 14);
-    const cloneWithPrefix = <T extends { id: string }>(arr: T[]): T[] =>
-      arr.map((item) => ({ ...item, id: `${idPrefix}-${item.id}` }));
+  if (exists) return false;
 
-    bucket.academic_programmes.push(...cloneWithPrefix(seeded.academic_programmes));
-    bucket.courses.push(...cloneWithPrefix(seeded.courses));
-    bucket.semesters.push(...cloneWithPrefix(seeded.semesters));
-    bucket.subjects.push(...cloneWithPrefix(seeded.subjects));
-    bucket.batches.push(...cloneWithPrefix(seeded.batches));
-    bucket.faculty.push(...cloneWithPrefix(seeded.faculty));
-    bucket.trainers.push(...cloneWithPrefix(seeded.trainers));
-    bucket.classrooms.push(...cloneWithPrefix(seeded.classrooms));
-    bucket.timetable_templates.push(...cloneWithPrefix(seeded.timetable_templates));
+  const seeded = buildSeedBucket(institutionId, isSimulated);
+  const idPrefix = institutionId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 14);
+  const remap = (oldId?: string) => (oldId ? `${idPrefix}-${oldId}` : oldId);
+  const cloneWithPrefix = <T extends { id: string }>(arr: T[]): T[] =>
+    arr.map((item) => ({ ...item, id: `${idPrefix}-${item.id}` }));
 
-    // Map foreign IDs cleanly when seeding an additional tenant
-    const remap = (oldId?: string) => (oldId ? `${idPrefix}-${oldId}` : oldId);
-    bucket.courses.forEach((c) => {
-      if (c.institution_id === institutionId && !c.programme_id.startsWith(`${idPrefix}-`)) {
-        c.programme_id = remap(c.programme_id) || c.programme_id;
-      }
-    });
-    bucket.semesters.forEach((s) => {
-      if (s.institution_id === institutionId && !s.programme_id.startsWith(`${idPrefix}-`)) {
-        s.programme_id = remap(s.programme_id) || s.programme_id;
-        s.course_id = remap(s.course_id) || s.course_id;
-      }
-    });
-    bucket.subjects.forEach((s) => {
-      if (s.institution_id === institutionId && !s.course_id.startsWith(`${idPrefix}-`)) {
-        s.course_id = remap(s.course_id) || s.course_id;
-        s.semester_id = remap(s.semester_id) || s.semester_id;
-        s.assigned_teacher_id = remap(s.assigned_teacher_id) || s.assigned_teacher_id;
-      }
-    });
-    bucket.batches.forEach((b) => {
-      if (b.institution_id === institutionId && !b.course_id.startsWith(`${idPrefix}-`)) {
-        b.course_id = remap(b.course_id) || b.course_id;
-        b.semester_id = remap(b.semester_id) || b.semester_id;
-        b.lead_teacher_id = remap(b.lead_teacher_id) || b.lead_teacher_id;
-      }
-    });
-    const remappedEntries = seeded.timetable_entries.map((e) => ({
+  bucket.academic_programmes.push(...cloneWithPrefix(seeded.academic_programmes));
+  bucket.courses.push(
+    ...seeded.courses.map((c) => ({
+      ...c,
+      id: `${idPrefix}-${c.id}`,
+      programme_id: remap(c.programme_id) || c.programme_id,
+    }))
+  );
+  bucket.semesters.push(
+    ...seeded.semesters.map((s) => ({
+      ...s,
+      id: `${idPrefix}-${s.id}`,
+      programme_id: remap(s.programme_id) || s.programme_id,
+      course_id: remap(s.course_id) || s.course_id,
+    }))
+  );
+  bucket.faculty.push(...cloneWithPrefix(seeded.faculty));
+  bucket.trainers.push(...cloneWithPrefix(seeded.trainers));
+  bucket.classrooms.push(...cloneWithPrefix(seeded.classrooms));
+  bucket.timetable_templates.push(...cloneWithPrefix(seeded.timetable_templates));
+  bucket.subjects.push(
+    ...seeded.subjects.map((s) => ({
+      ...s,
+      id: `${idPrefix}-${s.id}`,
+      course_id: remap(s.course_id) || s.course_id,
+      semester_id: remap(s.semester_id) || s.semester_id,
+      assigned_teacher_id: remap(s.assigned_teacher_id) || s.assigned_teacher_id,
+    }))
+  );
+  bucket.batches.push(
+    ...seeded.batches.map((b) => ({
+      ...b,
+      id: `${idPrefix}-${b.id}`,
+      course_id: remap(b.course_id) || b.course_id,
+      semester_id: remap(b.semester_id) || b.semester_id,
+      lead_teacher_id: remap(b.lead_teacher_id) || b.lead_teacher_id,
+    }))
+  );
+  bucket.timetable_entries.push(
+    ...seeded.timetable_entries.map((e) => ({
       ...e,
       id: `${idPrefix}-${e.id}`,
       programme_id: remap(e.programme_id) || e.programme_id,
@@ -968,18 +1341,68 @@ function ensureBucketTenantSeeded(
       batch_id: remap(e.batch_id) || e.batch_id,
       subject_id: remap(e.subject_id) || e.subject_id,
       assigned_teacher_id: remap(e.assigned_teacher_id) || e.assigned_teacher_id,
+      substitute_teacher_id: remap(e.substitute_teacher_id),
       room_id: remap(e.room_id) || e.room_id,
       semester_id: remap(e.semester_id),
       template_id: remap(e.template_id),
-    }));
-    bucket.timetable_entries.push(...remappedEntries);
-    bucket.schedule_notifications.push(
-      ...seeded.schedule_notifications.map((n) => ({
-        ...n,
-        id: `${idPrefix}-${n.id}`,
-        batch_id: remap(n.batch_id) || n.batch_id,
-      }))
-    );
+    }))
+  );
+  bucket.faculty_availability.push(
+    ...seeded.faculty_availability.map((fa) => ({
+      ...fa,
+      id: `${idPrefix}-${fa.id}`,
+      teacher_id: remap(fa.teacher_id) || fa.teacher_id,
+    }))
+  );
+  bucket.room_availability.push(
+    ...seeded.room_availability.map((ra) => ({
+      ...ra,
+      id: `${idPrefix}-${ra.id}`,
+      room_id: remap(ra.room_id) || ra.room_id,
+    }))
+  );
+  bucket.timetable_changes.push(
+    ...seeded.timetable_changes.map((chg) => ({
+      ...chg,
+      id: `${idPrefix}-${chg.id}`,
+      entry_id: remap(chg.entry_id) || chg.entry_id,
+    }))
+  );
+  bucket.class_sessions.push(
+    ...seeded.class_sessions.map((ses) => ({
+      ...ses,
+      id: `${idPrefix}-${ses.id}`,
+      timetable_entry_id: remap(ses.timetable_entry_id) || ses.timetable_entry_id,
+      batch_id: remap(ses.batch_id) || ses.batch_id,
+      subject_id: remap(ses.subject_id) || ses.subject_id,
+      teacher_id: remap(ses.teacher_id) || ses.teacher_id,
+      room_id: remap(ses.room_id) || ses.room_id,
+    }))
+  );
+  bucket.attendance.push(
+    ...seeded.attendance.map((att) => ({
+      ...att,
+      id: `${idPrefix}-${att.id}`,
+      class_session_id: remap(att.class_session_id) || att.class_session_id,
+    }))
+  );
+  bucket.schedule_notifications.push(
+    ...seeded.schedule_notifications.map((n) => ({
+      ...n,
+      id: `${idPrefix}-${n.id}`,
+      batch_id: remap(n.batch_id) || n.batch_id,
+    }))
+  );
+  return true;
+}
+
+function ensureBucketTenantSeeded(
+  store: CourseTimetableStoreFile,
+  bucket: RelationalBucket,
+  institutionId: string,
+  isSimulated: boolean
+) {
+  if (ensureBucketTenantSeededInternal(bucket, institutionId, isSimulated)) {
     writeFullStore(store);
   }
 }
@@ -993,6 +1416,7 @@ export function resetDemoTimetableWorkspace(institutionId?: string) {
   if (institutionId && !SANDBOX_TENANT_IDS.has(institutionId)) {
     throw new Error('Forbidden: Reset is restricted exclusively to isolated Demo / Early Access sandboxes.');
   }
+  store.demoSeedVersion = DEMO_SEED_VERSION;
   if (institutionId) {
     const filterKeepOther = <T extends { institution_id: string }>(arr: T[]) =>
       arr.filter((item) => item.institution_id !== institutionId);
@@ -1343,9 +1767,10 @@ export function createTimetableEntryServer(params: {
     (t) => t.institution_id === institutionId && t.education_type === params.payload.education_type
   );
 
-  // Enforce governance rule: College ERP drafts stay DRAFT/PENDING_APPROVAL unless Principal/MD/Admin/SuperAdmin directly publishes
+  // Enforce governance rule in PRODUCTION: College ERP drafts stay DRAFT/PENDING_APPROVAL unless Principal/MD/Admin/SuperAdmin directly publishes
   const actorRole = params.actor.role.toUpperCase();
-  const canPublishDirect = ['PRINCIPAL', 'MD', 'ADMIN', 'SUPER_ADMIN'].includes(actorRole);
+  const canPublishDirect =
+    environment === 'DEMO' || ['PRINCIPAL', 'MD', 'ADMIN', 'SUPER_ADMIN'].includes(actorRole);
   let targetStatus: ScheduleStatus = params.payload.schedule_status || 'DRAFT';
   if (params.payload.education_type === 'COLLEGE' && targetStatus === 'PUBLISHED' && !canPublishDirect) {
     targetStatus = 'PENDING_APPROVAL';
@@ -1447,8 +1872,9 @@ export function updateTimetableEntryServer(params: {
     updated_at: new Date().toISOString(),
   };
 
-  // Enforce College governance if attempting to jump straight to PUBLISHED without Principal/Admin
-  const canPublish = ['PRINCIPAL', 'MD', 'ADMIN', 'SUPER_ADMIN'].includes(params.actor.role.toUpperCase());
+  // Enforce College governance in PRODUCTION if attempting to jump straight to PUBLISHED without Principal/Admin
+  const canPublish =
+    environment === 'DEMO' || ['PRINCIPAL', 'MD', 'ADMIN', 'SUPER_ADMIN'].includes(params.actor.role.toUpperCase());
   if (merged.education_type === 'COLLEGE' && merged.schedule_status === 'PUBLISHED' && prev.schedule_status !== 'PUBLISHED' && !canPublish) {
     merged.schedule_status = 'PENDING_APPROVAL';
   }
@@ -1596,7 +2022,8 @@ export function transitionWorkflowServer(params: {
   const role = params.actor.role.toUpperCase();
 
   if (params.action === 'APPROVE_PUBLISH' || params.action === 'RETURN_DRAFT') {
-    const canPublish = ['PRINCIPAL', 'MD', 'ADMIN', 'SUPER_ADMIN'].includes(role);
+    const canPublish =
+      environment === 'DEMO' || ['PRINCIPAL', 'MD', 'ADMIN', 'SUPER_ADMIN'].includes(role);
     if (!canPublish) {
       return {
         ok: false as const,
@@ -1784,3 +2211,26 @@ export function createRelationalEntityServer(params: {
   writeFullStore(store);
   return { ok: true as const, record: newRecord };
 }
+
+export function deleteRelationalEntityServer(params: {
+  table: string;
+  id: string;
+  institutionId?: string;
+  environment?: string;
+}) {
+  if (!ALLOWED_CREATE_TABLES.has(params.table)) {
+    return { ok: false as const, status: 400, error: `Unsupported table "${params.table}".` };
+  }
+  const { environment, institutionId } = resolveScope(params.institutionId, params.environment);
+  const store = readFullStore();
+  const bucket = environment === 'DEMO' ? store.demo : store.production;
+  const list = (bucket as any)[params.table] as Array<{ id: string; institution_id: string }>;
+  const idx = list.findIndex((item) => item.id === params.id && item.institution_id === institutionId);
+  if (idx === -1) {
+    return { ok: false as const, status: 404, error: 'Record not found in this tenant workspace.' };
+  }
+  list.splice(idx, 1);
+  writeFullStore(store);
+  return { ok: true as const };
+}
+

@@ -22,6 +22,8 @@ import {
   Wrench,
   UserCheck,
   Layers,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import type {
   Tenant,
@@ -719,6 +721,7 @@ interface InstitutionLoginModalProps {
   onClose: () => void;
   onLoginSuccess: (tenant: Tenant, role: string, user: User) => void;
   onOpenSuperAdminConsole?: () => void;
+  onOpenManualAuthGateway?: (mode?: 'signin' | 'register') => void;
 }
 
 export function InstitutionLoginModal({
@@ -727,10 +730,12 @@ export function InstitutionLoginModal({
   onClose,
   onLoginSuccess,
   onOpenSuperAdminConsole,
+  onOpenManualAuthGateway,
 }: InstitutionLoginModalProps) {
   const [activeTab, setActiveTab] = useState<'credentials' | 'campus-code' | 'active-campuses'>('credentials');
   const [institutionCode, setInstitutionCode] = useState('');
-  const [selectedTenantId, setSelectedTenantId] = useState<string>(initialTenantId || 'tenant-swanaya-media');
+  const [selectedTenantId, setSelectedTenantId] = useState<string>(initialTenantId || 'ten-swanaya-academy');
+  const [credentialTenantId, setCredentialTenantId] = useState<string>(initialTenantId || 'ALL');
   const [publicTenants, setPublicTenants] = useState<PublicTenantSummary[]>([]);
 
   const [selectedRole, setSelectedRole] = useState<
@@ -740,6 +745,7 @@ export function InstitutionLoginModal({
   // Direct Username + Password Login state
   const [usernameOrEmail, setUsernameOrEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -747,6 +753,7 @@ export function InstitutionLoginModal({
   useEffect(() => {
     if (initialTenantId) {
       setSelectedTenantId(initialTenantId);
+      setCredentialTenantId(initialTenantId);
     }
   }, [initialTenantId]);
 
@@ -775,6 +782,7 @@ export function InstitutionLoginModal({
         body: JSON.stringify({
           usernameOrEmail: usernameOrEmail.trim(),
           password,
+          tenantId: credentialTenantId !== 'ALL' ? credentialTenantId : undefined,
         }),
       });
       const data = await res.json();
@@ -787,15 +795,11 @@ export function InstitutionLoginModal({
         setSuperAdminToken(data.token || null);
       }
 
-      const userTenantId = data.user?.tenantId || 'tenant-swanaya-media';
+      const userTenantId = data.user?.tenantId || 'ten-swanaya-academy';
       let targetTenant: Tenant = SYNTHETIC_DEMO_TENANT;
 
-      if (userTenantId !== SYNTHETIC_DEMO_TENANT.id) {
-        const tenantRes = await fetch('/api/saas/auth/institution-login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ tenantId: userTenantId }),
-        });
+      if (!data.user?.isDemo && userTenantId !== SYNTHETIC_DEMO_TENANT.id) {
+        const tenantRes = await fetch(`/api/saas/tenants/${encodeURIComponent(userTenantId)}`);
         const tenantData = await tenantRes.json();
         if (tenantRes.ok && tenantData.ok && tenantData.tenant) {
           targetTenant = tenantData.tenant;
@@ -991,6 +995,27 @@ export function InstitutionLoginModal({
             <form onSubmit={handleCredentialLogin} className="space-y-4">
               <div className="space-y-1.5">
                 <label className="text-[11px] font-mono text-slate-400 uppercase font-semibold">
+                  Institution / Campus
+                </label>
+                <select
+                  value={credentialTenantId}
+                  onChange={(e) => setCredentialTenantId(e.target.value)}
+                  className="w-full bg-[#0b132b] border border-slate-700 rounded-lg px-3.5 py-2.5 text-xs text-slate-100 focus:outline-none focus:border-blue-400 font-semibold cursor-pointer"
+                >
+                  <option value="ALL">All Campuses (Auto-Detect Account)</option>
+                  {publicTenants.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.institutionName} ({t.institutionCode})
+                    </option>
+                  ))}
+                  <option value={SYNTHETIC_DEMO_TENANT.id}>
+                    Synthetic Demo Sandbox ({SYNTHETIC_DEMO_TENANT.institutionCode})
+                  </option>
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-mono text-slate-400 uppercase font-semibold">
                   Username or Registered Email *
                 </label>
                 <div className="relative">
@@ -998,7 +1023,8 @@ export function InstitutionLoginModal({
                   <input
                     type="text"
                     required
-                    placeholder="e.g. demo.hod or AADITHYAN M MENON"
+                    autoComplete="username"
+                    placeholder="e.g. demo.hod or your registered username"
                     value={usernameOrEmail}
                     onChange={(e) => setUsernameOrEmail(e.target.value)}
                     className="w-full bg-[#0b132b] border border-slate-700 rounded-lg pl-10 pr-3.5 py-2.5 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-blue-400 font-mono"
@@ -1013,15 +1039,44 @@ export function InstitutionLoginModal({
                 <div className="relative">
                   <Lock className="absolute left-3.5 top-3 w-4 h-4 text-slate-500" />
                   <input
-                    type="password"
+                    type={showPassword ? 'text' : 'password'}
                     required
+                    autoComplete="current-password"
                     placeholder="Enter your account password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full bg-[#0b132b] border border-slate-700 rounded-lg pl-10 pr-3.5 py-2.5 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-blue-400 font-mono"
+                    className="w-full bg-[#0b132b] border border-slate-700 rounded-lg pl-10 pr-10 py-2.5 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-blue-400 font-mono"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-3 top-2.5 text-slate-500 hover:text-blue-400 transition-colors cursor-pointer p-0.5"
+                    title={showPassword ? 'Hide Password' : 'Show Password'}
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
                 </div>
               </div>
+
+              {onOpenManualAuthGateway && (
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+                  <button
+                    type="button"
+                    onClick={() => onOpenManualAuthGateway('register')}
+                    className="text-blue-300 hover:text-white underline underline-offset-2 font-semibold cursor-pointer"
+                  >
+                    Create Username &amp; Password Account
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenManualAuthGateway('signin')}
+                    className="text-slate-300 hover:text-white underline underline-offset-2 font-mono cursor-pointer"
+                  >
+                    Full Manual Auth Gateway →
+                  </button>
+                </div>
+              )}
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <button
@@ -1037,10 +1092,16 @@ export function InstitutionLoginModal({
                       const cred = await signInWithPopup(auth, provider);
                       const fbUser = cred.user;
                       const idToken = await fbUser.getIdToken();
+                      const resolvedTenantId =
+                        credentialTenantId !== 'ALL' ? credentialTenantId : 'ten-swanaya-academy';
                       const exRes = await fetch('/api/auth/firebase-exchange', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ idToken, roleHint: selectedRole }),
+                        body: JSON.stringify({
+                          idToken,
+                          tenantId: resolvedTenantId,
+                          roleHint: selectedRole,
+                        }),
                       });
                       const exData = await exRes.json();
                       if (exRes.ok && exData.ok && exData.token) {
@@ -1049,14 +1110,26 @@ export function InstitutionLoginModal({
                           setSuperAdminToken(exData.token);
                         }
                       }
-                      const targetTenant = SYNTHETIC_DEMO_TENANT;
+                      let targetTenant: Tenant = SYNTHETIC_DEMO_TENANT;
+                      if (resolvedTenantId !== SYNTHETIC_DEMO_TENANT.id) {
+                        try {
+                          const tRes = await fetch(`/api/saas/tenants/${encodeURIComponent(resolvedTenantId)}`);
+                          const tData = await tRes.json();
+                          if (tRes.ok && tData?.ok && tData.tenant) {
+                            targetTenant = tData.tenant;
+                          }
+                        } catch {
+                          // Fallback below
+                        }
+                      }
+                      SwanayaDatabase.setActiveTenant(targetTenant);
                       const ssoUser: User = {
                         id: fbUser.uid,
                         username: (fbUser.email || '').split('@')[0] || fbUser.uid.slice(0, 8),
                         email: fbUser.email || '',
                         name: fbUser.displayName || fbUser.email || 'Campus User',
                         role: (exData?.role || selectedRole || 'STUDENT') as any,
-                        tenantId: 'ten-swanaya-academy',
+                        tenantId: targetTenant.id,
                         avatarUrl: fbUser.photoURL || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(fbUser.email || 'user')}`,
                         status: 'ACTIVE',
                         isVerified: true,

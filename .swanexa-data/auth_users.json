@@ -217,6 +217,36 @@
       "actorName": "Dr. Kavitha Nair (Demo Principal)",
       "actorRole": "PRINCIPAL",
       "tenantId": "ten-demo-sandbox",
+      "action": "DEMO_SANDBOX_LAUNCH",
+      "details": "Launched isolated sandbox session as PRINCIPAL (ten-demo-sandbox)",
+      "id": "sa-log-1797067715961-matn",
+      "timestamp": "2026-12-12T09:28:35.961Z"
+    },
+    {
+      "actorId": "demo-student",
+      "actorName": "Aisha Thomas (Demo Student)",
+      "actorRole": "STUDENT",
+      "tenantId": "ten-early-academy",
+      "action": "DEMO_SANDBOX_LAUNCH",
+      "details": "Launched isolated sandbox session as STUDENT (ten-early-academy)",
+      "id": "sa-log-1797007207738-7uot",
+      "timestamp": "2026-12-11T16:40:07.738Z"
+    },
+    {
+      "actorId": "demo-student",
+      "actorName": "Aisha Thomas (Demo Student)",
+      "actorRole": "STUDENT",
+      "tenantId": "ten-early-academy",
+      "action": "DEMO_SANDBOX_LAUNCH",
+      "details": "Launched isolated sandbox session as STUDENT (ten-early-academy)",
+      "id": "sa-log-1797007207584-atv2",
+      "timestamp": "2026-12-11T16:40:07.584Z"
+    },
+    {
+      "actorId": "demo-principal",
+      "actorName": "Dr. Kavitha Nair (Demo Principal)",
+      "actorRole": "PRINCIPAL",
+      "tenantId": "ten-demo-sandbox",
       "action": "FACULTYOS_LEAVE_PRINCIPAL_APPROVED",
       "details": "Prof. Arjun Menon (CASUAL · 1d)",
       "id": "sa-log-1796998657995-3d9d",

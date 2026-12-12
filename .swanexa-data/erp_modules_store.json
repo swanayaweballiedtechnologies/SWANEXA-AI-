@@ -96,7 +96,7 @@
       "requiresHodVerify": true,
       "requiresOfficeProcess": true,
       "createdBy": "Office Registry",
-      "updatedAt": "2026-12-11T14:17:38.014Z"
+      "updatedAt": "2026-12-11T17:01:25.947Z"
     },
     {
       "id": "demo-tendemosandb-tpl-intern",
@@ -110,7 +110,7 @@
       "requiresHodVerify": true,
       "requiresOfficeProcess": false,
       "createdBy": "Training & Placement Cell",
-      "updatedAt": "2026-12-11T14:17:38.014Z"
+      "updatedAt": "2026-12-11T17:01:25.947Z"
     },
     {
       "id": "demo-tendemosandb-tpl-study",
@@ -124,7 +124,7 @@
       "requiresHodVerify": true,
       "requiresOfficeProcess": true,
       "createdBy": "Principal Office",
-      "updatedAt": "2026-12-11T14:17:38.014Z"
+      "updatedAt": "2026-12-11T17:01:25.947Z"
     }
   ],
   "certificateRequests": [
@@ -315,7 +315,7 @@
       "tutorRemark": "Verified attendance 91% and fee clearance.",
       "hodRemark": "Recommended for office dispatch and Principal seal.",
       "createdAt": "2026-10-08T09:00:00.000Z",
-      "updatedAt": "2026-12-11T14:17:38.014Z",
+      "updatedAt": "2026-12-11T17:01:25.947Z",
       "auditTrail": [
         {
           "timestamp": "2026-10-08T09:00:00.000Z",
@@ -707,7 +707,7 @@
       "hallTicketNo": "HT-2026-401",
       "attendanceStatus": "PENDING",
       "allocatedBy": "Dr. Ramesh Pillai",
-      "allocatedAt": "2026-12-11T14:17:38.014Z"
+      "allocatedAt": "2026-12-11T17:01:25.947Z"
     },
     {
       "id": "demo-tendemosandb-seat-SWX26CS002",
@@ -728,7 +728,7 @@
       "hallTicketNo": "HT-2026-402",
       "attendanceStatus": "PENDING",
       "allocatedBy": "Dr. Ramesh Pillai",
-      "allocatedAt": "2026-12-11T14:17:38.014Z"
+      "allocatedAt": "2026-12-11T17:01:25.947Z"
     },
     {
       "id": "demo-tendemosandb-seat-SWX26CS003",
@@ -749,7 +749,7 @@
       "hallTicketNo": "HT-2026-403",
       "attendanceStatus": "PENDING",
       "allocatedBy": "Dr. Ramesh Pillai",
-      "allocatedAt": "2026-12-11T14:17:38.014Z"
+      "allocatedAt": "2026-12-11T17:01:25.947Z"
     },
     {
       "id": "demo-tendemosandb-seat-SWX26CS004",
@@ -770,7 +770,7 @@
       "hallTicketNo": "HT-2026-404",
       "attendanceStatus": "PENDING",
       "allocatedBy": "Dr. Ramesh Pillai",
-      "allocatedAt": "2026-12-11T14:17:38.014Z"
+      "allocatedAt": "2026-12-11T17:01:25.947Z"
     },
     {
       "id": "demo-tendemosandb-seat-SWX26MD011",
@@ -791,7 +791,7 @@
       "hallTicketNo": "HT-2026-501",
       "attendanceStatus": "PENDING",
       "allocatedBy": "Dr. Ramesh Pillai",
-      "allocatedAt": "2026-12-11T14:17:38.014Z"
+      "allocatedAt": "2026-12-11T17:01:25.947Z"
     }
   ],
   "examSessions": [
@@ -815,7 +815,7 @@
         "demo-tendemosandb-room-102"
       ],
       "status": "IN_PROGRESS",
-      "updatedAt": "2026-12-11T14:17:38.014Z"
+      "updatedAt": "2026-12-11T17:01:25.947Z"
     },
     {
       "id": "demo-tendemosandb-esess-2",
@@ -836,7 +836,7 @@
         "demo-tendemosandb-room-202"
       ],
       "status": "SCHEDULED",
-      "updatedAt": "2026-12-11T14:17:38.014Z"
+      "updatedAt": "2026-12-11T17:01:25.947Z"
     }
   ],
   "campuses": [
@@ -1981,7 +1981,7 @@
       "qrSlug": "QR-GATE-01",
       "deepLinkPath": "?nav=1&tenant=ten-demo-sandbox&node=demo-tendemosandb-node-gate",
       "scanCount": 0,
-      "createdAt": "2026-12-11T14:17:38.014Z"
+      "createdAt": "2026-12-11T17:01:25.947Z"
     },
     {
       "id": "demo-tendemosandb-qr-adm-001",
@@ -1993,7 +1993,7 @@
       "qrSlug": "QR-ADM-001",
       "deepLinkPath": "?nav=1&tenant=ten-demo-sandbox&node=demo-tendemosandb-node-admin-office",
       "scanCount": 0,
-      "createdAt": "2026-12-11T14:17:38.014Z"
+      "createdAt": "2026-12-11T17:01:25.947Z"
     },
     {
       "id": "demo-tendemosandb-qr-lib-001",
@@ -2005,7 +2005,7 @@
       "qrSlug": "QR-LIB-001",
       "deepLinkPath": "?nav=1&tenant=ten-demo-sandbox&node=demo-tendemosandb-node-library",
       "scanCount": 0,
-      "createdAt": "2026-12-11T14:17:38.014Z"
+      "createdAt": "2026-12-11T17:01:25.947Z"
     },
     {
       "id": "demo-tendemosandb-qr-blk-a-gf",
@@ -2017,7 +2017,7 @@
       "qrSlug": "QR-BLK-A-GF",
       "deepLinkPath": "?nav=1&tenant=ten-demo-sandbox&node=demo-tendemosandb-node-a-lobby",
       "scanCount": 0,
-      "createdAt": "2026-12-11T14:17:38.014Z"
+      "createdAt": "2026-12-11T17:01:25.947Z"
     },
     {
       "id": "demo-tendemosandb-qr-dept-cs",
@@ -2029,7 +2029,7 @@
       "qrSlug": "QR-DEPT-CS",
       "deepLinkPath": "?nav=1&tenant=ten-demo-sandbox&node=demo-tendemosandb-node-a-dept-cs",
       "scanCount": 0,
-      "createdAt": "2026-12-11T14:17:38.014Z"
+      "createdAt": "2026-12-11T17:01:25.947Z"
     },
     {
       "id": "demo-tendemosandb-qr-a-101",
@@ -2041,7 +2041,7 @@
       "qrSlug": "QR-A-101",
       "deepLinkPath": "?nav=1&tenant=ten-demo-sandbox&node=demo-tendemosandb-node-a-hall-101",
       "scanCount": 0,
-      "createdAt": "2026-12-11T14:17:38.014Z"
+      "createdAt": "2026-12-11T17:01:25.947Z"
     },
     {
       "id": "demo-tendemosandb-qr-lab-ai",
@@ -2053,7 +2053,7 @@
       "qrSlug": "QR-LAB-AI",
       "deepLinkPath": "?nav=1&tenant=ten-demo-sandbox&node=demo-tendemosandb-node-a-lab-ai",
       "scanCount": 0,
-      "createdAt": "2026-12-11T14:17:38.014Z"
+      "createdAt": "2026-12-11T17:01:25.947Z"
     },
     {
       "id": "demo-tendemosandb-qr-a-204",
@@ -2065,7 +2065,7 @@
       "qrSlug": "QR-A-204",
       "deepLinkPath": "?nav=1&tenant=ten-demo-sandbox&node=demo-tendemosandb-node-a-hall-204",
       "scanCount": 0,
-      "createdAt": "2026-12-11T14:17:38.014Z"
+      "createdAt": "2026-12-11T17:01:25.947Z"
     },
     {
       "id": "demo-tendemosandb-qr-blk-b-gf",
@@ -2077,7 +2077,7 @@
       "qrSlug": "QR-BLK-B-GF",
       "deepLinkPath": "?nav=1&tenant=ten-demo-sandbox&node=demo-tendemosandb-node-b-lobby",
       "scanCount": 0,
-      "createdAt": "2026-12-11T14:17:38.014Z"
+      "createdAt": "2026-12-11T17:01:25.947Z"
     },
     {
       "id": "demo-tendemosandb-qr-lab-vfx",
@@ -2089,7 +2089,7 @@
       "qrSlug": "QR-LAB-VFX",
       "deepLinkPath": "?nav=1&tenant=ten-demo-sandbox&node=demo-tendemosandb-node-b-vfx-lab",
       "scanCount": 0,
-      "createdAt": "2026-12-11T14:17:38.014Z"
+      "createdAt": "2026-12-11T17:01:25.947Z"
     },
     {
       "id": "demo-tendemosandb-qr-b-102",
@@ -2101,7 +2101,7 @@
       "qrSlug": "QR-B-102",
       "deepLinkPath": "?nav=1&tenant=ten-demo-sandbox&node=demo-tendemosandb-node-b-hall-102",
       "scanCount": 0,
-      "createdAt": "2026-12-11T14:17:38.014Z"
+      "createdAt": "2026-12-11T17:01:25.947Z"
     }
   ],
   "academicYears": [
@@ -2186,7 +2186,7 @@
       "progressPercentage": 65,
       "approvalStatus": "APPROVED",
       "approvedBy": "Dr. Kavitha Nair (Principal)",
-      "createdAt": "2026-12-11T14:17:38.014Z"
+      "createdAt": "2026-12-11T17:01:25.947Z"
     }
   ],
   "calendarEvents": [
@@ -2539,7 +2539,7 @@
       "requestedByRole": "EVENT_COORDINATOR",
       "approvalStatus": "APPROVED",
       "approvedBy": "Dr. Kavitha Nair",
-      "createdAt": "2026-12-11T14:17:38.014Z"
+      "createdAt": "2026-12-11T17:01:25.947Z"
     },
     {
       "id": "demo-tendemosandb-book-2",
@@ -2555,7 +2555,7 @@
       "requestedBy": "Prof. Arvind Krishnan",
       "requestedByRole": "HOD",
       "approvalStatus": "PENDING",
-      "createdAt": "2026-12-11T14:17:38.014Z"
+      "createdAt": "2026-12-11T17:01:25.947Z"
     }
   ],
   "institutionalEvents": [
@@ -2800,7 +2800,7 @@
       "maxParticipants": 300,
       "approvalStatus": "APPROVED",
       "approvedBy": "Dr. Kavitha Nair (Principal)",
-      "createdAt": "2026-12-11T14:17:38.014Z"
+      "createdAt": "2026-12-11T17:01:25.947Z"
     },
     {
       "id": "demo-tendemosandb-evt-2",
@@ -2819,7 +2819,7 @@
       "expenses": [],
       "maxParticipants": 60,
       "approvalStatus": "PENDING_PRINCIPAL",
-      "createdAt": "2026-12-11T14:17:38.014Z"
+      "createdAt": "2026-12-11T17:01:25.947Z"
     },
     {
       "id": "demo-tendemosandb-evt-iv1",
@@ -2849,7 +2849,7 @@
       "maxParticipants": 45,
       "approvalStatus": "APPROVED",
       "approvedBy": "Dr. Kavitha Nair (Principal)",
-      "createdAt": "2026-12-11T14:17:38.014Z"
+      "createdAt": "2026-12-11T17:01:25.947Z"
     },
     {
       "id": "demo-tendemosandb-evt-lll1",
@@ -2872,7 +2872,7 @@
       "maxParticipants": 80,
       "approvalStatus": "APPROVED",
       "approvedBy": "Dr. Kavitha Nair (Principal)",
-      "createdAt": "2026-12-11T14:17:38.014Z"
+      "createdAt": "2026-12-11T17:01:25.947Z"
     }
   ],
   "eventRegistrations": [
@@ -2919,7 +2919,7 @@
       "attended": true,
       "certificateIssued": true,
       "certificateCode": "PART-SWX-2026-8812",
-      "registeredAt": "2026-12-11T14:17:38.014Z"
+      "registeredAt": "2026-12-11T17:01:25.947Z"
     }
   ],
   "departmentAnnouncements": [
@@ -3008,8 +3008,8 @@
       "status": "PUBLISHED",
       "createdBy": "Prof. Arvind Krishnan (HOD)",
       "approvedBy": "Dr. Kavitha Nair (Principal)",
-      "createdAt": "2026-12-11T14:17:38.014Z",
-      "updatedAt": "2026-12-11T14:17:38.014Z"
+      "createdAt": "2026-12-11T17:01:25.947Z",
+      "updatedAt": "2026-12-11T17:01:25.947Z"
     },
     {
       "id": "demo-tendemosandb-dann-2",
@@ -3025,8 +3025,8 @@
       "priority": "NORMAL",
       "status": "PENDING_APPROVAL",
       "createdBy": "Karthik Rao (Event Coordinator)",
-      "createdAt": "2026-12-11T14:17:38.014Z",
-      "updatedAt": "2026-12-11T14:17:38.014Z"
+      "createdAt": "2026-12-11T17:01:25.947Z",
+      "updatedAt": "2026-12-11T17:01:25.947Z"
     }
   ],
   "courseBlueprints": [
@@ -3204,8 +3204,8 @@
       "approvalStatus": "PUBLISHED",
       "publishedToStudents": true,
       "approvalNote": "Verified by HOD and approved by Principal for AY 2026-27.",
-      "createdAt": "2026-12-11T14:17:38.014Z",
-      "updatedAt": "2026-12-11T14:17:38.014Z"
+      "createdAt": "2026-12-11T17:01:25.947Z",
+      "updatedAt": "2026-12-11T17:01:25.947Z"
     }
   ],
   "syllabusDocuments": [
@@ -3522,7 +3522,7 @@
       "approvalStatus": "PUBLISHED",
       "authoredBy": "Prof. Deepa Krishnan",
       "approvedBy": "Prof. Arvind Krishnan (HOD)",
-      "updatedAt": "2026-12-11T14:17:38.014Z"
+      "updatedAt": "2026-12-11T17:01:25.947Z"
     }
   ],
   "gradingScales": [
@@ -3689,7 +3689,7 @@
         }
       ],
       "updatedBy": "Academic Council",
-      "updatedAt": "2026-12-11T14:17:38.014Z"
+      "updatedAt": "2026-12-11T17:01:25.947Z"
     }
   ],
   "marksEntries": [
@@ -4081,24 +4081,24 @@
       "versionNo": 1,
       "facultyName": "Prof. Ananya Deshmukh",
       "remarks": "Strong system architecture responses.",
-      "updatedAt": "2026-12-11T14:17:38.014Z",
+      "updatedAt": "2026-12-11T17:01:25.947Z",
       "auditHistory": [
         {
-          "timestamp": "2026-12-11T14:17:38.014Z",
+          "timestamp": "2026-12-11T17:01:25.947Z",
           "actorName": "Prof. Ananya Deshmukh",
           "actorRole": "INSTRUCTOR",
           "action": "ENTERED_MARKS",
           "newTotal": 94
         },
         {
-          "timestamp": "2026-12-11T14:17:38.014Z",
+          "timestamp": "2026-12-11T17:01:25.947Z",
           "actorName": "Dr. Ramesh Pillai",
           "actorRole": "EXAM_CONTROLLER",
           "action": "CONTROLLER_LOCKED",
           "newTotal": 94
         },
         {
-          "timestamp": "2026-12-11T14:17:38.014Z",
+          "timestamp": "2026-12-11T17:01:25.947Z",
           "actorName": "Dr. Kavitha Nair",
           "actorRole": "PRINCIPAL",
           "action": "PUBLISHED",
@@ -4136,10 +4136,10 @@
       "isLocked": true,
       "versionNo": 1,
       "facultyName": "Prof. Arvind Krishnan",
-      "updatedAt": "2026-12-11T14:17:38.014Z",
+      "updatedAt": "2026-12-11T17:01:25.947Z",
       "auditHistory": [
         {
-          "timestamp": "2026-12-11T14:17:38.014Z",
+          "timestamp": "2026-12-11T17:01:25.947Z",
           "actorName": "Dr. Kavitha Nair",
           "actorRole": "PRINCIPAL",
           "action": "PUBLISHED",
@@ -4178,10 +4178,10 @@
       "versionNo": 1,
       "facultyName": "Prof. Ananya Deshmukh",
       "remarks": "Awaiting HOD scrutiny.",
-      "updatedAt": "2026-12-11T14:17:38.014Z",
+      "updatedAt": "2026-12-11T17:01:25.947Z",
       "auditHistory": [
         {
-          "timestamp": "2026-12-11T14:17:38.014Z",
+          "timestamp": "2026-12-11T17:01:25.947Z",
           "actorName": "Prof. Ananya Deshmukh",
           "actorRole": "INSTRUCTOR",
           "action": "SUBMITTED_TO_HOD",
@@ -4220,10 +4220,10 @@
       "versionNo": 1,
       "facultyName": "Prof. Ananya Deshmukh",
       "remarks": "Requires supplementary / revaluation review.",
-      "updatedAt": "2026-12-11T14:17:38.014Z",
+      "updatedAt": "2026-12-11T17:01:25.947Z",
       "auditHistory": [
         {
-          "timestamp": "2026-12-11T14:17:38.014Z",
+          "timestamp": "2026-12-11T17:01:25.947Z",
           "actorName": "Dr. Ramesh Pillai",
           "actorRole": "EXAM_CONTROLLER",
           "action": "CONTROLLER_LOCKED",
@@ -4286,8 +4286,8 @@
       "previousMarks": 82,
       "reason": "Requesting answer-script Section C rubric verification.",
       "status": "UNDER_REVIEW",
-      "createdAt": "2026-12-11T14:17:38.014Z",
-      "updatedAt": "2026-12-11T14:17:38.014Z"
+      "createdAt": "2026-12-11T17:01:25.947Z",
+      "updatedAt": "2026-12-11T17:01:25.947Z"
     }
   ],
   "employerPostings": [

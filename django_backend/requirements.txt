@@ -1,0 +1,24 @@
+# SWANNEXA AI — Python Django + DRF + PostgreSQL Backend Requirements
+# Swanaya Media Enterprises · Swanaya Web Allied Technologies
+
+Django>=5.1,<5.2
+djangorestframework>=3.15,<3.16
+djangorestframework-simplejwt>=5.3,<6.0
+django-cors-headers>=4.4,<5.0
+django-filter>=24.3,<25.0
+drf-spectacular>=0.27,<0.28
+psycopg[binary]>=3.2,<4.0
+celery>=5.4,<5.5
+redis>=5.1,<6.0
+django-redis>=5.4,<6.0
+django-storages[s3]>=1.14,<2.0
+boto3>=1.35,<2.0
+reportlab>=4.2,<5.0
+qrcode[pil]>=8.0,<9.0
+Pillow>=10.4,<12.0
+google-genai>=1.0,<2.0
+gunicorn>=23.0,<24.0
+whitenoise>=6.7,<7.0
+python-dotenv>=1.0,<2.0
+pytest>=8.3,<9.0
+pytest-django>=4.9,<5.0

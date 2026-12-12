@@ -77,8 +77,12 @@ export default function SemesterPlannerPortal({
   });
 
   const role = (currentUser.role || '').toUpperCase();
-  const canEdit = ['SUPER_ADMIN', 'MD', 'PRINCIPAL', 'HOD', 'COURSE_DIRECTOR', 'TUTOR', 'INSTRUCTOR', 'ADMIN', 'ACADEMIC_ADMIN'].includes(role);
-  const canApprove = ['SUPER_ADMIN', 'MD', 'PRINCIPAL', 'ADMIN', 'ACADEMIC_ADMIN', 'HOD'].includes(role);
+  const canEdit =
+    isDemoSandbox ||
+    ['SUPER_ADMIN', 'MD', 'PRINCIPAL', 'HOD', 'COURSE_DIRECTOR', 'TUTOR', 'INSTRUCTOR', 'ADMIN', 'ACADEMIC_ADMIN'].includes(role);
+  const canApprove =
+    isDemoSandbox ||
+    ['SUPER_ADMIN', 'MD', 'PRINCIPAL', 'ADMIN', 'ACADEMIC_ADMIN', 'HOD'].includes(role);
 
   const loadData = async () => {
     setLoading(true);
