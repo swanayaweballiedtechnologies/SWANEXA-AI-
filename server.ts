@@ -196,8 +196,11 @@ import {
 } from './serverFacultyOs.ts';
 import { createV1ApiRouter } from './serverV1Api.ts';
 import { createFacilityApiRouter, type FacilityEventBroadcaster } from './serverFacilityApi.ts';
+import { createNeonRouter, initNeonPostgresSchema } from './serverNeon.ts';
+import { createGoogleCalendarRouter } from './serverGoogleCalendar.ts';
 
-dotenv.config();
+dotenv.config({ path: '.env' });
+dotenv.config({ path: '.env.local', override: false });
 
 // =========================================================================
 // EMBEDDED PYTHON 3 + SQLITE BACKEND DATABASE ENGINE (127.0.0.1:8001)
@@ -1010,17 +1013,23 @@ app.post('/api/ai/chat', async (req, res) => {
   try {
     const { messages, userRole, courseContext, institutionName, imageDataUrl, imageUrl } = req.body || {};
 
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) {
+    const gatewayBase = (process.env.NEON_AI_GATEWAY_BASE_URL || '').trim().replace(/\/+$/, '');
+    const gatewayToken = (process.env.NEON_AI_GATEWAY_TOKEN || '').trim();
+    const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+
+    if (!apiKey && (!gatewayBase || !gatewayToken)) {
       return res.status(500).json({
-        error: 'GEMINI_API_KEY is missing on the server. Please check settings.'
+        error: 'Neither GEMINI_API_KEY nor NEON_AI_GATEWAY_TOKEN is configured on the server.'
       });
     }
 
+    const useGateway = Boolean(gatewayBase && gatewayToken && !apiKey);
     const ai = new GoogleGenAI({
-      apiKey: apiKey,
+      apiKey: useGateway ? gatewayToken : apiKey,
       httpOptions: {
+        ...(useGateway ? { baseUrl: `${gatewayBase}/gemini` } : {}),
         headers: {
+          ...(useGateway ? { Authorization: `Bearer ${gatewayToken}` } : {}),
           'User-Agent': 'aistudio-build',
         },
       },
@@ -1090,7 +1099,9 @@ Capabilities & Tone:
       contents[lastIdx].parts.push(inlinePart);
     }
 
-    const candidateModels = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
+    const candidateModels = useGateway
+      ? ['gemini-3-flash', 'gemini-2.5-flash']
+      : ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
     let response: any = null;
     let activeModel = candidateModels[0];
     let lastError: any = null;
@@ -4104,6 +4115,11 @@ app.post('/api/registrations/welcome', async (req, res) => {
 // Vite middleware integration & WebSocket server for full-stack dev/prod execution
 async function startServer() {
   await startPythonDatabaseEngine();
+  await initNeonPostgresSchema().then((r) => {
+    if (r.initialized) {
+      console.log('[Neon Postgres] Schema verified and ready.');
+    }
+  }).catch(() => undefined);
 
   const httpServer = http.createServer(app);
   const facilityWss = new WebSocketServer({ noServer: true });
@@ -4177,6 +4193,8 @@ async function startServer() {
     }
   };
 
+  app.use('/api/neon', createNeonRouter());
+  app.use('/api/google-calendar', createGoogleCalendarRouter());
   app.use('/api', createFacilityApiRouter(callPythonDb, broadcastFacilityEvent));
   app.use('/api/v1', createV1ApiRouter(callPythonDb));
 

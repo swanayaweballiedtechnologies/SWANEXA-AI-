@@ -4,9 +4,17 @@
  */
 
 import crypto from 'crypto';
+import {
+  S3Client,
+  PutObjectCommand,
+  GetObjectCommand,
+  DeleteObjectCommand,
+} from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 export interface S3RuntimeConfig {
   configured: boolean;
+  provider: 'neon-object-storage' | 'custom-s3' | 'unconfigured';
   endpoint: string;
   region: string;
   bucket: string;
@@ -16,18 +24,49 @@ export interface S3RuntimeConfig {
   defaultTtlSeconds: number;
 }
 
-export function getS3Config(): S3RuntimeConfig {
-  const endpoint = (process.env.S3_ENDPOINT || '').trim().replace(/\/+$/, '');
-  const region = (process.env.S3_REGION || 'us-east-1').trim();
-  const bucket = (process.env.S3_BUCKET || '').trim();
-  const accessKeyId = (process.env.S3_ACCESS_KEY_ID || '').trim();
-  const secretAccessKey = (process.env.S3_SECRET_ACCESS_KEY || '').trim();
+export function getS3Config(bucketOverride?: string): S3RuntimeConfig {
+  const endpoint = (
+    process.env.AWS_ENDPOINT_URL_S3 ||
+    process.env.S3_ENDPOINT ||
+    ''
+  )
+    .trim()
+    .replace(/\/+$/, '');
+  const region = (process.env.AWS_REGION || process.env.S3_REGION || 'us-east-2').trim();
+  const hasAwsNeonEnv = Boolean(
+    process.env.AWS_ACCESS_KEY_ID &&
+      process.env.AWS_SECRET_ACCESS_KEY &&
+      process.env.AWS_ENDPOINT_URL_S3
+  );
+  const bucket = (
+    bucketOverride ||
+    process.env.NEON_OBJECT_STORAGE_BUCKET ||
+    process.env.S3_BUCKET ||
+    (hasAwsNeonEnv ? 'assets' : '')
+  ).trim();
+  const accessKeyId = (
+    process.env.AWS_ACCESS_KEY_ID ||
+    process.env.S3_ACCESS_KEY_ID ||
+    ''
+  ).trim();
+  const secretAccessKey = (
+    process.env.AWS_SECRET_ACCESS_KEY ||
+    process.env.S3_SECRET_ACCESS_KEY ||
+    ''
+  ).trim();
   const forcePathStyle = (process.env.S3_FORCE_PATH_STYLE || 'true').toLowerCase() !== 'false';
-  const defaultTtlSeconds = Math.min(3600, Math.max(60, Number(process.env.S3_SIGNED_URL_TTL_SECONDS || 300)));
+  const defaultTtlSeconds = Math.min(3600, Math.max(60, Number(process.env.S3_SIGNED_URL_TTL_SECONDS || 3600)));
 
-  const configured = Boolean(bucket && accessKeyId && secretAccessKey);
+  const configured = Boolean(bucket && accessKeyId && secretAccessKey && (endpoint || !hasAwsNeonEnv));
+  const provider: S3RuntimeConfig['provider'] = !configured
+    ? 'unconfigured'
+    : hasAwsNeonEnv
+      ? 'neon-object-storage'
+      : 'custom-s3';
+
   return {
     configured,
+    provider,
     endpoint: endpoint || (bucket ? `https://s3.${region}.amazonaws.com` : ''),
     region,
     bucket,
@@ -38,180 +77,123 @@ export function getS3Config(): S3RuntimeConfig {
   };
 }
 
-function sha256Hex(data: Buffer | string): string {
-  return crypto.createHash('sha256').update(data).digest('hex');
-}
-
-function hmacSha256(key: Buffer | string, data: string): Buffer {
-  return crypto.createHmac('sha256', key).update(data, 'utf8').digest();
-}
-
-function encodeS3Key(key: string): string {
-  return key
-    .split('/')
-    .map((seg) => encodeURIComponent(seg))
-    .join('/');
-}
-
-function buildS3Target(cfg: S3RuntimeConfig, objectKey: string): { url: URL; host: string; canonicalUri: string } {
-  const base = new URL(cfg.endpoint);
-  const encodedKey = encodeS3Key(objectKey.replace(/^\/+/, ''));
-  if (cfg.forcePathStyle) {
-    const path = `/${encodeURIComponent(cfg.bucket)}/${encodedKey}`;
-    return {
-      url: new URL(path, base),
-      host: base.host,
-      canonicalUri: path,
-    };
-  }
-  const vhostUrl = new URL(`${base.protocol}//${cfg.bucket}.${base.host}/${encodedKey}`);
-  return {
-    url: vhostUrl,
-    host: vhostUrl.host,
-    canonicalUri: `/${encodedKey}`,
-  };
-}
-
-function getSigningKey(secretKey: string, dateStamp: string, region: string, service = 's3'): Buffer {
-  const kDate = hmacSha256(`AWS4${secretKey}`, dateStamp);
-  const kRegion = hmacSha256(kDate, region);
-  const kService = hmacSha256(kRegion, service);
-  return hmacSha256(kService, 'aws4_request');
+function buildAwsS3Client(cfg: S3RuntimeConfig): S3Client {
+  return new S3Client({
+    region: cfg.region,
+    endpoint: cfg.endpoint || undefined,
+    forcePathStyle: true, // Required by Neon Object Storage (path-style + SigV4)
+    credentials: {
+      accessKeyId: cfg.accessKeyId,
+      secretAccessKey: cfg.secretAccessKey,
+    },
+  });
 }
 
 export async function putPrivateS3Object(
   objectKey: string,
-  buffer: Buffer,
-  contentType: string
-): Promise<{ ok: boolean; error?: string }> {
-  const cfg = getS3Config();
+  buffer: Buffer | string,
+  contentType: string,
+  bucketOverride?: string
+): Promise<{ ok: boolean; bucket: string; key: string; etag?: string; error?: string }> {
+  const cfg = getS3Config(bucketOverride);
+  const cleanKey = objectKey.replace(/^\/+/, '');
   if (!cfg.configured) {
-    return { ok: false, error: 'S3 storage credentials are not configured.' };
+    return {
+      ok: false,
+      bucket: cfg.bucket,
+      key: cleanKey,
+      error: 'S3 / Neon Object Storage credentials are not configured.',
+    };
   }
 
-  const target = buildS3Target(cfg, objectKey);
-  const now = new Date();
-  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, '');
-  const dateStamp = amzDate.slice(0, 8);
-  const payloadHash = sha256Hex(buffer);
-
-  const canonicalHeaders =
-    `content-type:${contentType}\n` +
-    `host:${target.host}\n` +
-    `x-amz-acl:private\n` +
-    `x-amz-content-sha256:${payloadHash}\n` +
-    `x-amz-date:${amzDate}\n`;
-  const signedHeaders = 'content-type;host;x-amz-acl;x-amz-content-sha256;x-amz-date';
-
-  const canonicalRequest = [
-    'PUT',
-    target.canonicalUri,
-    '',
-    canonicalHeaders,
-    signedHeaders,
-    payloadHash,
-  ].join('\n');
-
-  const scope = `${dateStamp}/${cfg.region}/s3/aws4_request`;
-  const stringToSign = [
-    'AWS4-HMAC-SHA256',
-    amzDate,
-    scope,
-    sha256Hex(canonicalRequest),
-  ].join('\n');
-
-  const signingKey = getSigningKey(cfg.secretAccessKey, dateStamp, cfg.region);
-  const signature = crypto.createHmac('sha256', signingKey).update(stringToSign, 'utf8').digest('hex');
-
-  const authorization = `AWS4-HMAC-SHA256 Credential=${cfg.accessKeyId}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}`;
-
-  const res = await fetch(target.url.toString(), {
-    method: 'PUT',
-    headers: {
-      'Content-Type': contentType,
-      'x-amz-acl': 'private',
-      'x-amz-content-sha256': payloadHash,
-      'x-amz-date': amzDate,
-      Authorization: authorization,
-    },
-    body: new Uint8Array(buffer),
-  });
-
-  if (!res.ok) {
-    const errBody = await res.text().catch(() => '');
-    return { ok: false, error: `S3 upload failed (${res.status}): ${errBody.slice(0, 200)}` };
+  try {
+    const s3 = buildAwsS3Client(cfg);
+    const out = await s3.send(
+      new PutObjectCommand({
+        Bucket: cfg.bucket,
+        Key: cleanKey,
+        Body: buffer,
+        ContentType: contentType,
+      })
+    );
+    return {
+      ok: true,
+      bucket: cfg.bucket,
+      key: cleanKey,
+      etag: out.ETag,
+    };
+  } catch (err: any) {
+    return {
+      ok: false,
+      bucket: cfg.bucket,
+      key: cleanKey,
+      error: `Object Storage upload failed: ${err?.message || String(err)}`,
+    };
   }
-  return { ok: true };
 }
 
-export async function deletePrivateS3Object(objectKey: string): Promise<void> {
-  const cfg = getS3Config();
+export async function getPrivateS3ObjectBytes(
+  objectKey: string,
+  bucketOverride?: string
+): Promise<{ ok: boolean; bytes?: Uint8Array; contentType?: string; error?: string }> {
+  const cfg = getS3Config(bucketOverride);
+  const cleanKey = objectKey.replace(/^\/+/, '');
+  if (!cfg.configured) {
+    return { ok: false, error: 'S3 / Neon Object Storage credentials are not configured.' };
+  }
+  try {
+    const s3 = buildAwsS3Client(cfg);
+    const out = await s3.send(
+      new GetObjectCommand({
+        Bucket: cfg.bucket,
+        Key: cleanKey,
+      })
+    );
+    const bytes = await out.Body?.transformToByteArray();
+    return {
+      ok: true,
+      bytes,
+      contentType: out.ContentType,
+    };
+  } catch (err: any) {
+    return { ok: false, error: `Object Storage download failed: ${err?.message || String(err)}` };
+  }
+}
+
+export async function deletePrivateS3Object(objectKey: string, bucketOverride?: string): Promise<void> {
+  const cfg = getS3Config(bucketOverride);
   if (!cfg.configured) return;
-  const target = buildS3Target(cfg, objectKey);
-  const now = new Date();
-  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, '');
-  const dateStamp = amzDate.slice(0, 8);
-  const payloadHash = sha256Hex('');
-
-  const canonicalHeaders =
-    `host:${target.host}\n` +
-    `x-amz-content-sha256:${payloadHash}\n` +
-    `x-amz-date:${amzDate}\n`;
-  const signedHeaders = 'host;x-amz-content-sha256;x-amz-date';
-
-  const canonicalRequest = ['DELETE', target.canonicalUri, '', canonicalHeaders, signedHeaders, payloadHash].join('\n');
-  const scope = `${dateStamp}/${cfg.region}/s3/aws4_request`;
-  const stringToSign = ['AWS4-HMAC-SHA256', amzDate, scope, sha256Hex(canonicalRequest)].join('\n');
-  const signingKey = getSigningKey(cfg.secretAccessKey, dateStamp, cfg.region);
-  const signature = crypto.createHmac('sha256', signingKey).update(stringToSign, 'utf8').digest('hex');
-  const authorization = `AWS4-HMAC-SHA256 Credential=${cfg.accessKeyId}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}`;
-
-  await fetch(target.url.toString(), {
-    method: 'DELETE',
-    headers: {
-      'x-amz-content-sha256': payloadHash,
-      'x-amz-date': amzDate,
-      Authorization: authorization,
-    },
-  }).catch(() => undefined);
+  const cleanKey = objectKey.replace(/^\/+/, '');
+  try {
+    const s3 = buildAwsS3Client(cfg);
+    await s3.send(
+      new DeleteObjectCommand({
+        Bucket: cfg.bucket,
+        Key: cleanKey,
+      })
+    );
+  } catch {
+    // Ignore cleanup errors
+  }
 }
 
-export function createPresignedS3GetUrl(objectKey: string, ttlSeconds?: number): string {
-  const cfg = getS3Config();
-  const expires = Math.min(3600, Math.max(60, ttlSeconds || cfg.defaultTtlSeconds));
-  const target = buildS3Target(cfg, objectKey);
-
-  const now = new Date();
-  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, '');
-  const dateStamp = amzDate.slice(0, 8);
-  const scope = `${dateStamp}/${cfg.region}/s3/aws4_request`;
-
-  const queryParams: [string, string][] = [
-    ['X-Amz-Algorithm', 'AWS4-HMAC-SHA256'],
-    ['X-Amz-Credential', `${cfg.accessKeyId}/${scope}`],
-    ['X-Amz-Date', amzDate],
-    ['X-Amz-Expires', String(expires)],
-    ['X-Amz-SignedHeaders', 'host'],
-  ];
-  queryParams.sort((a, b) => a[0].localeCompare(b[0]));
-  const canonicalQuery = queryParams
-    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
-    .join('&');
-
-  const canonicalRequest = [
-    'GET',
-    target.canonicalUri,
-    canonicalQuery,
-    `host:${target.host}\n`,
-    'host',
-    'UNSIGNED-PAYLOAD',
-  ].join('\n');
-
-  const stringToSign = ['AWS4-HMAC-SHA256', amzDate, scope, sha256Hex(canonicalRequest)].join('\n');
-  const signingKey = getSigningKey(cfg.secretAccessKey, dateStamp, cfg.region);
-  const signature = crypto.createHmac('sha256', signingKey).update(stringToSign, 'utf8').digest('hex');
-
-  return `${target.url.origin}${target.canonicalUri}?${canonicalQuery}&X-Amz-Signature=${signature}`;
+export async function createPresignedS3GetUrl(
+  objectKey: string,
+  ttlSeconds?: number,
+  bucketOverride?: string
+): Promise<string> {
+  const cfg = getS3Config(bucketOverride);
+  const expiresIn = Math.min(3600, Math.max(60, ttlSeconds || cfg.defaultTtlSeconds));
+  const cleanKey = objectKey.replace(/^\/+/, '');
+  const s3 = buildAwsS3Client(cfg);
+  return getSignedUrl(
+    s3,
+    new GetObjectCommand({
+      Bucket: cfg.bucket,
+      Key: cleanKey,
+    }),
+    { expiresIn }
+  );
 }
 
 // Expiring HMAC signed URLs for the private server-side vault fallback (when S3 env vars are unset)

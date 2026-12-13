@@ -809,7 +809,7 @@ export function createFacilityApiRouter(
     const ttl = Math.min(900, Math.max(60, Number(req.query.ttl || 300)));
 
     if (att.storageProvider === 'S3' && getS3Config().configured) {
-      const signedUrl = createPresignedS3GetUrl(att.objectKey, ttl);
+      const signedUrl = await createPresignedS3GetUrl(att.objectKey, ttl);
       return res.json({
         ok: true,
         storageProvider: 'S3',

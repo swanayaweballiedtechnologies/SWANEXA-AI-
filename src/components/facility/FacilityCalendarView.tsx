@@ -26,6 +26,12 @@ import {
   type FacilityBooking,
   type MaintenanceBlock,
 } from '../../services/facilityApi';
+import {
+  createGoogleCalendarEvent,
+  getGoogleCalendarAccessToken,
+  googleCalendarSignIn,
+} from '../../services/googleCalendarAuth';
+import { GoogleSignInButton } from '../GoogleCalendarSyncPanel';
 
 interface FacilityCalendarViewProps {
   facilities: Facility[];
@@ -129,6 +135,8 @@ export const FacilityCalendarView: React.FC<FacilityCalendarViewProps> = ({
   const [selectedBooking, setSelectedBooking] = useState<FacilityBooking | null>(null);
   const [cancelReason, setCancelReason] = useState<string>('');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [gcalConfirmBooking, setGcalConfirmBooking] = useState<FacilityBooking | null>(null);
+  const [gcalSyncBusy, setGcalSyncBusy] = useState(false);
 
   const visibleBookings = useMemo(() => {
     return bookings.filter((b) => {
@@ -753,14 +761,24 @@ export const FacilityCalendarView: React.FC<FacilityCalendarViewProps> = ({
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-              <button
-                type="button"
-                onClick={() => void facilityApi.downloadBookingIcs(selectedBooking.id, `${selectedBooking.referenceCode}.ics`, organizationId)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                <Download className="h-3.5 w-3.5" />
-                Export .ICS
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void facilityApi.downloadBookingIcs(selectedBooking.id, `${selectedBooking.referenceCode}.ics`, organizationId)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Export .ICS
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setGcalConfirmBooking(selectedBooking)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 px-3 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 cursor-pointer"
+                >
+                  <CalendarIcon className="h-3.5 w-3.5" />
+                  Sync to Google Calendar
+                </button>
+              </div>
 
               {(selectedBooking.status === 'CONFIRMED' || selectedBooking.status === 'PENDING_APPROVAL') && (
                 <div className="flex items-center gap-2">
@@ -802,6 +820,65 @@ export const FacilityCalendarView: React.FC<FacilityCalendarViewProps> = ({
                   </button>
                 </div>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Explicit User Confirmation Dialog for Pushing Facility Booking to Google Calendar */}
+      {gcalConfirmBooking && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B132B] p-6 shadow-2xl space-y-4">
+            <h4 className="text-base font-bold text-slate-900 dark:text-white">
+              Confirm Sync to Google Calendar
+            </h4>
+            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              Add booking <strong>{gcalConfirmBooking.title}</strong> ({gcalConfirmBooking.facilityName} ·{' '}
+              {new Date(gcalConfirmBooking.startTime).toLocaleDateString()}{' '}
+              {formatTimeRange(gcalConfirmBooking.startTime, gcalConfirmBooking.endTime)}) to your primary Google Calendar?
+            </p>
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                disabled={gcalSyncBusy}
+                onClick={() => setGcalConfirmBooking(null)}
+                className="rounded-lg border border-slate-200 dark:border-slate-700 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <GoogleSignInButton
+                loading={gcalSyncBusy}
+                label={gcalSyncBusy ? 'Syncing...' : 'Confirm & Sync Event'}
+                onClick={async () => {
+                  setGcalSyncBusy(true);
+                  try {
+                    const existingToken = await getGoogleCalendarAccessToken();
+                    if (!existingToken) {
+                      await googleCalendarSignIn();
+                    }
+                    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+                    await createGoogleCalendarEvent('primary', {
+                      summary: `${gcalConfirmBooking.title} (${gcalConfirmBooking.facilityCode})`,
+                      location: `${gcalConfirmBooking.facilityName} (${gcalConfirmBooking.facilityCode})`,
+                      description: `SWANEXA Facility Ref: ${gcalConfirmBooking.referenceCode}\n${gcalConfirmBooking.description || ''}`.trim(),
+                      start: { dateTime: new Date(gcalConfirmBooking.startTime).toISOString(), timeZone: tz },
+                      end: { dateTime: new Date(gcalConfirmBooking.endTime).toISOString(), timeZone: tz },
+                    });
+                    setFeedback({
+                      type: 'success',
+                      text: `Synced "${gcalConfirmBooking.title}" to your Google Calendar.`,
+                    });
+                    setGcalConfirmBooking(null);
+                  } catch (err: any) {
+                    setFeedback({
+                      type: 'error',
+                      text: err?.message || 'Unable to sync event to Google Calendar.',
+                    });
+                    setGcalConfirmBooking(null);
+                  } finally {
+                    setGcalSyncBusy(false);
+                  }
+                }}
+              />
             </div>
           </div>
         </div>

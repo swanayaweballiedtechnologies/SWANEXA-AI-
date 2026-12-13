@@ -59,6 +59,7 @@ import { EcosystemHubPortal } from './components/EcosystemHubPortal';
 import FacultyOsPortal from './components/FacultyOsPortal';
 import DjangoMigrationPortal from './components/DjangoMigrationPortal';
 import { FacilitySchedulerModule } from './components/facility/FacilitySchedulerModule';
+import { GoogleCalendarSyncPanel } from './components/GoogleCalendarSyncPanel';
 import { TrialRequestModal, QuoteEnquiryModal, InstitutionLoginModal } from './components/SwanexaModals';
 import type { Tenant } from './types/saas';
 import type { EarlyAccessTrack } from './types/earlyAccess';
@@ -1614,6 +1615,23 @@ export default function App() {
               </button>
             )}
 
+            {/* GOOGLE CALENDAR SYNC */}
+            <button
+              type="button"
+              onClick={() => {
+                setActivePortalTab('google-calendar');
+                setMobileMenuOpen(false);
+              }}
+              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer ${
+                activePortalTab === 'google-calendar'
+                  ? 'bg-blue-500/15 text-blue-200 border border-blue-500/30'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <Calendar className="w-4 h-4 text-blue-400" />
+              Google Calendar Sync
+            </button>
+
             {/* ECOSYSTEM HUB: PASSPORT, EMPLOYERS, RESEARCH & DIGITAL TWIN */}
             <button
               type="button"
@@ -2707,6 +2725,12 @@ export default function App() {
                 userName={activeUser.name}
                 isDarkTheme={isDarkMode}
                 onToggleTheme={() => setIsDarkMode((prev) => !prev)}
+              />
+            )}
+
+            {activePortalTab === 'google-calendar' && (
+              <GoogleCalendarSyncPanel
+                institutionName={activeTenant?.institutionName || settings.logoText || 'Swanaya Media Academy'}
               />
             )}
 

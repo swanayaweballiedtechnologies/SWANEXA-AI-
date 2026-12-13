@@ -5,19 +5,42 @@
 
 import { GoogleGenAI, Type } from '@google/genai';
 
-function createServerGeminiClient(): GoogleGenAI | null {
-  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
+function resolveFacilityAiTarget(): { client: GoogleGenAI; model: string } | null {
+  const gatewayBase = (process.env.NEON_AI_GATEWAY_BASE_URL || '').trim().replace(/\/+$/, '');
+  const gatewayToken = (process.env.NEON_AI_GATEWAY_TOKEN || '').trim();
+  const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
+
+  if (gatewayBase && gatewayToken) {
+    return {
+      model: 'gemini-3-flash',
+      client: new GoogleGenAI({
+        apiKey: gatewayToken,
+        httpOptions: {
+          baseUrl: `${gatewayBase}/gemini`,
+          headers: {
+            Authorization: `Bearer ${gatewayToken}`,
+            'User-Agent': 'aistudio-build',
+          },
+        },
+      }),
+    };
+  }
+
+  if (!geminiKey || geminiKey === 'MY_GEMINI_API_KEY') {
     return null;
   }
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
+
+  return {
+    model: 'gemini-4-hydrogen',
+    client: new GoogleGenAI({
+      apiKey: geminiKey,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
       },
-    },
-  });
+    }),
+  };
 }
 
 export interface ParsedFacilitySearchConstraints {
@@ -32,10 +55,10 @@ export async function parseNaturalLanguageFacilityQuery(
   query: string
 ): Promise<ParsedFacilitySearchConstraints> {
   const trimmed = (query || '').trim();
-  const ai = createServerGeminiClient();
+  const target = resolveFacilityAiTarget();
 
-  if (!ai || !trimmed) {
-    // Deterministic local NL parser when Gemini API key is unconfigured
+  if (!target || !trimmed) {
+    // Deterministic local NL parser when Gemini / Neon AI Gateway is unconfigured
     const lower = trimmed.toLowerCase();
     let facilityType = 'ALL';
     if (lower.includes('auditorium') || lower.includes('hall') || lower.includes('symposium')) facilityType = 'AUDITORIUM';
@@ -62,8 +85,8 @@ export async function parseNaturalLanguageFacilityQuery(
   }
 
   try {
-    const response = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
+    const response = await target.client.models.generateContent({
+      model: target.model,
       contents: `Extract structured facility search filters from this campus room request: "${trimmed}"`,
       config: {
         systemInstruction:
@@ -117,7 +140,7 @@ export async function generateRecommendationNarrativeWithGemini(payload: {
   topRecommendations: Array<{ name: string; code: string; score: number; available: boolean; reasons: string[]; conflicts: Array<{ message: string }> }>;
   alternativeSlots: Array<{ facilityName: string; startTime: string; endTime: string }>;
 }): Promise<{ summary: string; resourceTips: string[]; usedGemini: boolean }> {
-  const ai = createServerGeminiClient();
+  const target = resolveFacilityAiTarget();
   const availableTop = payload.topRecommendations.filter((r) => r.available).slice(0, 3);
 
   const deterministicFallback = {
@@ -128,13 +151,13 @@ export async function generateRecommendationNarrativeWithGemini(payload: {
     usedGemini: false,
   };
 
-  if (!ai) {
+  if (!target) {
     return deterministicFallback;
   }
 
   try {
-    const response = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
+    const response = await target.client.models.generateContent({
+      model: target.model,
       contents: `Analyze these deterministic facility scoring results (do NOT invent availability; cite only verified candidates provided):\n${JSON.stringify(payload).slice(0, 5000)}`,
       config: {
         systemInstruction:
@@ -167,7 +190,7 @@ export async function generateUtilizationNarrativeWithGemini(analytics: Record<s
   insights: string[];
   usedGemini: boolean;
 }> {
-  const ai = createServerGeminiClient();
+  const target = resolveFacilityAiTarget();
   const facList: any[] = Array.isArray(analytics?.facilityBreakdown) ? analytics.facilityBreakdown : [];
   const topFac = [...facList].sort((a, b) => b.utilizationPct - a.utilizationPct)[0];
   const lowFac = [...facList].sort((a, b) => a.utilizationPct - b.utilizationPct)[0];
@@ -182,13 +205,13 @@ export async function generateUtilizationNarrativeWithGemini(analytics: Record<s
     `Active maintenance blackouts: ${analytics?.activeMaintenanceBlocks || 0}.`,
   ];
 
-  if (!ai) {
+  if (!target) {
     return { insights: fallbackInsights, usedGemini: false };
   }
 
   try {
-    const response = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
+    const response = await target.client.models.generateContent({
+      model: target.model,
       contents: `Generate 3 concise operational recommendations based on this verified facility utilization snapshot:\n${JSON.stringify(analytics).slice(0, 4500)}`,
       config: {
         systemInstruction:
